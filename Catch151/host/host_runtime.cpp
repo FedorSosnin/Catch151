@@ -261,7 +261,7 @@ extern ScaledCanvas *gfx;
 #define BRIGHTNESS_FLOOR 0.45f
 void hostFrameRGBA(uint8_t *out) {
   gFrameDirty = false;
-  const uint16_t *src = gfx->framebuffer();
+  const uint16_t *src = gfx->shown();
   float f = gBrightness >= BRIGHTNESS_FULL ? 1.0f : (float)gBrightness / BRIGHTNESS_FULL;
   if (gBrightness == 0) f = 0;
   else if (f < BRIGHTNESS_FLOOR) f = BRIGHTNESS_FLOOR;
@@ -276,6 +276,73 @@ void hostFrameRGBA(uint8_t *out) {
   }
 }
 
+// ---- the XL's three frames, for the host test (host_hal.h) ----
+uint32_t gHostXlFrames = 0, gHostXlBad = 0;
+const char *gHostXlWhere = "";
+char gHostXlFirstBad[128] = "";
+static const size_t XL_BYTES = (size_t)LCD_WIDTH * LCD_HEIGHT * sizeof(uint16_t);
+
+void ScaledCanvas::hostXl(bool on) {
+  if (on == xl_) return;
+  if (on) {
+    canvas_ = framebuffer();
+    for (auto &f : frm_)
+      if (!f) f = (uint16_t *)malloc(XL_BYTES);
+    xl_ = true, direct_ = false, last_ = nullptr;
+    return;
+  }
+  setDirect(false);  // (the canvas back, with the picture last shown)
+  xl_ = false;
+}
+
+// on: the next frame handed out (as the XL's handOut()); off: the canvas back, with the frame last shown copied into it
+void ScaledCanvas::setDirect(bool on) {
+  if (!xl_ || on == direct_) return;
+  if (on) {
+    direct_ = true;
+    xlHandOut();
+    return;
+  }
+  direct_ = false;
+  if (last_) memcpy(canvas_, last_, XL_BYTES);
+  setFramebuffer(canvas_);
+}
+
+// a frame to draw into: neither the one on show (the last flushed) nor the one before it, all poison
+void ScaledCanvas::xlHandOut() {
+  static int k = 0;
+  uint16_t *f;
+  do f = frm_[k = (k + 1) % 3];
+  while (f == last_);
+  for (size_t i = 0; i < XL_BYTES / 2; i++) f[i] = HOST_XL_POISON;
+  setFramebuffer(f);
+}
+
+// a flush: drawn straight, the frame drawn into goes on show and is checked; else the canvas is copied into a frame
+void ScaledCanvas::xlPresent() {
+  if (!direct_) {
+    uint16_t *f = frm_[0] == last_ ? frm_[1] : frm_[0];
+    memcpy(f, canvas_, XL_BYTES);
+    last_ = f;
+    return;
+  }
+  uint16_t *f = framebuffer();
+  gHostXlFrames++;
+  int bad = 0, bx = 0, by = 0;
+  for (int y = 0; y < LCD_HEIGHT; y++)
+    for (int x = 0; x < LCD_WIDTH; x++) {
+      const int dx = x - LCD_WIDTH / 2, dy = y - LCD_HEIGHT / 2;
+      if (dx * dx + dy * dy > 224 * 224 || f[y * LCD_WIDTH + x] != HOST_XL_POISON) continue;  // (inside the round screen)
+      if (!bad++) bx = x, by = y;
+    }
+  if (bad > 64) {  // (a few could be art)
+    if (!gHostXlBad++)
+      snprintf(gHostXlFirstBad, sizeof(gHostXlFirstBad), "%s: %d px not drawn, the first at %d,%d", gHostXlWhere, bad, bx, by);
+  }
+  last_ = f;
+  xlHandOut();
+}
+
 uint16_t *ScaledCanvas::panelBuffer() {
   if (!panel_) panel_ = (uint16_t *)malloc(PANEL_SIZE * PANEL_SIZE * sizeof(uint16_t));
   // as knomi_hal.h's flush: each panel pixel the average of a 2x2 block starting on an even pixel, the picture one to
@@ -287,7 +354,7 @@ uint16_t *ScaledCanvas::panelBuffer() {
         panel_[y * PANEL_SIZE + x] = 0;
         continue;
       }
-      const uint16_t *a = framebuffer() + 2 * py * LCD_WIDTH + 2 * px;
+      const uint16_t *a = shown() + 2 * py * LCD_WIDTH + 2 * px;
       uint32_t s = 0;
       for (int k = 0; k < 4; k++) {
         uint16_t c = a[(k >> 1) * LCD_WIDTH + (k & 1)];

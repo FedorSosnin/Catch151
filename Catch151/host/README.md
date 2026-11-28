@@ -56,6 +56,8 @@ make -C host test
 
 `./test/run_tests.sh` runs these tests too.
 
+They also draw as the XL does (`testXlFrames()`, `host_hal.h` `hostXl()`). On the XL a screen draws straight into the next of three frames, which still holds the picture from three frames back. A screen that flushes without painting all of itself therefore shows an old screen there, as the Games menu did from 2.2.19 to 2.2.22. In the test each such frame starts as a poison colour, and every flushed frame is checked for it, so the test fails on that screen, naming it. The test walks through the home screen, the Games menu (its pages, a game's page, its light left to flicker), each game under its card and played, both keyboards, the Party Boost, the trophy room, the Pokédex and the zones. A new screen should go in that walk. Turning the board isn't covered, since only the XL turns.
+
 ## Using the app
 
 The save lives in `~/Library/Application Support/PokeMacGochi` (the game's old name: copies out there find their save under it), separate from any board. A second copy of the app refuses to open on the same save.

@@ -46,6 +46,9 @@ public:
   void print(char c) { write((uint8_t)c); }
   void write(uint8_t c);
 
+protected:
+  void setFramebuffer(uint16_t *p) { fb_ = p; }  // (host_hal.h: the host test's XL frames draw into others)
+
 private:
   struct Glyph {
     const uint8_t *data = nullptr;

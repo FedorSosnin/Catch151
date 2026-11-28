@@ -600,7 +600,7 @@ static void ws21WireBegin() {
 // picture last shown, turned the new way (ws21_hal.h reshow(): a flush there could show a frame from three back);
 // elsewhere the canvas, which always holds it
 void screenReshow() {
-#if defined(BOARD_WS21)
+#if defined(BOARD_WS21) || defined(BOARD_HOST)  // (the computers: a flush, but in the host test's XL frames, host_hal.h)
   gfx->reshow();
 #else
   gfx->flush();
@@ -2722,12 +2722,13 @@ uint32_t lastScreenKey = 0;
 
 #include "src/scene_v2.h"  // V2's home: header, bars, band, icons (uses the helpers above)
 
-#ifdef BOARD_WS21
+#if defined(BOARD_WS21) || defined(BOARD_HOST)
 // Every screen paints all of itself each time it's drawn, so on the XL it draws straight into the frame to be shown
 // (ws21_hal.h): no copy. Not the Games menu: it's kept as it was and only its power light drawn again over it
 // (v2GbLightOnly()), and drawn straight, the next frame holds a picture from three frames back, not the menu (2.2.19
 // to 2.2.22, the home screen or a game's SCORE panel came and went over it with each flicker: Fedor's videos,
-// 2026-11-27). It's drawn on the canvas, which keeps it.
+// 2026-11-27). It's drawn on the canvas, which keeps it. (On the computers it changes nothing, except in the host test,
+// whose XL frames check that every screen drawn straight paints all of itself: host_hal.h hostXl())
 static void ws21DirectForScreen() { gfx->setDirect(gWs21DirectOk && !gamesMenuOpen); }
 #endif
 
@@ -2737,7 +2738,7 @@ bool render() {
   gKnomiLiftOn = false;  // V2: nothing over the Knomi's rim until this frame's need bars mark their labels (knomi_rim.h)
 #endif
   if (v2Sliding()) {  // V2: a page sliding: its frames are made from the two pages, nothing drawn (slide_v2.h)
-#ifdef BOARD_WS21
+#if defined(BOARD_WS21) || defined(BOARD_HOST)
     ws21DirectForScreen();
 #endif
     gfx->flush();
@@ -2751,7 +2752,7 @@ bool render() {
       // V2: the Games menu as it was, its power light flickering on. Not while a finger's preview is up: drawn over
       // every flush, over a menu that isn't drawn again, it left a trail of itself (the preview moves with the finger)
       if (gamesMenuOpen && !pressOn && v2GbLightDue()
-#ifdef BOARD_WS21
+#if defined(BOARD_WS21) || defined(BOARD_HOST)
           && !gfx->isDirect()  // (the menu is on the canvas, ws21DirectForScreen(); drawn straight, it isn't there)
 #endif
       ) {
@@ -2766,7 +2767,7 @@ bool render() {
   } else {
     screenKeyValid = false;
   }
-#ifdef BOARD_WS21
+#if defined(BOARD_WS21) || defined(BOARD_HOST)
   ws21DirectForScreen();
 #endif
   if (kbOpen && gTagKbOverGame) {  // V2: the gamer tag's keyboard over a game's card

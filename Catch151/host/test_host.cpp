@@ -803,6 +803,9 @@ static void testGame() {
       pinEvents(PE_ORBIT);
       CHECK(pinOverT == 0);
       pin.ballsLeft = 0;
+      // (the ball in play: the second of play above could take it into the grass, PIN_CATCH, and out of the gap after,
+      // so it didn't drain in time: this check failed now and then, 2026-11-28)
+      pin.phase = PIN_PLAY;
       pin.x = 233, pin.y = PB_FLIP_Y + 60, pin.vx = pin.vy = 0;
       for (int i = 0; i < 40 && !pinOverT; i++) runTicks(100);
       CHECK(pin.phase == PIN_END && pinOverT != 0);
@@ -2029,6 +2032,91 @@ static void testCrt() {
   CHECK((sum[1][0] - sum[1][2]) / 3600 > 30);  // still beige, not white
 }
 
+// The XL's three frames (host_hal.h hostXl()): on the XL, a screen drawn straight into the frame to be shown must paint
+// all of itself, or what it didn't paint shows an older screen there (2.2.19 to 2.2.22: the Games menu drew its power
+// light alone, and the XL flipped to the home screen or a game's SCORE panel with each flicker). Here every frame drawn
+// straight starts as poison, and each one flushed is checked; every screen below is walked through, each a while
+static void testXlFrames() {
+  extern ScaledCanvas *gfx;
+  extern bool gamesMenuOpen, kbOpen, partyOpen, cardOpen, cardAch, galleryOpen;
+  extern ZoneScreen zoneScreen;
+  extern void v2GamesToCarts();
+  auto tapAt = [](int16_t x, int16_t y) {
+    hostPointer(x, y, true);
+    runTicks(150);
+    hostPointer(x, y, false);
+    runTicks(300);
+  };
+  auto show = [](const char *where, int ms) {
+    gHostXlWhere = where;
+    runTicks(ms);
+  };
+  hostPointerFinger(false);
+  hostSerialPush("NOSAVE");
+  hostSerialPush("AWAKE");
+  runTicks(200);
+  gfx->hostXl(true);
+  gHostXlBad = gHostXlFrames = 0;
+  show("home", 1500);
+  // the Games menu left alone, its light flickering over it as it was (a few times a second); its pages turned
+  gamesMenuOpen = false;
+  hostSerialPush("GAMES");
+  show("the Games menu, its light flickering", 3000);
+  CHECK(gamesMenuOpen);
+  tapAt(430, 228);  // the right arrow: the next page slides in
+  show("the Games menu's next page", 1500);
+  tapAt(36, 228);
+  show("the Games menu's first page again", 1500);
+  tapAt(150, 128);  // Berry Drop's cartridge: its page, the leaderboard
+  show("a game's page, its light flickering", 2500);
+  tapAt(430, 228);
+  show("the next game's page", 1500);
+  v2GamesToCarts();
+  show("the cartridges again", 800);
+  gamesMenuOpen = false;
+  show("home again", 600);
+  // each game: under its card, then played a while (its bot where it has one), then quit
+  static char where[64];
+  for (int g = 0; g <= 8; g++) {
+    char cmd[16];
+    snprintf(cmd, sizeof(cmd), "PLAY %d", g);
+    hostSerialPush(cmd);
+    snprintf(where, sizeof(where), "game %d under its card", g);
+    show(where, 1500);
+    tapAt(233, 335);  // Ready, GO!
+    snprintf(where, sizeof(where), "game %d", g);
+    show(where, 2000);
+    hostSerialPush("QUIT");
+    show("after a game", 500);
+  }
+  // the keyboards, the Party Boost, the trophy room, the Pokedex, the zones
+  hostSerialPush("KEYBOARD");
+  show("the name's keyboard", 800);
+  hostTypeKey(HOST_KEY_ESCAPE);
+  hostSerialPush("GAMERTAG");
+  show("the gamer tag's keyboard", 800);
+  hostTypeKey(HOST_KEY_ESCAPE);
+  show("after the keyboards", 400);
+  CHECK(!kbOpen);
+  hostSerialPush("PARTY");
+  show("the Party Boost", 800);
+  partyOpen = false;
+  hostSerialPush("TROPHIES");
+  show("the trophy room", 1000);
+  cardOpen = cardAch = false;
+  hostSerialPush("GAL");
+  show("the Pokedex", 1500);
+  if (galleryOpen) hostSerialPush("GAL");
+  hostSerialPush("ZONES");
+  show("the zones", 1200);
+  zoneScreen = ZS_NONE;
+  show("home at the end", 800);
+  gfx->hostXl(false);
+  if (gHostXlBad) printf("  | XL frames: %u of %u not painted whole; the first: %s\n", gHostXlBad, gHostXlFrames, gHostXlFirstBad);
+  CHECK(gHostXlFrames > 200);  // (it saw the screens drawn)
+  CHECK(gHostXlBad == 0);
+}
+
 int main() {
   testCanvas();
   testCrt();
@@ -2044,6 +2132,7 @@ int main() {
   testTapOnPress();
   testFishKinds();
   testDexPage();
+  testXlFrames();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;
 }

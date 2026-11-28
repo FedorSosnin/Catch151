@@ -23,17 +23,45 @@ public:
   void setBrightness(uint8_t v) { hostPanelSetBrightness(v); }
 };
 
+// The XL's three frames (src/ws21_hal.h), for the host test only (hostXl(true)): with direct drawing on (render():
+// ws21DirectForScreen()), the game draws straight into one of three frames handed out in turn. On the XL that frame
+// still holds the picture from three flushes back; here it's filled with HOST_XL_POISON, a colour nothing draws, so a
+// screen that flushes without painting all of itself shows it, and each frame flushed is checked for it inside the
+// round screen (gHostXlBad, gHostXlFirstBad: where, from gHostXlWhere). The Games menu's light drawn alone into such a
+// frame was one (2.2.19 to 2.2.22: the XL flipped between the menu and old screens). Off, as the Mac, Windows and the
+// web always are, setDirect() and reshow() change nothing and the canvas is as ever.
+#define HOST_XL_POISON 0x781F
+inline bool gWs21DirectOk = true;  // (the XL's console DIRECT switch; on the computers only the test's XL frames read it)
+extern uint32_t gHostXlFrames, gHostXlBad;  // frames flushed drawn straight, and those with poison showing
+extern const char *gHostXlWhere;           // what the test is showing (its label goes with the first bad frame)
+extern char gHostXlFirstBad[128];
+
 class ScaledCanvas : public Arduino_Canvas {
 public:
   explicit ScaledCanvas(KnomiPanel *) : Arduino_Canvas(LCD_WIDTH, LCD_HEIGHT) {}
+  ~ScaledCanvas() override { hostXl(false); }
   void flush(bool = false) override {
     pressOverlay();
+    if (xl_) xlPresent();
     hostCanvasFlushed();
   }
+  // as the XL's (ws21_hal.h): direct drawing on or off; the picture last shown again (after a turn); the XL's frames on
+  void setDirect(bool on);
+  bool isDirect() const { return direct_; }
+  void reshow() {
+    if (!(xl_ && direct_)) flush();  // (drawing straight, the frame last shown stays on show)
+  }
+  void hostXl(bool on);
+  // what the screen shows: the canvas, or with the XL's frames the one last flushed
+  const uint16_t *shown() { return xl_ && last_ ? last_ : framebuffer(); }
   // for the console's SHOT command: what the Knomi's panel would show
   uint16_t *panelBuffer();
 private:
+  void xlPresent();
+  void xlHandOut();
   uint16_t *panel_ = nullptr;
+  bool xl_ = false, direct_ = false;
+  uint16_t *canvas_ = nullptr, *frm_[3] = {}, *last_ = nullptr;
 };
 
 class KnomiTouch {
