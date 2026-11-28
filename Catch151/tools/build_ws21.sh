@@ -18,4 +18,5 @@ B=build-ws21
 arduino-cli compile --fqbn "$FQBN" --output-dir "$B" \
   --build-property "compiler.cpp.extra_flags=-DBOARD_WS21 -DBOARD_KNOMI_V2" \
   --build-property "compiler.c.extra_flags=-DBOARD_WS21 -DBOARD_KNOMI_V2" .
+bash tools/check_board_elf.sh "$B/Catch151.ino.elf"
 ls -l "$B/Catch151.ino.bin"

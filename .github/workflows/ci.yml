@@ -39,7 +39,12 @@ jobs:
           --fqbn "esp32:esp32:esp32s3:CDCOnBoot=default,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB"
           --build-property "compiler.cpp.extra_flags=-DBOARD_KNOMI_V2"
           --build-property "compiler.c.extra_flags=-DBOARD_KNOMI_V2"
+          --output-dir build-ci
           .
+
+      # the game's verifyRollbackLater() is the one linked, so an update that fails as it starts rolls back
+      - name: Firmware waits to be confirmed
+        run: bash tools/check_board_elf.sh build-ci/Catch151.ino.elf
 
   generated:
     name: Generated headers up to date

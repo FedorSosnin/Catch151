@@ -2,7 +2,7 @@
   "version": "2.2.23",
   "board": "xl",
   "firmware_size": 2183888,
-  "firmware_sha256": "d1310f1ff43b935a2202bd6eb8eba7e619dedd6bd874921d465d8b81f2941d7b",
+  "firmware_sha256": "32eb14b479c742253b06f6c0e4ff8a1c7683a190c0ade30a701bffd02693bedc",
   "sprites_size": 2512731,
   "sprites_sha256": "69edf32ff6ca1278e3eca562dbd0bbd75f77f6ffd0c56d65693aa115b5b809c3"
 }

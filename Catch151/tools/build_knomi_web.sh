@@ -10,6 +10,7 @@ OUT=web/knomi/firmware
 arduino-cli compile --fqbn "$FQBN" --output-dir "$B" \
   --build-property "compiler.cpp.extra_flags=-DBOARD_KNOMI_V2" \
   --build-property "compiler.c.extra_flags=-DBOARD_KNOMI_V2" .
+bash tools/check_board_elf.sh "$B/Catch151.ino.elf"
 python3 -I tools/pack_flash.py "$B/sprites.tpkz"
 
 mkdir -p "$OUT"

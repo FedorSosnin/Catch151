@@ -45,8 +45,11 @@ const char *otaNewVersion() { return newVer; }
 bool otaAutoOk() { return !fwNewer || otaByItselfOk(newVer, gBad); }
 
 // the core marks every firmware good at boot unless this says to wait: we confirm it
-// ourselves once it has run for a while (otaConfirmBoot), so a broken update rolls back
-bool verifyRollbackLater() { return true; }
+// ourselves once it has run for a while (otaConfirmBoot), so a broken update rolls back.
+// extern "C": the core's weak default is a C function (esp32-hal-misc.c), which a C++ one doesn't replace. Until 2.2.23
+// it didn't, and every update was marked good as it started, before any of the game ran (found on the XL, 2026-11-28).
+// tools/check_board_elf.sh fails a board build that links the core's
+extern "C" bool verifyRollbackLater() { return true; }
 
 static void otaPut(const char *key, const char *v) {
   Preferences p;

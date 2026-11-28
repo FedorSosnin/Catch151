@@ -10,6 +10,7 @@ OUT=build-knomi
 arduino-cli compile --fqbn "$FQBN" --output-dir "$OUT" \
   --build-property "compiler.cpp.extra_flags=-DBOARD_KNOMI_V2" \
   --build-property "compiler.c.extra_flags=-DBOARD_KNOMI_V2" .
+bash tools/check_board_elf.sh "$OUT/Catch151.ino.elf"
 python3 -I tools/pack_flash.py "$OUT/sprites.tpkz"
 [[ "$1" == "--build-only" ]] && exit 0
 PORTS=(/dev/cu.wchusbserial*(N) /dev/cu.usbserial*(N))

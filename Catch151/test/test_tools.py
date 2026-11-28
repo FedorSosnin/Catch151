@@ -519,9 +519,9 @@ class TestSignedUpdates(unittest.TestCase):
             sig = bytes.fromhex(fh.read().strip())
         with tempfile.TemporaryDirectory() as d:
             key, sigf, bodyf = (os.path.join(d, n) for n in ('pub.der', 'sig', 'body'))
-            open(key, 'wb').write(self.public_key_der())
-            open(sigf, 'wb').write(sig)
-            open(bodyf, 'wb').write(body)
+            for p, data in ((key, self.public_key_der()), (sigf, sig), (bodyf, body)):
+                with open(p, 'wb') as fh:  # (closed, so all of it is there for openssl)
+                    fh.write(data)
             pem = os.path.join(d, 'pub.pem')
             subprocess.run(['openssl', 'ec', '-pubin', '-inform', 'DER', '-in', key, '-out', pem], check=True,
                            capture_output=True)
@@ -533,7 +533,8 @@ class TestSignedUpdates(unittest.TestCase):
         self.check_channel('')
 
     def test_the_xls_channel_is_signed(self):
-        meta = json.load(open(os.path.join(ROOT, 'web', 'knomi', 'xl', 'update.json')))
+        with open(os.path.join(ROOT, 'web', 'knomi', 'xl', 'update.json')) as fh:
+            meta = json.load(fh)
         self.assertEqual(meta.get('board'), 'xl')
         self.check_channel('xl')
 
