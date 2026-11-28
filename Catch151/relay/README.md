@@ -3,7 +3,7 @@
 Browsers can't send the Knomi's local Wi-Fi messages (UDP broadcasts on port 47115), so Catch 151 in a browser meets its buddies through this relay: a Cloudflare Worker with one Durable Object that passes the same 65-byte buddy messages (`buddy.h`) between devices on the same home network.
 
 - **Grouping:** devices are grouped by public address: their IPv4, or their IPv6 /64 plus the IPv4 they report (computers and phones often connect over IPv6, Knomis over IPv4).
-- **What it passes:** only well-formed buddy messages, at most 8 a second per device, 16 devices per group. It logs nothing, and every check on the messages stays on the devices.
+- **What it passes:** only well-formed buddy messages, at most 8 a second per device and 16 a second per address (all its connections together), 16 devices per group from the group's own address. It logs nothing, and every check on the messages stays on the devices.
 - **What it keeps:** the leaderboard (`src/board.js`): each minigame's best ten, with the gamer tag each came with and the day, and the heaviest fish anyone has landed in Reel Fishing (its weight, its kind and if it was shiny), and the record for each kind of fish (since 2.2.11). One entry a device, kept by a hash of its id; nothing about who or where. Each device sends its own bests (`BM_SCORE` messages, and `BM_FISH` for its heaviest fish and, since 2.2.11, its heaviest of each kind, a few a second, to the relay alone and never passed on) when it connects, at each game's end, and when its gamer tag changes. A score past what its game can reach is ignored, as is a weight its kind can't reach (over 1.2 times its Pokédex weight) or a Pokémon that isn't a Beach fish.
 - **The board on the devices (2.2.15):** a device's Games menu has a page for each game's best three. It asks when the menu opens (a `BM_BOARD`, type 19, to the relay alone: one game, or `0xFF` for all) and the relay answers each game in a `BM_BOARD` of its own, to that device alone (`boardReply()` in `src/board.js`): the three scores, the tags as the board shows them (`****` for a rude one; none without a tag), each one's month and day, and Reel Fishing's first fish. Copies older than this drop it, and a relay older than this passes the ask on to the devices in its home, which drop it too.
 - **The first of a game:** when a device's best is the first of its game's ten, the relay answers on its connection with a `BM_SCORE` of its own (from `0xFFFFFFFF`, to that device): the game gives it the High Score medal, the golden cartridge, once. Copies older than the leaderboard drop it.
@@ -16,6 +16,46 @@ Browsers can't send the Knomi's local Wi-Fi messages (UDP broadcasts on port 471
 - **Biggest fish:** `/stats` also has the heaviest fish, in pounds as the game shows it: `{"online": 12, "fish": {"lb": 308.6, "kind": "Cloyster", "shiny": false, "day": "2026-11-16"}, "biggest": "308.6 lb Cloyster"}` (`"biggest": "none yet"` until the first). (The README showed `biggest` on a badge until 2.2.10; the minigame leaderboard has it now.)
 
 - **Leaderboard:** `/stats` has it too, as `"board": {"games": [{"game": 6, "name": "Pinball", "top": [{"tag": "FED", "score": 48250, "shown": "48,250", "day": "2026-11-16"}, ...]}, ...], "fish": [{"tag": "ZOE", "lb": 551.2, "kind": "Gyarados", "shiny": false, "day": "2026-11-16"}, ...], "kinds": [{"dex": 54, "kind": "Psyduck", "lb": 46.3, "shiny": true, "tag": "ZOE", "day": "2026-11-18"}, {"dex": 55, "kind": "Golduck", "lb": null}, ...]}` (`kinds`: every kind, in Pokédex order; `lb` null for one nobody has landed yet), and as a picture, [`/board.svg`](https://catch151-relay.fedor-dd0.workers.dev/board.svg): each game's best in the game's own font with its cartridge (`src/board_art.js`, made by `tools/relay_board_art.sh`), kept five minutes. The README shows the picture, and the website's [scores page](https://fedorsosnin.github.io/Catch151/leaderboard/) the top tens and each fish's record.
+
+## Against misuse (2026-11-28)
+
+The relay can't tell the game from a script that sends the same messages, so nothing here can prove a score is real. What it does is keep any one address from doing much, keep each home's group its own, and keep the free plan's storage writes for everyone (`src/index.js`; `relay/test/hardening.test.mjs` checks each):
+
+- **A home's group stays its own.** A computer or phone on IPv6 says which IPv4 it shares (`?v4=`, looked up from api4.ipify.org), and that can't be checked. At most 4 connections join a group on their word, and they never count toward the 16 of the group's own address, so a stranger can't fill a home's group and lock its Knomis out ("group full"). One address (an IPv4, or an IPv6 /48) can join at most 4 different IPv4s on its word in a day, so nobody can go round homes collecting their devices' ids. Past either limit the connection still works, in its own group only.
+- **Rate limits by address, not by connection.** All of one address's connections together pass 16 messages a second, so opening more connections doesn't buy more.
+- **The board's changes:** at most 200 a day from one address (a new gamer tag re-sends about 30 at once). Storage writes are capped at 20,000 a day for everyone together (the free plan's are 100,000). Past either cap the board holds still and buddies meet as usual. A device sends all its bests each time it connects, so a best turned away is taken later. Sending the same bests again changes nothing and writes nothing. The day's limits are kept in storage (key `limits`), so a quiet spell that empties the object's memory doesn't reset them; nothing in them outlives the day, and the board itself still keeps nothing about who or where.
+
+### Taking an entry off
+
+For a fake score, the relay has a small admin. It's there only once its key is set as a secret of the Worker that holds the lobby, which you do once, typing the key when asked:
+
+```bash
+cd relay && wrangler secret put ADMIN_KEY
+```
+
+Then, with the key in an environment variable (`read -s CATCH151_ADMIN_KEY; export CATCH151_ADMIN_KEY` keeps it out of your shell history):
+
+```bash
+curl -s -H "Authorization: Bearer $CATCH151_ADMIN_KEY" https://pokeknomigochi-relay.fedor-dd0.workers.dev/admin/board
+```
+
+That shows everything kept, each entry with its `id` (a hash of its device's id). To take one off every board, and its kinds' fish records, and not take that device's reports again:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $CATCH151_ADMIN_KEY" -d '{"id":"<id>"}' https://pokeknomigochi-relay.fedor-dd0.workers.dev/admin/remove
+```
+
+`/admin/unblock` with the same body takes its reports again. A kind's fish record taken off stays empty until that kind is landed again. Without the secret, or with a wrong key, `/admin/*` answers 404, as if it weren't there. A script can make up new ids, so this is for cleaning up after one, not stopping it; the address limits above keep it slow.
+
+### Not done yet: a device's own key
+
+Anyone who knows a device's id can still send scores under it, and a new tag with them. Ids aren't shown anywhere, but a device's buddies in its group see them. The fix needs a release of the game everywhere (Knomi, XL, Mac, Windows, web):
+
+- Each device makes a random 8-byte key once and saves it with the pet.
+- It sends the key in its `BM_SCORE` and `BM_FISH` messages, in `reg[0..7]` (offset 46). Those bytes are unused in these two messages, so nothing else changes.
+- The relay keeps a hash of the key with each entry the first time it sees one (trust on first use). After that, a message for that id without the same key can't change the entry.
+- Entries from copies older than the key stay as they are now until their device updates.
+- Buddies never see the key: these two messages only go to the relay.
 
 The fish and the board need the `Lobby` class's code, which runs in `pokeknomigochi-relay`: deploy both (`wrangler deploy`, then `wrangler deploy -c wrangler-catch151.toml`) before a release whose copies send them.
 

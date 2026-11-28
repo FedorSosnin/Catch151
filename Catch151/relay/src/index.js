@@ -33,7 +33,7 @@
 // about who or where. A device's Games menu shows each game's best three on its leaderboard pages: it asks (a BM_BOARD,
 // to the relay alone) and the relay answers each game in a BM_BOARD of its own, to it alone (board.js boardReply()).
 
-import { BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply } from './board.js';
+import { BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply, removeId, removeRecordsOf } from './board.js';
 
 const MSG_SIZE = 65;
 const MAX_PER_GROUP = 16;  // a home has a few devices: more is someone filling a group on purpose
@@ -42,6 +42,29 @@ const BURST = 16;
 const STATS_CACHE_S = 60;  // the count is kept a minute: looking often doesn't wake the lobby each time
 const BOARD_CACHE_S = 300; // the board's picture: five minutes (GitHub keeps its own copy a while too)
 const LIVE_MS = 120000;     // a connection counts as a player on now when heard from within this (pings: 45 s)
+// Against misuse (a review, 2026-11-28). The relay can't tell the game from a script sending the same messages, so
+// these keep any one address from doing much, keep a home's group its own, and keep the free plan's storage writes for
+// everyone. The game never comes near them; what one turns away, a device sends again when it next connects
+const MAX_CLAIMED = 4;          // devices in a home's IPv4 group on their word (over IPv6, it can't be checked)
+const CLAIMS_PER_DAY = 4;       // different IPv4s one address may join on its word in a day: no going round homes
+const ADDR_RATE_PER_S = 16;     // the messages of all one address's connections together (each its own 8 too)
+const ADDR_BURST = 32;
+const CHANGES_PER_DAY = 200;    // leaderboard changes one address may make in a day (a new gamer tag sends ~30 at once)
+const WRITES_PER_DAY = 20000;   // storage writes in a day, all together (the free plan's are 100,000)
+const LIMIT_ADDRS = 2000;       // addresses the day's limits keep: past that, a new one makes no changes until tomorrow
+export const utcDay = (now) => new Date(now).toISOString().slice(0, 10);
+// the address a connection's limits go by: its IPv4, or its IPv6 /48 (one customer's; an IPv6 home has many /64s)
+export function addrKey(group) {
+  if (!group || !group.startsWith('6:')) return group || '';
+  return group.split(':').slice(0, 4).join(':');
+}
+// the admin's key, compared in constant time
+export function sameKey(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !b || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 // heard from lately: its last ping answered (pong) or its last message (at), within LIVE_MS of now
 export const liveSince = (pong, at, now) => Math.max(pong, at) > now - LIVE_MS;
 
@@ -103,6 +126,14 @@ export default {
       const fwd = new Request(request);
       fwd.headers.set('X-Groups', keys.join(','));
       return lobby.fetch(fwd);
+    }
+    if (url.pathname.startsWith('/admin/')) {
+      // the board's admin, to take a fake entry off by hand (README): only with the key set as this Worker's secret
+      // (wrangler secret put ADMIN_KEY) and sent as "Authorization: Bearer <key>"; without the secret it isn't there
+      const auth = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      if (!sameKey(auth, env.ADMIN_KEY)) return new Response('not found', { status: 404 });
+      const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
+      return lobby.fetch(new Request(url.origin + url.pathname, request));
     }
     if (url.pathname === '/stats' || url.pathname === '/board.svg') {
       const svg = url.pathname === '/board.svg';
@@ -180,26 +211,122 @@ export class Lobby {
         this.fishKinds = {};
         for (const e of this.fishTop) recordAdd(this.fishKinds, e.dex, { ...e });
       }
+      this.blocked = (await this.ctx.storage.get('blocked')) || [];  // ids taken off by hand (admin())
     }
-    return { scores: this.scores, fishTop: this.fishTop, fishKinds: this.fishKinds };
+    return { scores: this.scores, fishTop: this.fishTop, fishKinds: this.fishKinds, blocked: this.blocked };
   }
 
   async fetch(request) {
-    if (new URL(request.url).pathname === '/stats') {  // each socket once, whatever its groups
+    const path = new URL(request.url).pathname;
+    if (path === '/stats') {  // each socket once, whatever its groups
       const { scores, fishTop, fishKinds } = await this.board();
-      const f = fishTop[0];  // the biggest fish (the README's badge): the board's first
+      const f = named(fishTop)[0];  // the biggest fish (the README's badge): the board's first with a tag
       const fish = f ? { kg10: f.score, dex: f.dex, shiny: f.shiny, day: f.day } : null;
       return Response.json({ online: this.liveCount(Date.now()), fish, board: boardPublic(scores, fishTop, fishKinds) });
     }
-    const groups = (request.headers.get('X-Groups') || '').split(',').filter(Boolean);
-    for (const g of groups)
-      if (this.ctx.getWebSockets(g).length >= MAX_PER_GROUP) return new Response('group full', { status: 429 });
+    if (path.startsWith('/admin/')) return this.admin(path, request);  // (only from the Worker, once the key was right)
+    const ok = await this.admit((request.headers.get('X-Groups') || '').split(',').filter(Boolean), Date.now());
+    if (!ok) return new Response('group full', { status: 429 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    this.ctx.acceptWebSocket(server, groups);
-    server.serializeAttachment({ groups, tokens: BURST, at: Date.now() });
-    this.announce(groups);
+    this.ctx.acceptWebSocket(server, ok.tags);
+    server.serializeAttachment({ groups: ok.groups, tokens: BURST, at: Date.now() });
+    this.announce(ok.groups);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // A connection's groups, and its socket's tags: its own group (by its address), unless MAX_PER_GROUP of its own are
+  // on already (null: 'group full'); and the IPv4 it says it shares too, only while that group has fewer than
+  // MAX_CLAIMED there on their word and this address hasn't joined more than CLAIMS_PER_DAY on its word today.
+  // Those on their word are tagged c:<group> and never fill a group: its own devices are counted apart. (Before, a
+  // stranger could say any home's IPv4, see its devices' ids, and fill it so its Knomis got 'group full'.)
+  async admit(groups, now) {
+    const [own, claim] = groups;
+    if (!own) return null;
+    if (this.ctx.getWebSockets(own).length - this.ctx.getWebSockets('c:' + own).length >= MAX_PER_GROUP) return null;
+    const ok = { groups: [own], tags: [own] };
+    if (claim && claim !== own && this.ctx.getWebSockets('c:' + claim).length < MAX_CLAIMED && (await this.claimOk(own, claim, now))) {
+      ok.groups.push(claim);
+      ok.tags.push(claim, 'c:' + claim);
+    }
+    return ok;
+  }
+  async claimOk(own, claim, now) {
+    const lim = await this.limits(now), addr = addrKey(own);
+    const list = lim.claims[addr];
+    if (list && list.includes(claim)) return true;
+    if ((list && list.length >= CLAIMS_PER_DAY) || (!list && this.limitAddrs(lim) >= LIMIT_ADDRS) || !this.spend(now, 1)) return false;
+    (lim.claims[addr] = list || []).push(claim);
+    await this.ctx.storage.put('limits', lim);
+    return true;
+  }
+
+  // The day's limits per address (kept in storage, so a quiet spell that empties the object's memory doesn't reset
+  // them): the IPv4s each joined on its word, and its changes to the board
+  async limits(now) {
+    const day = utcDay(now);
+    if (this.lim === undefined) this.lim = (await this.ctx.storage.get('limits')) || null;
+    if (!this.lim || this.lim.day !== day) this.lim = { day, claims: {}, changes: {} };
+    return this.lim;
+  }
+  limitAddrs(lim) { return Object.keys(lim.claims).length + Object.keys(lim.changes).length; }
+  // a change to the board from this address, rows: its writes. Within the address's day (CHANGES_PER_DAY) and the
+  // day's writes; counted if so
+  async allow(addr, now, rows) {
+    const lim = await this.limits(now);
+    const n = lim.changes[addr];
+    if (n >= CHANGES_PER_DAY || (n === undefined && this.limitAddrs(lim) >= LIMIT_ADDRS) || !this.spend(now, rows)) return false;
+    lim.changes[addr] = (n || 0) + 1;
+    return true;
+  }
+  // the day's storage writes, all together: false once they're used (the board then holds still until the next day;
+  // buddies meet as before). Kept in memory: it only empties when nothing happens
+  spend(now, rows) {
+    const day = utcDay(now);
+    if (!this.writes || this.writes.day !== day) this.writes = { day, n: 0 };
+    if (this.writes.n + rows > WRITES_PER_DAY) return false;
+    this.writes.n += rows;
+    return true;
+  }
+  // the messages of all one address's connections together (a socket's own bucket is in its attachment): false if
+  // there are too many. In memory (a quiet spell resets it, which is harmless)
+  addrTokens(addr, now) {
+    const m = this.buckets || (this.buckets = new Map());
+    if (m.size > 4096) m.clear();
+    let b = m.get(addr);
+    if (!b) m.set(addr, (b = { tokens: ADDR_BURST, at: now }));
+    b.tokens = Math.min(ADDR_BURST, b.tokens + ((now - b.at) / 1000) * ADDR_RATE_PER_S);
+    b.at = now;
+    return b;
+  }
+
+  // The board's admin (README "Taking an entry off"): reached only through the Worker with the key.
+  //   GET  /admin/board    everything kept, with each entry's id (a hash of the device's), and the day's limits
+  //   POST /admin/remove   {"id": "<id>"}: its entries off every board and its kinds' records, and its reports
+  //                        not taken again (a kind's record taken off isn't replaced until one is landed again)
+  //   POST /admin/unblock  {"id": "<id>"}: its reports taken again
+  async admin(path, request) {
+    const { scores, fishTop, fishKinds, blocked } = await this.board();
+    if (path === '/admin/board' && request.method === 'GET')
+      return Response.json({ scores, fishTop, fishKinds, blocked, limits: this.lim || null, writes: this.writes || null });
+    if (request.method !== 'POST' || (path !== '/admin/remove' && path !== '/admin/unblock')) return new Response('not found', { status: 404 });
+    let body = null;
+    try { body = await request.json(); } catch (e) {}
+    const id = body && typeof body.id === 'string' && /^[0-9a-f]{1,8}$/.test(body.id) ? body.id : null;
+    if (!id) return new Response('{"id": "<an entry\'s id, as /admin/board shows it>"}', { status: 400 });
+    if (path === '/admin/unblock') {
+      const i = blocked.indexOf(id);
+      if (i >= 0) blocked.splice(i, 1), await this.ctx.storage.put('blocked', blocked);
+      return Response.json({ id, blocked: false });
+    }
+    let games = false;
+    for (const g of Object.keys(scores)) games = removeId(scores[g], id) || games;
+    const fish = removeId(fishTop, id), kinds = removeRecordsOf(fishKinds, id);
+    if (games) await this.ctx.storage.put('scores' + SEASON, scores);
+    if (fish) await this.ctx.storage.put('fishTop' + SEASON, fishTop);
+    if (kinds) await this.ctx.storage.put('fishKinds' + SEASON, fishKinds);
+    if (!blocked.includes(id)) blocked.push(id), await this.ctx.storage.put('blocked', blocked);
+    return Response.json({ id, removed: games || fish || kinds, blocked: true });
   }
 
   // the players on now: connections heard from in the last LIVE_MS (a device pings every 45 s), so one whose
@@ -237,32 +364,46 @@ export class Lobby {
     const now = Date.now();
     a.tokens = Math.min(BURST, a.tokens + ((now - a.at) / 1000) * RATE_PER_S);
     a.at = now;
-    if (a.tokens < 1) return;  // too fast: dropped, like a lost Wi-Fi packet
+    const addr = addrKey(a.groups[0]), b = this.addrTokens(addr, now);
+    if (a.tokens < 1 || b.tokens < 1) return;  // too fast (this connection, or its address's together): dropped, like a lost Wi-Fi packet
     a.tokens -= 1;
+    b.tokens -= 1;
     ws.serializeAttachment(a);
     const type = new Uint8Array(data)[5];
+    // The board's changes are worked out on a copy and kept only within the address's day and the day's writes
+    // (allow()); one turned away comes again when the device next connects (it sends all its bests then)
     if (type === BM_FISH) {  // a device's heaviest fish since the board started over, or of a kind: the board's; never passed on
       const f = fishReport(data);
       if (!f || seasonOf(data) !== SEASON) return;  // (unmarked: an all-time one from 2.2.9 or before)
       const from = new DataView(data).getUint32(6, true), id = idHash(from), tag = tagOf(new Uint8Array(data, 34, 12));
       if (!tag) return;  // no tag, no place (board.js named())
-      const day = new Date().toISOString().slice(0, 10);
-      const { fishTop, fishKinds } = await this.board();
-      const e = { id, tag, score: f.kg10, dex: f.dex, shiny: f.shiny, day };
-      if (boardAdd(fishTop, { ...e })) await this.ctx.storage.put('fishTop' + SEASON, fishTop);  // (a device's heaviest)
-      if (recordAdd(fishKinds, f.dex, { ...e })) await this.ctx.storage.put('fishKinds' + SEASON, fishKinds);
-      const fishFirst = named(fishTop)[0];
+      const { fishTop, fishKinds, blocked } = await this.board();
+      if (blocked.includes(id)) return;  // taken off by hand (admin()): not taken again
+      const e = { id, tag, score: f.kg10, dex: f.dex, shiny: f.shiny, day: utcDay(now) };
+      const top = fishTop.map((o) => ({ ...o })), kinds = {};
+      for (const [k, o] of Object.entries(fishKinds)) kinds[k] = o && { ...o };
+      const t = boardAdd(top, { ...e }), k = recordAdd(kinds, f.dex, { ...e });  // (a device's heaviest; its kind's record)
+      if ((t || k) && (await this.allow(addr, now, 1 + t + k))) {
+        if (t) this.fishTop = top, await this.ctx.storage.put('fishTop' + SEASON, top);
+        if (k) this.fishKinds = kinds, await this.ctx.storage.put('fishKinds' + SEASON, kinds);
+        await this.ctx.storage.put('limits', this.lim);
+      }
+      const fishFirst = named(this.fishTop)[0];
       if (fishFirst && fishFirst.id === id) this.tellTop(ws, from, 5, fishFirst.score);  // the heaviest of all: Reel Fishing's first
       return;
     }
     if (type === BM_SCORE) {  // a game's best, with the gamer tag: the board's; never passed on
       const s = scoreReport(data, MSG_SIZE);
       if (!s || !s.tag) return;  // (no tag, no place: board.js named())
-      const { scores } = await this.board();
-      const list = scores[s.game] || (scores[s.game] = []);
-      if (boardAdd(list, { id: s.id, tag: s.tag, score: s.score, day: new Date().toISOString().slice(0, 10) }))
+      const { scores, blocked } = await this.board();
+      if (blocked.includes(s.id)) return;  // taken off by hand (admin()): not taken again
+      const list = (scores[s.game] || []).map((o) => ({ ...o }));
+      if (boardAdd(list, { id: s.id, tag: s.tag, score: s.score, day: utcDay(now) }) && (await this.allow(addr, now, 2))) {
+        scores[s.game] = list;
         await this.ctx.storage.put('scores' + SEASON, scores);
-      const first = named(list)[0];
+        await this.ctx.storage.put('limits', this.lim);
+      }
+      const first = named(scores[s.game] || [])[0];
       if (first && first.id === s.id) this.tellTop(ws, new DataView(data).getUint32(6, true), s.game, s.score);
       return;
     }

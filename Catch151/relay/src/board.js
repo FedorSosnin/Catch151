@@ -193,6 +193,19 @@ export function recordAdd(records, key, e) {
 }
 const byBest = (a, b) => b.score - a.score || (a.day < b.day ? -1 : a.day > b.day ? 1 : 0);  // a tie: the first to it
 
+// ----- taking an entry off (the relay's admin, index.js): a device's entry in a top ten, or the kinds' records it holds.
+// Returns whether anything went
+export function removeId(list, id) {
+  const n = list.length;
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].id === id) list.splice(i, 1);
+  return list.length !== n;
+}
+export function removeRecordsOf(records, id) {
+  let gone = false;
+  for (const k of Object.keys(records)) if (records[k] && records[k].id === id) delete records[k], gone = true;
+  return gone;
+}
+
 // ----- the picture: /board.svg, in the game's own 5x7 font, each game's cartridge beside it. GitHub shows it in the
 // README as an image (an <img> can't load anything, so the cartridges are in it)
 const BG = '#1b2130', RIM = '#3a4a5a', LINE = '#2c3648', ALT = '#1f2637';
