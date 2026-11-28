@@ -122,10 +122,21 @@ bool otaCheck(const char *current) {
     state = OTA_FAILED;
     return false;
   }
+#else
+  // the Knomi's has no "board"; one that names a board is another board's (the XL's: it would take its firmware)
+  char board[16];
+  if (otaJsonField(body.c_str(), "board", board, sizeof(board)) && strcmp(board, "knomi") != 0) {
+    Serial.printf("ota: that update.json is for board \"%s\": nothing taken\n", board);
+    state = OTA_FAILED;
+    return false;
+  }
 #endif
   spritesSize = strtoul(sz, nullptr, 10);
   fwNewer = otaVersionCmp(newVer, current) > 0;
-  spritesStale = !spritesMatch();  // also repairs sprites left half-written by a cut update
+  // also repairs sprites left half-written by a cut update. Only from a site at least as new as this firmware: the old
+  // site (a fallback when the new one doesn't answer) and a board flashed ahead of the site have older sprites, which
+  // this firmware's Pokemon may not all be in (2026-11-28: the same sprites today, so nothing has happened yet)
+  spritesStale = otaVersionCmp(newVer, current) >= 0 && !spritesMatch();
   state = fwNewer || spritesStale ? OTA_AVAILABLE : OTA_LATEST;
   Serial.printf("ota: site v%s, running v%s, sprites %s\n", newVer, current, spritesStale ? "differ" : "match");
   return true;

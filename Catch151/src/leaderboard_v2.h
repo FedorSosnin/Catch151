@@ -198,7 +198,9 @@ static void lbPlayButton() {
 
 // a leaderboard page: v2GamesPage -1 - c, cartridge c's game
 static void v2LbPage() {
-  if (millis() - gBoardAskT > 60000UL) boardAsk(false);  // each minute while it's on screen: others play too
+  // (drawn each minute while nothing changes: asked at one minute's drawing, the next came just under 60 s later
+  // and missed, so every other minute)
+  if (millis() - gBoardAskT > 50000UL) boardAsk(false);  // each minute while it's on screen: others play too
   int c = -1 - v2GamesPage;
   if (c < 0 || c >= V2_LB_PAGES) c = 0;
   int g = V2_CART_GAME[c];
@@ -300,6 +302,7 @@ uint32_t v2GamesScreenKey() {
   const uint8_t *b = (const uint8_t *)gBoard;
   for (size_t i = 0; i < sizeof(gBoard); i++) mix(b[i]);
   mix(millis() / 60000UL);
+  mix(pet.sleeping), mix(pet.ceremony);  // (renderGamesMenu() closes it for those: without them, up to a minute later)
   return h;
 }
 

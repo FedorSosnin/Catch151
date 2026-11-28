@@ -1788,6 +1788,31 @@ static void testKeyboard() {
   chooseBerryDrop();
   CHECK(gameOpen && introCard == 0 && !kbOpen);
   leaveGame();
+  // Space over the first ask (on a computer, pressed as READY, GO!): no tag starts with a space, so nothing is typed
+  // and the given tag stays; Enter keeps it. (It wiped the given one, and OK then said PICK ANOTHER: 2.2.21, 2.2.22)
+  gamerTagStarter(4242, pet.gamerTag);
+  pet.tagGiven = true;
+  pet.tagAsked = false;
+  strcpy(given, pet.gamerTag);
+  chooseBerryDrop();
+  CHECK(gameOpen && introCard == 0 && kbOpen && gTagKbOverGame);
+  runTicks(200);
+  hostTypeKey(' ');
+  hostTypeKey(HOST_KEY_ENTER);
+  runTicks(100);
+  CHECK(gameOpen && introCard == 0 && !kbOpen && !pet.tagGiven && !strcmp(pet.gamerTag, given));
+  leaveGame();
+  // the Games menu closes as the pet falls asleep: it isn't drawn again while nothing on it changes, and sleep is
+  // one of the things (it stayed up until the next minute)
+  gamesMenuOpen = false;
+  hostSerialPush("GAMES");
+  runTicks(300);
+  CHECK(gamesMenuOpen);
+  pet.sleeping = true;
+  runTicks(100);
+  CHECK(!gamesMenuOpen);
+  pet.sleeping = false;
+  runTicks(100);
   gamesMenuOpen = false;
   gameEndToMenu(0);
   CHECK(gamesMenuOpen && !kbOpen);

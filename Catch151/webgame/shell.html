@@ -132,6 +132,9 @@ function stopGame() {
 }
 function startGame() {
   if (running) return;
+  // the save kept for good, not cleared by the browser when it wants room (or by Safari after 7 days without a visit,
+  // for a page not on the Home Screen): asked for once, quietly; where it isn't given, nothing changes
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if (!FS.analyzePath('/save').exists) {
     FS.mkdir('/save');
     FS.mount(Module.IDBFS || IDBFS, {}, "/save");
@@ -737,6 +740,7 @@ document.getElementById('import').addEventListener('change', async (e) => {
   }
   if (!confirm('Replace the Pokémon on this page with the one in ' + file.name + '?')) return;
   skipSave = true;
+  running = false;  // the game stops: its own save, written as it runs, could land over the import before the reload
   FS.writeFile(SAVE_FILE, text);
   sync(() => location.reload());
 });

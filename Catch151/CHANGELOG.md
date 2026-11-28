@@ -6,6 +6,17 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [Unreleased]
+
+- **The button no longer starts a game behind the gamer tag's keyboard** (the Knomi): with the keyboard up over a game's card (the first game you choose, or its **EDIT**), pressing the button sent the card away unseen, and closing the keyboard dropped you straight into the game with no **Ready, GO!**. The button now does nothing while the keyboard is up. Since 2.2.19.
+- **Space no longer wipes your given gamer tag** (Mac, Windows and the web): pressing Space over the first ask, as you would for **Ready, GO!**, replaced the tag you were given with a space, and **OK** then said **PICK ANOTHER**. A tag can't start with a space, so it now does nothing.
+- **No trail on the Games menu:** holding a finger (or the mouse) on the Games menu until its preview showed, then moving it, left copies of the preview behind each time the Game Boy's power light flickered. The light now holds still while a preview is up. Since 2.2.19.
+- **The Games menu closes as soon as your Pokémon falls asleep**, instead of up to a minute later (taps on it did nothing in between). Since 2.2.19.
+- **The leaderboard pages ask for the latest scores every minute** while one is open, as they were meant to; they only asked every other minute.
+- **Pic Snap has all its room after a game closed under its card** (the Knomi): a game ended by a ceremony or the button's reset while its how-to card was up kept the card's picture in memory until the next game's card, so a Pic Snap right after could have less room for its photos.
+- **Updates only take Pokémon pictures that are at least as new as the firmware** (the Knomi): if Catch 151's site didn't answer, the Knomi asked the old site, and once the pictures change, it would have swapped in the old site's. It also refuses an update meant for another board. Nothing has gone wrong yet: today both sites have the same pictures.
+- **The browser keeps your save** (the web game): the page now asks the browser to store your Pokémon for good, so it isn't cleared when the browser wants room. Browsers that say no change nothing, so keep using **Export** for a copy. Loading a save with **Import** also stops the game first, so it can't write the old Pokémon back over the new one before the page reloads.
+
 ## [2.2.22] - 2026-11-27
 
 - **Pic Snap shows each place's own Pokémon:** tapping the print to move on could bring the last place's Pokémon along into the next one (Pikachu in the sky, Gastly on the beach and out on the water). Since 2.2.18.

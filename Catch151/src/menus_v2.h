@@ -2664,6 +2664,10 @@ static void v2TagKbKey(int c) {
     sfxPlay(SFX_TAP);
     scoreReportAll();
     v2TagKbClose();
+  } else if (c == ' ' && (v2TagGiven || !n)) {
+    // a space to begin with: no tag starts with one (gamerTagClean()), so it changes nothing. On a computer, Space
+    // pressed as READY, GO! over the first ask wiped the given tag, and OK then said PICK ANOTHER
+    sfxPlay(SFX_DENY);
   } else if (v2TagGiven || n < GAMER_TAG_LEN) {
     sfxPlay(SFX_TAP);
     if (v2TagGiven) n = 0;  // the first letter typed over the given one: a new tag

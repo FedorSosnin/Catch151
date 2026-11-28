@@ -676,7 +676,9 @@ static IRAM_ATTR bool ws21DmaDone(async_memcpy_handle_t, async_memcpy_event_t *,
 
 // The 466x466 canvas in PSRAM, where the game draws. flush() puts it into a frame (Ws21Panel) and shows that:
 // - straight (the usual): the whole canvas by DMA, PSRAM to PSRAM. The CPU only waits (it would stall on PSRAM).
-// - turned (gWs21RotDeg, the console's ROTDEG): the CPU makes each band of the turned picture in internal RAM and the
+//   Upside down too: the refill turns it over, so every frame made at 0 or 180 is the picture upright (2026-11-28;
+//   before, upside down without direct drawing went the turned way below, 150 ms a frame, its frame turned already).
+// - turned (sideways, gWs21RotDeg, the console's ROTDEG): the CPU makes each band of the turned picture in internal RAM and the
 //   DMA takes it out to the frame while the next band is made. The console's SPLIT 1 has a task on the other core
 //   make every other band (each core with its own DMA): 135 ms a frame turned and blended instead of 160.
 // - direct (setDirect(), the usual): the game draws straight into the frame to be shown, so there's nothing to copy
@@ -732,7 +734,7 @@ public:
     uint16_t *f = _framebuffer;  // direct: drawn into already
     if (!direct) {
       f = panel->backBuffer();
-      if (!gWs21RotDeg) {
+      if (directTurn()) {  // upright or upside down: copied as it is (the refill turns it over), so a frame is upright
         const int64_t w0 = esp_timer_get_time();
         ws21Writeback();  // what the game left of the canvas in the cache goes out to PSRAM first, where the DMA reads it
         prof[5] += esp_timer_get_time() - w0;
@@ -753,7 +755,7 @@ public:
     const int64_t t2 = esp_timer_get_time();
     if (!direct) ws21Drop(f, WS21_FRAME_ALLOC);  // (written by the DMA: no old lines of it to read below)
     shadeRim(f);
-    panel->present(f, direct && gWs21RotDeg == 180);
+    panel->present(f, gWs21RotDeg == 180);  // (made sideways, it's the turned picture: not 180)
     if (direct) handOut();  // the next frame is drawn into another
     const int64_t t3 = esp_timer_get_time();
     prof[0] += t1 - t0;           // the press overlay
@@ -765,7 +767,9 @@ public:
 
   // Direct drawing on or off (above). On: the game draws into a frame from the next flush (this one's, if it hasn't
   // drawn yet). Off: the canvas is back, with the last frame shown copied into it, for anything that builds on what's
-  // there (a page sliding). Not while turned: the frame is the turned picture, not the canvas.
+  // there (a page sliding). Not while turned: the frame is the turned picture, not the canvas. (The copy has the rim's
+  // shading in it, which the next flush adds again: a screen drawn whole over it is right, one only drawn over in
+  // places has its rim darker until it's drawn whole.)
   // upright or upside down (the refill turns it over); sideways the frame has to be made from the canvas
   static bool directTurn() { return gWs21RotDeg == 0 || gWs21RotDeg == 180; }
   void setDirect(bool on) {
@@ -783,6 +787,17 @@ public:
     _framebuffer = canvas;
   }
   bool isDirect() const { return direct; }
+
+  // The screen again, turned the way the board now is (gWs21RotDeg just changed), without drawing: drawing straight
+  // into the frames, the frame last shown, shown again (the next one holds a picture from three frames back, and a
+  // still screen kept that: 2.2.19 to 2.2.22, upside down); upright or upside down, a frame is the picture upright, so
+  // only its turn changes. Otherwise, as any flush: the canvas, which holds the picture (sideways from direct drawing,
+  // flush() copies the last frame into it first).
+  void reshow() {
+    uint16_t *last = panel->lastPresented();
+    if (direct && directTurn() && last) panel->present(last, gWs21RotDeg == 180);
+    else flush();
+  }
 
   // A whole picture (src: on 64-byte lines, WS21_FRAME_ALLOC long and written back, ws21Writeback()) into the canvas,
   // by DMA: Pinball's table under what moves. The CPU's copy reads every line of both and took 36 ms a frame.

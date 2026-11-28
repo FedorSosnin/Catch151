@@ -596,6 +596,17 @@ static void ws21WireBegin() {
 }
 #endif
 
+// The screen again after the board turned (or a console setting for it changed), nothing drawn: on the XL the
+// picture last shown, turned the new way (ws21_hal.h reshow(): a flush there could show a frame from three back);
+// elsewhere the canvas, which always holds it
+void screenReshow() {
+#if defined(BOARD_WS21)
+  gfx->reshow();
+#else
+  gfx->flush();
+#endif
+}
+
 void setup() {
   Serial.setRxBufferSize(8192);  // the SD transfer arrives in 2 KB blocks
   Serial.begin(115200);
@@ -1070,7 +1081,7 @@ void handleSerial() {
     return;
   } else if (line.startsWith("ROT ")) {  // manual rotation (testing): until the sensor says otherwise
     gPanelRot = line.substring(4).toInt() & 3;
-    gfx->flush();
+    screenReshow();
     Serial.println("DONE");
     return;
   } else if (line == "ACC") {  // gravity per axis, to choose the tilt axis and sign
@@ -1130,12 +1141,12 @@ void handleSerial() {
     return;
   } else if (line.startsWith("ROTDEG ")) {  // the picture's turn on the panel, clockwise degrees (testing)
     ws21SetRotation(line.substring(7).toInt());
-    gfx->flush();
+    screenReshow();
     Serial.println("DONE");
     return;
   } else if (line.startsWith("SMOOTH ")) {  // turned: 1 blends between pixels, 2 only across the 2 px grid, 0 nearest
     gWs21Smooth = (uint8_t)constrain(line.substring(7).toInt(), 0, 2);
-    gfx->flush();
+    screenReshow();
     Serial.println("DONE");
     return;
   } else if (line.startsWith("PCLKEDGE ")) {  // 1: data out on PCLK's falling edge (bring-up: streaks along the rows)
@@ -2711,6 +2722,15 @@ uint32_t lastScreenKey = 0;
 
 #include "src/scene_v2.h"  // V2's home: header, bars, band, icons (uses the helpers above)
 
+#ifdef BOARD_WS21
+// Every screen paints all of itself each time it's drawn, so on the XL it draws straight into the frame to be shown
+// (ws21_hal.h): no copy. Not the Games menu: it's kept as it was and only its power light drawn again over it
+// (v2GbLightOnly()), and drawn straight, the next frame holds a picture from three frames back, not the menu (2.2.19
+// to 2.2.22, the home screen or a game's SCORE panel came and went over it with each flicker: Fedor's videos,
+// 2026-11-27). It's drawn on the canvas, which keeps it.
+static void ws21DirectForScreen() { gfx->setDirect(gWs21DirectOk && !gamesMenuOpen); }
+#endif
+
 // Draws a frame and returns true if it flushed it to the panel.
 bool render() {
 #ifdef KNOMI_RIM
@@ -2718,22 +2738,23 @@ bool render() {
 #endif
   if (v2Sliding()) {  // V2: a page sliding: its frames are made from the two pages, nothing drawn (slide_v2.h)
 #ifdef BOARD_WS21
-    gfx->setDirect(gWs21DirectOk);
+    ws21DirectForScreen();
 #endif
     gfx->flush();
     return true;
   }
   if (!galleryOpen && zoneScreen != ZS_ZONE && !pet.awaitingEggPick()) dexGridUnload();  // off the grids: their shinies go
+  cardStillDrop();  // (a game's card kept, the game gone)
   if (staticScreen()) {
     uint32_t k = screenKey();
     if (screenKeyValid && k == lastScreenKey) {
-      if (gamesMenuOpen && v2GbLightDue()) {  // V2: the Games menu as it was, its power light flickering on
+      // V2: the Games menu as it was, its power light flickering on. Not while a finger's preview is up: drawn over
+      // every flush, over a menu that isn't drawn again, it left a trail of itself (the preview moves with the finger)
+      if (gamesMenuOpen && !pressOn && v2GbLightDue()
 #ifdef BOARD_WS21
-        // over the frame last shown, not straight into the next one: that holds a picture from three frames back.
-        // 2.2.19 to 2.2.22 on the XL, the home screen or a game's SCORE panel came and went over the menu with each
-        // flicker (Fedor's videos, 2026-11-27)
-        gfx->setDirect(false);
+          && !gfx->isDirect()  // (the menu is on the canvas, ws21DirectForScreen(); drawn straight, it isn't there)
 #endif
+      ) {
         v2GbLightOnly();
         gfx->flush();
         return true;
@@ -2746,8 +2767,7 @@ bool render() {
     screenKeyValid = false;
   }
 #ifdef BOARD_WS21
-  // every screen from here paints all of itself, so it draws straight into the frame to be shown (ws21_hal.h): no copy
-  gfx->setDirect(gWs21DirectOk);
+  ws21DirectForScreen();
 #endif
   if (kbOpen && gTagKbOverGame) {  // V2: the gamer tag's keyboard over a game's card
     renderKeyboard();
@@ -3073,10 +3093,8 @@ void autoRotateTick(uint32_t now) {
   if (filter.update(g[0], g[1], now, &rot)) {
     quarter = rot;
     ws21SetRotation(WS21_ROT_DEG + 90 * rot);
-    // some screens only redraw on change: the frame last shown goes out turned (drawing straight into the frame, the
-    // next one holds a picture from three frames back, and a still screen showed that turned upside down)
-    gfx->setDirect(false);
-    gfx->flush();
+    screenReshow();  // some screens only redraw on change: the picture last shown, turned
+    screenKeyValid = false;  // ...and drawn whole after (turned sideways from direct drawing, its rim was shaded twice)
     Serial.printf("screen: %d degrees\n", gWs21RotDeg);
   }
 #else
@@ -3490,6 +3508,11 @@ static void cardStillFree() {
   cardStill.nRuns = 0;
   cardStill.g = -1;
   cardStill.failed = false;
+}
+// no card up: the kept one goes (render(), each frame). A game closed with its card still up (a ceremony, the BOOT
+// button's reset, the console's QUIT) left it in PSRAM until the next game's card, and Pic Snap then found less room
+void cardStillDrop() {
+  if (introCard < 0 && (cardStill.runs || cardStill.px)) cardStillFree();
 }
 // worked out from the screen as the game left it (put back after): true if it's kept
 static bool cardStillMake(int g, const char *title, const char *how) {
@@ -3999,6 +4022,7 @@ void knomiAskReset() {
   if (galleryOpen) { galleryOpen = false; galleryUnload(); }
   wifiSetupStop();
   gameOpen = cardOpen = cardAch = kbOpen = clockOpen = false;
+  gTagKbOverGame = v2TagKbOn = false;  // (the gamer tag's keyboard, if it was up: its next OK went back to a game gone)
   confirmUntil = 0;
   screenOff = false;
   wakeUI();
@@ -4017,10 +4041,13 @@ void handleKnomiButton(uint32_t now) {
     down = true;
     resetAsked = false;
     downAt = now;
-    if (fishOpen && !screenOff && dimStage == 0) fishButton();  // Reel Fishing: the button casts, strikes, reels
-    if (pinOpen && !screenOff && dimStage == 0) pinButton(true);  // Pinball: both flippers, while it's held
-    if (bmOpen && !screenOff && dimStage == 0) matchButton();     // BerryMatch: the card's READY, GO!; Space picks
-    if (psOpen && !screenOff && dimStage == 0) snapButton();      // Pic Snap: the card's READY, GO!; then the shutter
+    // to the game, unless the gamer tag's keyboard is over its card (from 2.2.19, its EDIT; 2.2.21, the first game
+    // chosen): the press went to the card under it, which left unseen, and the game began without its READY, GO!
+    const bool toGame = !screenOff && dimStage == 0 && !kbOpen;
+    if (fishOpen && toGame) fishButton();  // Reel Fishing: the button casts, strikes, reels
+    if (pinOpen && toGame) pinButton(true);  // Pinball: both flippers, while it's held
+    if (bmOpen && toGame) matchButton();     // BerryMatch: the card's READY, GO!; Space picks
+    if (psOpen && toGame) snapButton();      // Pic Snap: the card's READY, GO!; then the shutter
   } else if (pressed && !resetAsked && !pinOpen && now - downAt >= KNOMI_BTN_RESET_MS) {  // (Pinball: held is flippers up)
     resetAsked = true;
     knomiAskReset();
