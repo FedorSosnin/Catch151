@@ -1964,6 +1964,8 @@ static void v2GbLight(uint32_t now) {
 // flickers: when its level has moved on, the light alone, over its box from the kept Game Boy (its glow's reach, nothing
 // else drawn there: the page arrow is under it). True if it was drawn (the frame to be sent); false if it's as it was,
 // or the Game Boy isn't kept (then the menu is drawn whole when it next changes)
+// (v2GbLightDue(): whether it would be, nothing drawn)
+bool v2GbLightDue() { return v2GbLightLevel(millis()) != v2GbLightShown && v2SceneKey == V2_GB_KEY && v2SceneBuf; }
 bool v2GbLightOnly() {
   const uint32_t now = millis();
   if (v2GbLightLevel(now) == v2GbLightShown || v2SceneKey != V2_GB_KEY || !v2SceneBuf) return false;

@@ -2713,14 +2713,13 @@ uint32_t lastScreenKey = 0;
 
 // Draws a frame and returns true if it flushed it to the panel.
 bool render() {
-#ifdef BOARD_WS21
-  // every screen paints all of itself, so it draws straight into the frame to be shown (ws21_hal.h): no copy
-  gfx->setDirect(gWs21DirectOk);
-#endif
 #ifdef KNOMI_RIM
   gKnomiLiftOn = false;  // V2: nothing over the Knomi's rim until this frame's need bars mark their labels (knomi_rim.h)
 #endif
   if (v2Sliding()) {  // V2: a page sliding: its frames are made from the two pages, nothing drawn (slide_v2.h)
+#ifdef BOARD_WS21
+    gfx->setDirect(gWs21DirectOk);
+#endif
     gfx->flush();
     return true;
   }
@@ -2728,7 +2727,14 @@ bool render() {
   if (staticScreen()) {
     uint32_t k = screenKey();
     if (screenKeyValid && k == lastScreenKey) {
-      if (gamesMenuOpen && v2GbLightOnly()) {  // V2: the Games menu as it was, its power light flickering on
+      if (gamesMenuOpen && v2GbLightDue()) {  // V2: the Games menu as it was, its power light flickering on
+#ifdef BOARD_WS21
+        // over the frame last shown, not straight into the next one: that holds a picture from three frames back.
+        // 2.2.19 to 2.2.22 on the XL, the home screen or a game's SCORE panel came and went over the menu with each
+        // flicker (Fedor's videos, 2026-11-27)
+        gfx->setDirect(false);
+#endif
+        v2GbLightOnly();
         gfx->flush();
         return true;
       }
@@ -2739,6 +2745,10 @@ bool render() {
   } else {
     screenKeyValid = false;
   }
+#ifdef BOARD_WS21
+  // every screen from here paints all of itself, so it draws straight into the frame to be shown (ws21_hal.h): no copy
+  gfx->setDirect(gWs21DirectOk);
+#endif
   if (kbOpen && gTagKbOverGame) {  // V2: the gamer tag's keyboard over a game's card
     renderKeyboard();
     return true;
@@ -3063,7 +3073,10 @@ void autoRotateTick(uint32_t now) {
   if (filter.update(g[0], g[1], now, &rot)) {
     quarter = rot;
     ws21SetRotation(WS21_ROT_DEG + 90 * rot);
-    gfx->flush();  // some screens only redraw on change
+    // some screens only redraw on change: the frame last shown goes out turned (drawing straight into the frame, the
+    // next one holds a picture from three frames back, and a still screen showed that turned upside down)
+    gfx->setDirect(false);
+    gfx->flush();
     Serial.printf("screen: %d degrees\n", gWs21RotDeg);
   }
 #else
