@@ -3,6 +3,7 @@
 
   python3 test/test_tools.py
 """
+import hashlib
 import json
 import os
 import re
@@ -479,6 +480,62 @@ class TestSpritePacks(unittest.TestCase):
                     self.assertTrue(all(18 <= a <= 20 for a in back), back)
                     backs += len(back) == 3
         self.assertGreaterEqual(backs, 280, f'only {backs} packs have all three back views')
+
+
+class TestSignedUpdates(unittest.TestCase):
+    """The boards' Wi-Fi update channels (src/ota.h, "Signed updates"): each update.json signed by the key the boards
+    carry (src/update_key.h), and naming the firmware and sprites that are beside it. A board takes nothing from one that
+    isn't, so a release published without it would never install"""
+
+    SPKI_HEAD = bytes.fromhex('3059301306072a8648ce3d020106082a8648ce3d030107034200')
+
+    def public_key_der(self):
+        with open(os.path.join(ROOT, 'src', 'update_key.h')) as fh:
+            line = next(l for l in fh if 'UPDATE_PUBLIC_KEY[' in l)
+        point = bytes(int(h, 16) for h in re.findall(r'0x([0-9a-f]{2})', line))
+        self.assertEqual(len(point), 65)
+        self.assertEqual(point[0], 4)
+        return self.SPKI_HEAD + point
+
+    def test_the_boards_key_header_is_the_p256_one(self):
+        with open(os.path.join(ROOT, 'src', 'ota.h')) as fh:
+            src = fh.read()
+        head = re.search(r'OTA_SPKI_HEAD\[26\] = \{([^}]*)\}', src).group(1)
+        self.assertEqual(bytes(int(h, 16) for h in re.findall(r'0x([0-9a-f]{2})', head)), self.SPKI_HEAD)
+
+    def check_channel(self, folder):
+        if not shutil.which('openssl'):
+            self.skipTest('no openssl')
+        path = os.path.join(ROOT, 'web', 'knomi', folder, 'update.json')
+        with open(path, 'rb') as fh:
+            body = fh.read()
+        meta = json.loads(body)
+        for kind in ('firmware', 'sprites'):
+            with open(os.path.join(os.path.dirname(path), 'firmware', kind + '.bin'), 'rb') as fh:
+                data = fh.read()
+            self.assertEqual(meta[kind + '_size'], len(data), f'{folder or "knomi"}: {kind}.bin is not the one named')
+            self.assertEqual(meta[kind + '_sha256'], hashlib.sha256(data).hexdigest(), f'{folder or "knomi"}: {kind}.bin')
+        with open(path + '.sig') as fh:
+            sig = bytes.fromhex(fh.read().strip())
+        with tempfile.TemporaryDirectory() as d:
+            key, sigf, bodyf = (os.path.join(d, n) for n in ('pub.der', 'sig', 'body'))
+            open(key, 'wb').write(self.public_key_der())
+            open(sigf, 'wb').write(sig)
+            open(bodyf, 'wb').write(body)
+            pem = os.path.join(d, 'pub.pem')
+            subprocess.run(['openssl', 'ec', '-pubin', '-inform', 'DER', '-in', key, '-out', pem], check=True,
+                           capture_output=True)
+            r = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', pem, '-signature', sigf, bodyf],
+                               capture_output=True)
+            self.assertEqual(r.returncode, 0, f'{folder or "knomi"}: update.json.sig does not check out')
+
+    def test_the_knomis_channel_is_signed(self):
+        self.check_channel('')
+
+    def test_the_xls_channel_is_signed(self):
+        meta = json.load(open(os.path.join(ROOT, 'web', 'knomi', 'xl', 'update.json')))
+        self.assertEqual(meta.get('board'), 'xl')
+        self.check_channel('xl')
 
 
 class TestSketchSanity(unittest.TestCase):

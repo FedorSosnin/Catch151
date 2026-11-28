@@ -68,6 +68,21 @@ export function sameKey(a, b) {
 // heard from lately: its last ping answered (pong) or its last message (at), within LIVE_MS of now
 export const liveSince = (pong, at, now) => Math.max(pong, at) > now - LIVE_MS;
 
+// A device's own key (src/buddy.h BUDDY_KEY_LEN, 2.2.23): 8 random bytes at offset 46 of its BM_SCORE and BM_FISH,
+// made once on the device and never shown to anyone (those two are never passed on). The first key an id comes with is
+// kept, as a hash (storage 'key:<id>'), and from then on that id's scores and fish are taken only with it (keyOk()):
+// knowing a device's id (its buddies see it) is no longer enough to change its entries or its tag. None (all zeros:
+// the copies before 2.2.23) is taken only for an id with no key kept, until its device updates
+export const KEY_AT = 46, KEY_LEN = 8;
+export function keyOf(data) {
+  const k = new Uint8Array(data, KEY_AT, KEY_LEN);
+  return k.some((b) => b) ? k : null;
+}
+export async function keyHash(k) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', k));
+  return [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Reel Fishing (src/fishing.h): the Beach's water Pokemon and their Pokedex weights in tenths of a kg. A fish
 // weighs 0.8 to 1.2 times its kind's, so a report over 1.2 times can't be real and is ignored
 const BM_FISH = 17;  // src/buddy.h
@@ -300,20 +315,49 @@ export class Lobby {
     return b;
   }
 
+  // the key kept for an id (keyHash()), or null: none yet. From storage once, then in memory
+  async keyFor(id) {
+    if (!this.keys || this.keys.size > 20000) this.keys = new Map();
+    if (!this.keys.has(id)) this.keys.set(id, (await this.ctx.storage.get('key:' + id)) || null);
+    return this.keys.get(id);
+  }
+  // May this BM_SCORE or BM_FISH speak for its id? With the id's key; with none, only while the id has no key kept (a
+  // copy from before 2.2.23). An id's first key is kept, a change to the board within the address's day (allow()). False:
+  // dropped, as a lost message
+  async keyOk(id, data, addr, now) {
+    const k = keyOf(data), kept = await this.keyFor(id);
+    if (!k) return !kept;
+    const h = await keyHash(k);
+    if (kept) return sameKey(h, kept);
+    if (!(await this.allow(addr, now, 2))) return false;
+    this.keys.set(id, h);
+    await this.ctx.storage.put('key:' + id, h);
+    await this.ctx.storage.put('limits', this.lim);
+    return true;
+  }
+
   // The board's admin (README "Taking an entry off"): reached only through the Worker with the key.
   //   GET  /admin/board    everything kept, with each entry's id (a hash of the device's), and the day's limits
   //   POST /admin/remove   {"id": "<id>"}: its entries off every board and its kinds' records, and its reports
   //                        not taken again (a kind's record taken off isn't replaced until one is landed again)
   //   POST /admin/unblock  {"id": "<id>"}: its reports taken again
+  //   POST /admin/forget   {"id": "<id>"}: its key forgotten (keyOk()), so the next one it comes with is kept: for a
+  //                        player whose board lost its key (its whole flash erased), whose scores aren't taken since
   async admin(path, request) {
     const { scores, fishTop, fishKinds, blocked } = await this.board();
     if (path === '/admin/board' && request.method === 'GET')
       return Response.json({ scores, fishTop, fishKinds, blocked, limits: this.lim || null, writes: this.writes || null });
-    if (request.method !== 'POST' || (path !== '/admin/remove' && path !== '/admin/unblock')) return new Response('not found', { status: 404 });
+    if (request.method !== 'POST' || !['/admin/remove', '/admin/unblock', '/admin/forget'].includes(path)) return new Response('not found', { status: 404 });
     let body = null;
     try { body = await request.json(); } catch (e) {}
     const id = body && typeof body.id === 'string' && /^[0-9a-f]{1,8}$/.test(body.id) ? body.id : null;
     if (!id) return new Response('{"id": "<an entry\'s id, as /admin/board shows it>"}', { status: 400 });
+    if (path === '/admin/forget') {
+      const had = !!(await this.keyFor(id));
+      await this.ctx.storage.delete('key:' + id);
+      this.keys.set(id, null);
+      return Response.json({ id, forgotten: had });
+    }
     if (path === '/admin/unblock') {
       const i = blocked.indexOf(id);
       if (i >= 0) blocked.splice(i, 1), await this.ctx.storage.put('blocked', blocked);
@@ -379,6 +423,7 @@ export class Lobby {
       if (!tag) return;  // no tag, no place (board.js named())
       const { fishTop, fishKinds, blocked } = await this.board();
       if (blocked.includes(id)) return;  // taken off by hand (admin()): not taken again
+      if (!(await this.keyOk(id, data, addr, now))) return;  // not with its device's key
       const e = { id, tag, score: f.kg10, dex: f.dex, shiny: f.shiny, day: utcDay(now) };
       const top = fishTop.map((o) => ({ ...o })), kinds = {};
       for (const [k, o] of Object.entries(fishKinds)) kinds[k] = o && { ...o };
@@ -397,6 +442,7 @@ export class Lobby {
       if (!s || !s.tag) return;  // (no tag, no place: board.js named())
       const { scores, blocked } = await this.board();
       if (blocked.includes(s.id)) return;  // taken off by hand (admin()): not taken again
+      if (!(await this.keyOk(s.id, data, addr, now))) return;  // not with its device's key
       const list = (scores[s.game] || []).map((o) => ({ ...o }));
       if (boardAdd(list, { id: s.id, tag: s.tag, score: s.score, day: utcDay(now) }) && (await this.allow(addr, now, 2))) {
         scores[s.game] = list;

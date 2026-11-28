@@ -4,13 +4,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BM_SCORE, BM_BOARD, BOARD_ALL, SEASON, idHash, named } from '../src/board.js';
-import relay, { Lobby, addrKey, sameKey, utcDay } from '../src/index.js';
+import relay, { Lobby, addrKey, sameKey, utcDay, keyOf, keyHash } from '../src/index.js';
 
 globalThis.WebSocketRequestResponsePair ??= class {};
 const BM_FISH = 17, BM_HELLO = 1;
 
 // a 65-byte buddy message as the game builds it (src/buddy.h)
-function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, hp = 0, nick = '' } = {}) {
+function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, hp = 0, nick = '', key = null } = {}) {
   const b = new ArrayBuffer(65), v = new DataView(b);
   'PKG1'.split('').forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
   v.setUint8(5, type);
@@ -21,6 +21,7 @@ function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, hp = 0, nick =
   v.setInt16(22, dex, true);
   v.setUint16(26, hp, true);
   [...nick].forEach((c, i) => v.setUint8(34 + i, c.charCodeAt(0)));
+  if (key) key.forEach((x, i) => v.setUint8(46 + i, x));  // (the device's key, 2.2.23: buddy.h BUDDY_KEY_LEN)
   return b;
 }
 
@@ -32,6 +33,7 @@ function newLobby(store = new Map()) {
     storage: {
       get: async (k) => structuredClone(store.get(k)),
       put: async (k, v) => { store.set(k, structuredClone(v)); ctx.puts++; },
+      delete: async (k) => store.delete(k),
     },
     setWebSocketAutoResponse() {},
     getWebSockets: (tag) => socks.filter((s) => !tag || s.tags.includes(tag)),
@@ -209,4 +211,79 @@ test('/stats\'s biggest fish is the first with a tag (one kept from before witho
     { id: 'new', tag: 'ZOE', score: 2000, dex: 130, shiny: true, day: '2026-11-20' }]);
   const s = await (await lobby.fetch(new Request('https://lobby/stats'))).json();
   assert.deepEqual(s.fish, { kg10: 2000, dex: 130, shiny: true, day: '2026-11-20' });
+});
+
+// ----- a device's own key (2.2.23, src/buddy.h BUDDY_KEY_LEN): its id's scores and fish only with it -----
+const K1 = [1, 2, 3, 4, 5, 6, 7, 8], K2 = [9, 9, 9, 9, 9, 9, 9, 9];
+const best = (lobby, game, from) => (lobby.scores[game] || []).find((e) => e.id === idHash(from));
+
+test('a device\'s first key is kept, and then only it changes its entries or its tag', async () => {
+  const { ctx, lobby } = newLobby();
+  const a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 40, nick: 'ANNA', key: K1 }));
+  assert.equal(best(lobby, 0, 77).score, 40);
+  assert.equal(ctx.store.get('key:' + idHash(77)), await keyHash(new Uint8Array(K1)));  // a hash, not the key
+  // someone else who knows the id: another key, or none, changes nothing (a better score, a new tag)
+  const b = await connect(lobby, ctx, ['4:5.6.7.8']);
+  await lobby.webSocketMessage(b, msg(BM_SCORE, { from: 77, kind: 0, session: 250, nick: 'FAKE', key: K2 }));
+  await lobby.webSocketMessage(b, msg(BM_SCORE, { from: 77, kind: 0, session: 251, nick: 'FAKE' }));
+  assert.equal(best(lobby, 0, 77).score, 40);
+  assert.equal(best(lobby, 0, 77).tag, 'ANNA');
+  assert.equal(b.got.length, 0);  // nor told it's the first
+  // its own device, with its key: as before
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 55, nick: 'ANN', key: K1 }));
+  assert.equal(best(lobby, 0, 77).score, 55);
+  assert.equal(best(lobby, 0, 77).tag, 'ANN');
+});
+
+test('a copy from before the keys is taken until its device comes with one', async () => {
+  const { ctx, lobby } = newLobby();
+  const a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 80, kind: 6, session: 1000, nick: 'OLD' }));
+  assert.equal(best(lobby, 6, 80).score, 1000);  // no key: taken, as before 2.2.23
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 80, kind: 6, session: 2000, nick: 'OLD', key: K1 }));  // updated
+  assert.equal(best(lobby, 6, 80).score, 2000);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 80, kind: 6, session: 3000, nick: 'OLD' }));
+  assert.equal(best(lobby, 6, 80).score, 2000);  // without it now: not taken
+  assert.equal(keyOf(msg(BM_SCORE, { key: K1 })).length, 8);
+  assert.equal(keyOf(msg(BM_SCORE)), null);
+});
+
+test('the fish need the device\'s key too', async () => {
+  const { ctx, lobby } = newLobby();
+  const a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_FISH, { from: 90, dex: 129, hp: 110, nick: 'FISH', key: K1 }));
+  assert.equal(lobby.fishTop[0].score, 110);
+  await lobby.webSocketMessage(a, msg(BM_FISH, { from: 90, dex: 130, hp: 2800, nick: 'FAKE', key: K2 }));
+  await lobby.webSocketMessage(a, msg(BM_FISH, { from: 90, dex: 130, hp: 2800, nick: 'FAKE' }));
+  assert.equal(lobby.fishTop.length, 1);
+  assert.equal(lobby.fishTop[0].tag, 'FISH');
+  assert.equal(lobby.fishKinds[130], undefined);
+});
+
+test('a key is kept through a quiet spell, and its resends write nothing', async () => {
+  const store = new Map();
+  let { ctx, lobby } = newLobby(store);
+  let a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 40, nick: 'ANNA', key: K1 }));
+  ({ ctx, lobby } = newLobby(store));  // (emptied from memory)
+  a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 99, nick: 'FAKE', key: K2 }));
+  assert.equal(best(lobby, 0, 77).score, 40);
+  const puts = ctx.puts;
+  for (let i = 0; i < 5; i++) await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 40, nick: 'ANNA', key: K1 }));
+  assert.equal(ctx.puts, puts);
+});
+
+test('the admin forgets a key, and the next one an id comes with is kept', async () => {
+  const { ctx, lobby } = newLobby();
+  const a = await connect(lobby, ctx, ['4:81.2.69.160']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 40, nick: 'ANNA', key: K1 }));
+  const forget = (id) => lobby.admin('/admin/forget', new Request('https://r/admin/forget', { method: 'POST', body: JSON.stringify({ id }) }));
+  assert.deepEqual(await (await forget(idHash(77))).json(), { id: idHash(77), forgotten: true });
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 60, nick: 'ANNA', key: K2 }));  // its new one
+  assert.equal(best(lobby, 0, 77).score, 60);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 77, kind: 0, session: 70, nick: 'ANNA', key: K1 }));  // the old one: no more
+  assert.equal(best(lobby, 0, 77).score, 60);
+  assert.deepEqual(await (await forget(idHash(5))).json(), { id: idHash(5), forgotten: false });
 });

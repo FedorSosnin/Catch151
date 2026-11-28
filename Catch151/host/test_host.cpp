@@ -353,6 +353,16 @@ static void testBuddy() {
     CHECK(p.getUInt("id") == me);  // kept with the save
     p.end();
   }
+  {  // the leaderboard key (buddy.h): made once, the same each time, kept with the id, apart from the pet's save
+    uint8_t k1[BUDDY_KEY_LEN], k2[BUDDY_KEY_LEN], kept[BUDDY_KEY_LEN] = {};
+    buddyNetKey(k1);
+    buddyNetKey(k2);
+    CHECK(!buddyKeyBlank(k1) && !memcmp(k1, k2, BUDDY_KEY_LEN));
+    Preferences p;
+    p.begin("buddy", true);
+    CHECK(p.getBytes("key", kept, BUDDY_KEY_LEN) == BUDDY_KEY_LEN && !memcmp(kept, k1, BUDDY_KEY_LEN));
+    p.end();
+  }
   hostPrefsFlush();
   CHECK(!readFile(dir + "/buddy.prefs").empty());
 
@@ -917,10 +927,14 @@ static void testGame() {
       tapAt(432, 228);  // the right arrow: the third page
       CHECK(gamesMenuOpen && gameAt(150, 128) == 8 && gameAt(300, 128) < 0);
       tapAt(150, 128);
+      extern uint32_t gCardStillMade;
+      const uint32_t made0 = gCardStillMade;
       tapAt(233, 358);  // (its page's TAP TO PLAY)
       CHECK(psOpen && !gamesMenuOpen && introCard == 8);
+      CHECK(gCardStillMade == made0 + 1);  // its card kept at PLAY, before Pic Snap set its room aside (cardStillEarly())
       runTicks(500);
       CHECK(ps.phase == PSP_LOAD && ps.shot == 0);  // it waits under the card
+      CHECK(gCardStillMade == made0 + 1);  // landed as kept: not made again
       {  // its card shows who's playing (Fedor, 2026-11-25: "I like 3 and 4"): a tap there opens the gamer tag's keyboard
          // over the game, which waits under it; its X goes back to the card, still up; a new tag is on the card at once
         extern bool kbOpen, gTagKbOverGame;
@@ -1641,12 +1655,15 @@ static void testGame() {
 // tap types the letter under it and it stays zoomed (Fedor: "doesnt zoom out until you hit a blue up arrow", now a down one), a
 // tap off the keys does nothing, and that arrow where the X was zooms out; the X closes
 // what goes to the relay, caught (the gamer tag's checks): the scores and fish sent, and the tag the last one had
-static int gTestScoresSent = 0;
+static int gTestScoresSent = 0, gTestScoresKeyed = 0;  // (and how many with the device's key, buddy.h)
 static char gTestScoreTag[13];
 static void testRelayCapture(const uint8_t *d, int n) {
   const BuddyMsg *m = (const BuddyMsg *)d;
   if (n != (int)sizeof(BuddyMsg) || (m->type != BM_SCORE && m->type != BM_FISH)) return;
+  uint8_t key[BUDDY_KEY_LEN];
+  buddyNetKey(key);
   gTestScoresSent++;
+  gTestScoresKeyed += !memcmp(m->reg, key, BUDDY_KEY_LEN) && !buddyKeyBlank(key);
   memcpy(gTestScoreTag, m->nick, 12);
   gTestScoreTag[12] = 0;
 }
@@ -1711,7 +1728,7 @@ static void testKeyboard() {
   extern void scoreReport(uint8_t g);
   hostRelayConnected(testRelayCapture);  // (what goes to the relay, caught)
   runTicks(100);
-  gTestScoresSent = 0;
+  gTestScoresSent = gTestScoresKeyed = 0;
   scoreReport(0);
   runTicks(600);  // (and each kind of fish's, a few a second)
   CHECK(gTestScoresSent == 0);  // no tag: nothing goes
@@ -1735,6 +1752,7 @@ static void testKeyboard() {
   tapAt(375, 320);  // OK
   CHECK(!kbOpen && gamesMenuOpen && !strcmp(pet.gamerTag, "YYYY"));
   CHECK(gTestScoresSent > 0 && !strcmp(gTestScoreTag, "YYYY"));  // the bests, with it
+  CHECK(gTestScoresKeyed == gTestScoresSent);  // each with this device's key
   gamesMenuOpen = false;
   gameEndToMenu(0);  // a tag now: not asked
   CHECK(gamesMenuOpen && !kbOpen);
@@ -1746,7 +1764,7 @@ static void testKeyboard() {
   pet.tagAsked = false;
   char given[GAMER_TAG_LEN + 1];
   strcpy(given, pet.gamerTag);
-  gTestScoresSent = 0;
+  gTestScoresSent = gTestScoresKeyed = 0;
   scoreReport(0);
   CHECK(gTestScoresSent == 1 && !strcmp(gTestScoreTag, given));
   auto chooseBerryDrop = [&]() {  // the Games menu, Berry Drop's cartridge, TAP TO PLAY
@@ -2117,6 +2135,20 @@ static void testXlFrames() {
   CHECK(gHostXlBad == 0);
 }
 
+// Pic Snap's lens with fewer pictures than steps (picsnap_v2.h psLaySlot()): each step shows the picture made nearest
+// it. 2.2.23 fixed six pictures (made at 0, 1, 2, 3, 4 and 6), where step 4 showed the one made at 3
+static void testSnapLens() {
+  extern int snapLensShown(int lays, int step), snapLensMade(int lays, int slot);
+  for (int lays = 1; lays <= PS_LENS_STEPS; lays++)
+    for (int step = 0; step <= PS_BLUR_MAX; step++) {
+      int nearest = 99;
+      for (int s = 0; s < lays; s++) nearest = std::min(nearest, abs(snapLensMade(lays, s) - step));
+      CHECK(abs(snapLensShown(lays, step) - step) == nearest);
+    }
+  CHECK(snapLensShown(6, 4) == 4);
+  CHECK(snapLensShown(PS_LENS_STEPS, 3) == 3);  // (all of them: each its own)
+}
+
 int main() {
   testCanvas();
   testCrt();
@@ -2132,6 +2164,7 @@ int main() {
   testTapOnPress();
   testFishKinds();
   testDexPage();
+  testSnapLens();
   testXlFrames();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;

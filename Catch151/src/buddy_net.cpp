@@ -6,6 +6,10 @@
 #include <NetworkClientSecure.h>
 #include <esp_mac.h>
 #include <esp_random.h>
+#include <esp_efuse.h>
+#include <esp_efuse_table.h>
+#include <mbedtls/sha256.h>
+#include <Preferences.h>
 #include "ota_roots.h"
 
 static WiFiUDP udp;
@@ -21,6 +25,55 @@ uint32_t buddyNetId() {
     id = ((uint32_t)mac[2] << 24 | (uint32_t)mac[3] << 16 | (uint32_t)mac[4] << 8 | mac[5]) | 1;
   }
   return id;
+}
+
+// The leaderboard key (buddy.h): worked out from the chip's own unique id (eFuse, written at the factory and never
+// erased) with its MAC, so it's the same after anything: a wiped save, a whole flash erased. The id is the MAC's and
+// stays the same too, so a new key would lock this board out of its own entries for good. Nobody who knows only the id
+// can work it out: the unique id is read only on the chip itself. A chip without one (all 0s or all 1s): a random key,
+// kept in NVS's "buddy", apart from the pet's save (a wiped save keeps it; an erased flash doesn't)
+static bool blankBytes(const uint8_t *b, int n) {
+  bool zero = true, ones = true;
+  for (int i = 0; i < n; i++) zero = zero && !b[i], ones = ones && b[i] == 0xFF;
+  return zero || ones;
+}
+void buddyNetKey(uint8_t out[BUDDY_KEY_LEN]) {
+  static uint8_t key[BUDDY_KEY_LEN];
+  static bool have = false;
+  if (!have) {
+    uint8_t uid[16] = {};
+    if (esp_efuse_read_field_blob(ESP_EFUSE_OPTIONAL_UNIQUE_ID, uid, 128) == ESP_OK && !blankBytes(uid, sizeof(uid))) {
+      static const char LABEL[] = "Catch 151 leaderboard key";
+      uint8_t mac[6], sum[32];
+      esp_efuse_mac_get_default(mac);
+      mbedtls_sha256_context c;
+      mbedtls_sha256_init(&c);
+      mbedtls_sha256_starts(&c, 0);
+      mbedtls_sha256_update(&c, (const uint8_t *)LABEL, sizeof(LABEL) - 1);
+      mbedtls_sha256_update(&c, uid, sizeof(uid));
+      mbedtls_sha256_update(&c, mac, sizeof(mac));
+      mbedtls_sha256_finish(&c, sum);
+      mbedtls_sha256_free(&c);
+      memcpy(key, sum, BUDDY_KEY_LEN);
+      if (buddyKeyBlank(key)) key[0] = 1;
+      have = true;
+      Serial.println("buddy: the leaderboard key, from this chip's unique id");
+    } else {
+      Preferences p;
+      p.begin("buddy", false);
+      if (!p.isKey("key") || p.getBytes("key", key, BUDDY_KEY_LEN) != BUDDY_KEY_LEN || buddyKeyBlank(key)) {
+        do esp_fill_random(key, BUDDY_KEY_LEN);
+        while (buddyKeyBlank(key));
+        have = p.putBytes("key", key, BUDDY_KEY_LEN) == BUDDY_KEY_LEN;  // (not kept: made again next time, unsent)
+        if (!have) memset(key, 0, BUDDY_KEY_LEN);
+      } else {
+        have = true;
+      }
+      p.end();
+      Serial.println("buddy: the leaderboard key, kept in NVS (no unique id on this chip)");
+    }
+  }
+  memcpy(out, key, BUDDY_KEY_LEN);
 }
 
 // ---- the relay: the same messages over a WebSocket, so browsers on the same home network
@@ -288,6 +341,7 @@ void buddyNetRelayHold(bool hold) {
 #else
 
 uint32_t buddyNetId() { return 1; }
+void buddyNetKey(uint8_t out[BUDDY_KEY_LEN]) { memset(out, 0, BUDDY_KEY_LEN); }
 void buddyNetRelayHold(bool) {}
 bool buddyNetUp() { return false; }
 bool buddyNetPoll(BuddyMsg &) { return false; }

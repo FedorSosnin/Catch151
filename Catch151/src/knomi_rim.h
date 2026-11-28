@@ -84,8 +84,5 @@ static void knomiLiftMark(const uint16_t *fb, int x0, int y0, int x1, int y1) {
       }
 }
 
-// a panel pixel (RGB565) darkened by k (0..255)
-static inline __attribute__((always_inline)) uint16_t knomiRimPixel(uint16_t c, int k) {
-  uint32_t r = ((c >> 11) * k) >> 8, g = (((c >> 5) & 63) * k) >> 8, b = ((c & 31) * k) >> 8;
-  return (uint16_t)((r << 11) | (g << 5) | b);
-}
+// a panel pixel darkened by k, and that undone (knomiRimPixel(), knomiRimUnpixel())
+#include "rim_px.h"

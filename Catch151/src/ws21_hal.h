@@ -768,8 +768,7 @@ public:
   // Direct drawing on or off (above). On: the game draws into a frame from the next flush (this one's, if it hasn't
   // drawn yet). Off: the canvas is back, with the last frame shown copied into it, for anything that builds on what's
   // there (a page sliding). Not while turned: the frame is the turned picture, not the canvas. (The copy has the rim's
-  // shading in it, which the next flush adds again: a screen drawn whole over it is right, one only drawn over in
-  // places has its rim darker until it's drawn whole.)
+  // shading taken out again, unshadeRim(): the next flush adds it once, so the rim is as dark as it always is.)
   // upright or upside down (the refill turns it over); sideways the frame has to be made from the canvas
   static bool directTurn() { return gWs21RotDeg == 0 || gWs21RotDeg == 180; }
   void setDirect(bool on) {
@@ -783,7 +782,10 @@ public:
     direct = false;
     ws21Drop(_framebuffer, WS21_FRAME_ALLOC);  // (half drawn, never shown: dropped)
     ws21Drop(canvas, WS21_FRAME_ALLOC);        // (all of it is about to be written)
-    if (const uint16_t *last = panel->lastPresented()) copy(canvas, last, WS21_FRAME_ALLOC);
+    if (const uint16_t *last = panel->lastPresented()) {
+      copy(canvas, last, WS21_FRAME_ALLOC);  // (by DMA: none of it is in the cache, so the CPU reads it as written)
+      unshadeRim(canvas);
+    }
     _framebuffer = canvas;
   }
   bool isDirect() const { return direct; }
@@ -900,7 +902,14 @@ private:
     for (int y = 0; y < HALF; y++) memcpy(q + rimOff[y], gKnomiRim + y * LCD_WIDTH + rimA[y], rimB[y] - rimA[y]);
     rimQ = q;
   }
-  void shadeRim(uint16_t *f) {
+  void shadeRim(uint16_t *f) { rimPass<false>(f); }
+  // ...and taken out again, from a frame shown that becomes the canvas (setDirect(false)): each rim pixel back to the
+  // darkest colour that darkens to what's there (knomiRimUnpixel()), so the next flush darkens it to the same frame.
+  // Before (2.2.19 to 2.2.23), the rim was darkened twice there until the screen was drawn whole: turned sideways from
+  // direct drawing, or a screen drawn over the last frame in places. The labels' lift is the frame's: setDirect(false)
+  // comes before anything of the next frame is drawn, or (turning sideways) with the same labels in the same places
+  void unshadeRim(uint16_t *f) { rimPass<true>(f); }
+  template <bool Un> void rimPass(uint16_t *f) {
     rimPrepare();
     if (!rimQ) return;
     const bool lift = gKnomiLiftOn;
@@ -910,14 +919,14 @@ private:
       const uint8_t *k = rimQ + rimOff[qy];
       uint16_t *l = f + y * LCD_WIDTH + a, *r = f + y * LCD_WIDTH + (LCD_WIDTH - 1 - a);  // (r runs leftwards)
       if (!lift) {
-        for (int i = 0; i < n; i++) l[i] = knomiRimPixel(l[i], k[i]);
-        for (int i = 0; i < n; i++) r[-i] = knomiRimPixel(r[-i], k[i]);
+        for (int i = 0; i < n; i++) l[i] = Un ? knomiRimUnpixel(l[i], k[i]) : knomiRimPixel(l[i], k[i]);
+        for (int i = 0; i < n; i++) r[-i] = Un ? knomiRimUnpixel(r[-i], k[i]) : knomiRimPixel(r[-i], k[i]);
         continue;
       }
       for (int i = 0; i < n; i++) {
         const int xl = a + i, xr = LCD_WIDTH - 1 - xl;
-        if (!knomiLifted(xl >> 1, y >> 1)) l[i] = knomiRimPixel(l[i], k[i]);
-        if (!knomiLifted(xr >> 1, y >> 1)) r[-i] = knomiRimPixel(r[-i], k[i]);
+        if (!knomiLifted(xl >> 1, y >> 1)) l[i] = Un ? knomiRimUnpixel(l[i], k[i]) : knomiRimPixel(l[i], k[i]);
+        if (!knomiLifted(xr >> 1, y >> 1)) r[-i] = Un ? knomiRimUnpixel(r[-i], k[i]) : knomiRimPixel(r[-i], k[i]);
       }
     }
   }

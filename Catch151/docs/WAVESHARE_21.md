@@ -146,12 +146,12 @@ bash tools/build_ws21.sh     # compile only: build-ws21/Catch151.ino.bin
 | `Catch151.ino` | Includes `ws21_hal.h`, builds the panel objects, and the touch address. |
 | `src/rtcbat.cpp` | The PCF85063 keeps the time across restarts. The battery is read from the ADC. |
 | `src/audio.cpp` | Sound through an added PAM8302A (`WS21_AUDIO_PDM`) or MAX98357A (`WS21_AUDIO_I2S`); else silent, or the buzzer (`WS21_BUZZER`). |
-| `src/ota_update.cpp` | Wi-Fi updates from its own channel, `xl/` on the update site (`OTA_BASE_URL_XL`), never the Knomi's: its update.json must say `"board": "xl"`. |
+| `src/ota_update.cpp` | Wi-Fi updates from its own channel, `xl/` on the update site (`OTA_BASE_URL_XL`), never the Knomi's: its update.json must say `"board": "xl"`, and be signed (`update.json.sig`, `src/ota.h`). |
 | `src/autorot.h` | The quarter turn stays 0: the picture turns in `ws21_hal.h` instead (45° plus quarter turns). |
 | `src/knomi_rim.h` | Its row tables can be sized for the 466 canvas. The Knomi's build is unchanged. |
 | `tools/build_ws21.sh` | Compile only. Output in `build-ws21/` (git ignores it). |
 | `tools/ws21_flash.sh` | Builds, packs the sprites and flashes a board. The port must be given. |
-| `tools/build_xl_web.sh` | Makes `web/knomi/xl/` (firmware, sprites, update.json) for its Wi-Fi updates. Run it with every release. |
+| `tools/build_xl_web.sh` | Makes `web/knomi/xl/` (firmware, sprites, update.json and its signature) for its Wi-Fi updates. Run it with every release. |
 
 What the code uses:
 

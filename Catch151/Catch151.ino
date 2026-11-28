@@ -70,7 +70,7 @@ static_assert(PE_END == (1u << 21) && PSE_END == 64u, "a game's event name taken
 // the web installer). Shown on the settings screen and over serial at boot. (A test build can be given another with
 // -DFW_VERSION=..., an older one to try a Wi-Fi update on a board)
 #ifndef FW_VERSION
-#define FW_VERSION "2.2.22"
+#define FW_VERSION "2.2.23"
 #endif
 
 // the settings page: Wi-Fi, then updates (check / install, and the auto-update switch under it)
@@ -621,6 +621,7 @@ void setup() {
   loadLang();  // saved language (ES by default)
 #ifdef BOARD_KNOMI_V2
   autoUpdateLoad();  // (Wi-Fi updates are the Knomi's)
+  otaBoot(FW_VERSION);  // (the last one installed started? else it's put in by hand only: ota.h)
 #endif
 #ifdef BOARD_WS21
   ws21WireBegin();  // (the I2C driver's memory in internal RAM)
@@ -876,7 +877,7 @@ void loop() {
                  bmOpen || psOpen || dungeonOpen || battleOpen || quizOpen || vbOpen || sdOpen || tradeOpen || kbOpen ||
                  wifiSetupState() != WS_OFF || towerClimbing();
 #define OTA_AUTO_WHEN otaAutoNow(screenOff || dimStage >= 1, otaBusy, pet.sleeping, sceneHour())
-  if (autoUpdate && otaState() == OTA_AVAILABLE && OTA_AUTO_WHEN &&
+  if (autoUpdate && otaState() == OTA_AVAILABLE && otaAutoOk() && OTA_AUTO_WHEN &&
       (!autoTriedT || now - autoTriedT > 3600000UL)) {
     autoTriedT = now ? now : 1;
     Serial.printf("ota: auto-update to %s\n", otaNewVersion());
@@ -1097,6 +1098,9 @@ void handleSerial() {
   } else if (line == "OTACHECK") {
     otaCheck(FW_VERSION);
     Serial.printf("ota: state=%u new=%s\n", otaState(), otaNewVersion());
+    Serial.println("DONE");
+  } else if (line == "OTASIGTEST") {  // the boards: the update signature check against a signed message (ota_update.cpp)
+    Serial.printf("OTASIGTEST %s\n", otaSignatureSelfTest() ? "ok" : "FAILED");
     Serial.println("DONE");
   } else if (line == "OTAGO") {
     startUpdate(false);
@@ -1400,11 +1404,13 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "PINBALL") {  // Pinball, under its card (testing)
     gamesMenuOpen = false;
+    cardStillEarly(6);
     startPinball();
     if (pinOpen) introOpen(6);  // (GAME_PINBALL, further on)
     Serial.println("DONE");
   } else if (line == "BERRYMATCH") {  // BerryMatch, under its card (testing)
     gamesMenuOpen = false;
+    cardStillEarly(7);
     startMatch();
     if (bmOpen) introOpen(7);  // (GAME_MATCH, further on)
     Serial.println("DONE");
@@ -1440,12 +1446,14 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "PICSNAP") {  // Pic Snap, under its card (testing)
     gamesMenuOpen = false;
+    cardStillEarly(8);
     startSnap();
     if (psOpen) introOpen(8);  // (GAME_SNAP, further on)
     Serial.println("DONE");
   } else if (line.startsWith("PLAY ") && pet.noSave) {  // "PLAY g": game g (0..8) under its card, as from the Games
     int g = atoi(line.c_str() + 5);                      // menu (testing: timing each game)
     gamesMenuOpen = false;
+    if (g >= 0 && g <= 8) cardStillEarly(g);
     if (g == 0) startGame();
     else if (g == 1) startQuiz();
     else if (g == 2) startRun();
@@ -3485,6 +3493,7 @@ void introTouch(int16_t x0, int16_t y0, int16_t x1, int16_t y1, bool picked) {
 bool gCardStillOn = false;  // (the host test turns it on, and its check)
 bool gCardStillCheck = false;
 uint32_t gCardStillChecked = 0, gCardStillWrong = 0;
+uint32_t gCardStillMade = 0;  // (how many times a card was worked out: once a PLAY, cardStillEarly())
 #else
 static const bool gCardStillOn = true;
 #endif
@@ -3515,8 +3524,30 @@ static void cardStillFree() {
 void cardStillDrop() {
   if (introCard < 0 && (cardStill.runs || cardStill.px)) cardStillFree();
 }
+static bool cardStillMake(int g, const char *title, const char *how);
+// Game g's card kept before the game takes its memory (PLAY: the game then opens under it). Made only once it landed,
+// it came out of what the game had left, and for Pic Snap that's the room it keeps in one piece for its Pokemon: the
+// card's picture sat in the middle of it, so the first Pokemon didn't load until the card had gone. Made here, the card
+// lands as kept and isn't made again (only if what's on it changes: a gamer tag picked over it)
+void cardStillEarly(int g) {
+  if (gCardStillOn && g >= 0) cardStillMake(g, introTitle(g), introHow(g));
+}
+// Pic Snap's Pokemon didn't load with the kept picture in the way (cardStillEarly() came too soon: a new gamer tag on
+// the card): it goes, and the card is drawn each frame from now on, as it was before it was kept. True if there was one
+bool cardStillGiveWay() {
+  if (!cardStill.runs && !cardStill.px) return false;
+  free(cardStill.runs), free(cardStill.px);
+  cardStill.runs = nullptr, cardStill.px = nullptr;
+  cardStill.nRuns = 0;
+  cardStill.failed = true;  // (the same card: not made again)
+  Serial.println("start: the card's kept picture let go, for Pic Snap's Pokemon");
+  return true;
+}
 // worked out from the screen as the game left it (put back after): true if it's kept
 static bool cardStillMake(int g, const char *title, const char *how) {
+#ifdef BOARD_HOST
+  gCardStillMade++;
+#endif
   cardStillFree();
   cardStill.g = g, cardStill.title = title, cardStill.how = how;
   const char *tag = introTagOf(g);
@@ -3695,6 +3726,7 @@ void gamesMenuTap(int16_t x, int16_t y) {
   }
   gamesMenuOpen = false;
   sfxPlay(SFX_TAP);
+  cardStillEarly(g);  // (before the game takes its memory)
   if (g == 0) startGame();
   else if (g == 1) startQuiz();
   else if (g == 2) startRun();
@@ -5465,6 +5497,7 @@ static void fishSend(int16_t dex, uint16_t kg10, bool shiny) {
   m.hp = kg10;
   m.turn = BOARD_SEASON;  // V2: a fish since the leaderboard started over, marked so
   strncpy(m.nick, pet.gamerTag, sizeof(m.nick) - 1);  // V2: the gamer tag, for the leaderboard
+  buddyNetKey(m.reg);  // (this device's key: only it can change its entries, buddy.h)
   buddyNetReport(m);
 }
 void fishReport() {
@@ -5483,6 +5516,7 @@ void scoreReport(uint8_t g) {
   m.kind = g;
   m.turn = BOARD_SEASON;  // the mark the relay takes it by (buddy.h)
   strncpy(m.nick, pet.gamerTag, sizeof(m.nick) - 1);
+  buddyNetKey(m.reg);  // (this device's key: only it can change its entries, buddy.h)
   buddyNetReport(m);
 }
 // V2: the leaderboard's best three of each game, for the Games menu's leaderboard pages (leaderboard_v2.h): asked of

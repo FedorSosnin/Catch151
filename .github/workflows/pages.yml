@@ -7,7 +7,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['Catch151/web/**', '.github/workflows/pages.yml', 'Catch151/tools/sdcard/mons/**', 'Catch151/tools/dex_data.py',
+    paths: ['Catch151/web/**', '.github/workflows/pages.yml', 'Catch151/tools/pages-requirements.txt', 'Catch151/tools/sdcard/mons/**', 'Catch151/tools/dex_data.py',
             'Catch151/tools/make_sprite_gallery.py', 'Catch151/tools/sprite_gallery.html', 'Catch151/tools/voices.json',
             'Catch151/tools/dex.json', 'Catch151/tools/assets/brand/**']
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
           python-version: '3.12'
       - name: Build the Catch 151 Dex
         run: |
-          pip install pillow
+          pip install --require-hashes --no-deps -r tools/pages-requirements.txt
           python3 tools/make_sprite_gallery.py site/sprites
       # (v5 of both: with v3 and v4 the deploy stopped finding the uploaded site, "Found 0 artifact(s)", 2.0.7)
       - uses: actions/upload-pages-artifact@v5

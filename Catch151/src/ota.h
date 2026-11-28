@@ -4,12 +4,12 @@
 #include <string.h>
 
 // Wi-Fi updates: the pure parts (tested on the PC). The Knomi reads update.json from the web
-// installer's site, written by tools/build_knomi_web.sh:
-//   {"version": "1.19", "sprites_size": 1290000, "sprites_sha256": "ab12..."}
-// Catch 151's own site (2.2.0 on); if it doesn't answer, the old one, which keeps a frozen copy of 2.2.0 for the Knomis
-// that hadn't moved yet when the repo was renamed (Fedor: "Catch151 is the new game name")
+// installer's site, written by tools/build_knomi_web.sh, and its signature (below):
+//   {"version": "2.2.23", "firmware_size": 2187952, "firmware_sha256": "cd34...", "sprites_size": 1290000,
+//    "sprites_sha256": "ab12..."}
+// Catch 151's own site (2.2.0 on). The old one (PokeKnomiGochi/) keeps a frozen copy of 2.2.0 for the Knomis that hadn't
+// moved yet when the repo was renamed (Fedor: "Catch151 is the new game name"); unsigned, nothing is taken from it now
 #define OTA_BASE_URL "https://fedorsosnin.github.io/Catch151/"
-#define OTA_BASE_URL_OLD "https://fedorsosnin.github.io/PokeKnomiGochi/"
 // Catch 151 XL (the Waveshare 2.1) has its own: the Knomi's firmware doesn't drive its screen, nor the XL's the
 // Knomi's. Its update.json also says "board": "xl", and the XL takes nothing that doesn't (tools/build_xl_web.sh)
 #define OTA_BASE_URL_XL "https://fedorsosnin.github.io/Catch151/xl/"
@@ -54,6 +54,39 @@ inline bool otaJsonField(const char *json, const char *key, char *out, size_t n)
   }
   return false;
 }
+
+// Signed updates (2.2.23 on). Beside update.json, update.json.sig holds its signature in hex: ECDSA P-256 over
+// SHA-256, DER, by the key that signs the Mac and Windows updates (update_key.h, tools/sign_update.sh, made by
+// tools/build_knomi_web.sh and build_xl_web.sh). A board takes nothing from an update.json whose signature doesn't
+// check out. It names the firmware's size and sha256 ("firmware_size", "firmware_sha256"), and the sprites' as before:
+// the firmware written becomes the one that boots only if it's the one signed for, and the sprites the same. Whoever
+// serves the site (or gets between), only the release machine's key can put a firmware or sprites on a board
+#define OTA_SIG_URL "update.json.sig"
+#define OTA_SIG_MAX 80  // (a P-256 signature in DER: 70 to 72 bytes)
+// hex to bytes (white space round it allowed): how many, 0 if it isn't hex, is cut, or doesn't fit
+inline size_t otaHexBytes(const char *hex, uint8_t *out, size_t cap) {
+  auto nib = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
+  while (*hex == ' ' || *hex == '\n' || *hex == '\r' || *hex == '\t') hex++;
+  size_t n = 0;
+  while (*hex && *hex != ' ' && *hex != '\n' && *hex != '\r' && *hex != '\t') {
+    const int a = nib(hex[0]), b = hex[1] ? nib(hex[1]) : -1;
+    if (a < 0 || b < 0 || n >= cap) return 0;
+    out[n++] = (uint8_t)(a << 4 | b);
+    hex += 2;
+  }
+  while (*hex == ' ' || *hex == '\n' || *hex == '\r' || *hex == '\t') hex++;
+  return *hex ? 0 : n;
+}
+// the public key as mbedTLS reads it (a SubjectPublicKeyInfo): this, then update_key.h's 65 bytes (0x04, X, Y)
+static const uint8_t OTA_SPKI_HEAD[26] = { 0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+                                           0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00 };
+
+// A release that doesn't start: the bootloader puts back the firmware from before (the new one never reached
+// otaConfirmBoot()), and the hourly check would install the new one again, and again. So the version installed is noted
+// before the restart into it ("tried"), and an older one running after means it didn't start here ("bad"): it doesn't
+// go in by itself again, only from Settings by hand, and a newer one goes in as usual
+inline bool otaTriedFailed(const char *tried, const char *running) { return tried && tried[0] && otaVersionCmp(tried, running) > 0; }
+inline bool otaByItselfOk(const char *found, const char *bad) { return !bad || !bad[0] || otaVersionCmp(found, bad) != 0; }
 
 // V2's auto-update: may the version found go in by itself now? The sketch says what's going on:
 //   idle: the screen dimmed or off (nobody's using it)     busy: something a restart would lose is under way

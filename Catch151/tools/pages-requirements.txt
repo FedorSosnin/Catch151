@@ -1,0 +1,5 @@
+# What .github/workflows/pages.yml installs to build the Catch 151 Dex (tools/make_sprite_gallery.py): pinned, with its
+# hash (pip install --require-hashes), so the site is built with exactly this. The hash is the Linux x86_64 wheel for
+# Python 3.12, the runner's (actions/setup-python). To move to a newer Pillow, take its hash from
+# https://pypi.org/project/pillow/#files
+pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca

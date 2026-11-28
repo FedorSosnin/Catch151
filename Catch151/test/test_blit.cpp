@@ -97,3 +97,21 @@ TEST(blit, empty_single_color_and_all_different_rows) {
   forRuns(6, [&](int c) { return (int)alt[c]; }, [&](int c0, int len, int k) { CHECK_EQ(len, 1); CHECK_EQ(k, (int)alt[c0]); calls++; });
   CHECK_EQ(calls, 6);
 }
+
+// The rim's darkening undone (src/rim_px.h, the XL's canvas made again from a frame it showed): darkening it again gives
+// the frame back exactly, every colour at every darkening, and it never comes out brighter than the colour it came from
+#include "../src/rim_px.h"
+TEST(blit, rim_darkening_undone_darkens_to_the_same) {
+  for (int k = 0; k < 256; k++) {
+    int wrong = 0, brighter = 0;
+    for (uint32_t c = 0; c < 65536; c++) {
+      const uint16_t shown = knomiRimPixel((uint16_t)c, k), back = knomiRimUnpixel(shown, k);
+      if (knomiRimPixel(back, k) != shown) wrong++;
+      if ((back >> 11) > (c >> 11) || ((back >> 5) & 63) > ((c >> 5) & 63) || (back & 31) > (c & 31)) brighter++;
+    }
+    CHECK_EQ(wrong, 0);
+    CHECK_EQ(brighter, 0);
+  }
+  CHECK_EQ(knomiRimUnpixel(0xFFFF, 255), 0xFFFF);  // (the middle: hardly darkened, and back to white)
+  CHECK_EQ(knomiRimUnpixel(0x1234, 0), 0);         // (past the edge: black)
+}

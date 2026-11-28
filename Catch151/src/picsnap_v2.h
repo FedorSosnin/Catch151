@@ -180,8 +180,37 @@ static void psStillKeep(int32_t key) {
 #endif
   psStillKey = key;
 }
-// the picture made for a lens step (with fewer than all of them, the nearest there is)
-static int psLaySlot(int step) { return psLays >= PS_LENS_STEPS ? step : (step * (psLays - 1) + PS_BLUR_MAX / 2) / PS_BLUR_MAX; }
+// the lens step picture slot is made at (with fewer pictures than steps, spread over them: psPrepStep())
+static int psSlotStep(int slot) { return psLays >= PS_LENS_STEPS ? slot : slot * PS_BLUR_MAX / (psLays > 1 ? psLays - 1 : 1); }
+// the picture made for a lens step: its own, or with fewer, the one made at the step nearest it (half way between two,
+// the later). Worked out from where they were made: rounding where they would be, it showed the step before with six
+// pictures (made at 0, 1, 2, 3, 4 and 6, step 4 showed 3's)
+static int psLaySlot(int step) {
+  if (psLays >= PS_LENS_STEPS) return step;
+  int best = 0;
+  for (int s = 1; s < psLays; s++) {
+    const int d = psSlotStep(s) - step, b = psSlotStep(best) - step;
+    if ((d < 0 ? -d : d) <= (b < 0 ? -b : b)) best = s;
+  }
+  return best;
+}
+#ifdef BOARD_HOST
+// the host test: with lays pictures, the step that the picture lens step `step` shows was made at; and slot's
+int snapLensShown(int lays, int step) {
+  const int keep = psLays;
+  psLays = lays;
+  const int made = psSlotStep(psLaySlot(step));
+  psLays = keep;
+  return made;
+}
+int snapLensMade(int lays, int slot) {
+  const int keep = psLays;
+  psLays = lays;
+  const int made = psSlotStep(slot);
+  psLays = keep;
+  return made;
+}
+#endif
 
 // ----- colours, a channel at a time (8 bits, from and back to 565) -----
 static inline uint8_t psCh(uint16_t c, int ch) {
@@ -746,14 +775,27 @@ static void psPaintOcc(uint8_t place) {
 }
 
 // the Pokemon's sprite, and how big it's drawn: the biggest of 6, 4 and 2 px a pixel it fits at (PS_SUB_*), its
-// middle close to where the camera can aim
+// middle close to where the camera can aim. One that doesn't load is tried again each time (the room may come back),
+// and said once
+bool cardStillGiveWay();  // (the sketch: the how-to card's kept picture let go)
 static void psLoadMon(const PsState &s) {
   if (psMonDex != s.dex || psMonShiny != s.shiny || !psMon.loaded) {
     psMon.load((uint8_t)s.dex, s.shiny);
+    // the card's kept picture in the way (made again when the card landed, a new gamer tag on it, after Pic Snap had set
+    // its room aside): it goes, and the card is drawn each frame instead, as the place is ready now
+    if (!psMon.loaded && cardStillGiveWay()) psMon.load((uint8_t)s.dex, s.shiny);
 #ifdef ESP_PLATFORM
-    if (!psMon.loaded)
+    static int16_t saidDex = 0;
+    static bool saidShiny = false;
+    if (!psMon.loaded && (saidDex != s.dex || saidShiny != s.shiny)) {
+      saidDex = s.dex, saidShiny = s.shiny;
       Serial.printf("picsnap: #%d didn't load: PSRAM %u free, %u in one piece\n", s.dex, (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                     (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+    }
+    if (psMon.loaded && saidDex == s.dex && saidShiny == s.shiny) {
+      saidDex = 0;
+      Serial.printf("picsnap: #%d loaded after all\n", s.dex);
+    }
 #endif
     psMonDex = s.dex;
     psMonShiny = s.shiny;
@@ -794,7 +836,7 @@ static bool psPrepStep(uint8_t place) {
   int slot = k / 8, c = k % 8;
   if (slot >= psLays) return true;
   if (slot == 0 && c == 0) psPalCollect();
-  int step = psLays >= PS_LENS_STEPS ? slot : slot * PS_BLUR_MAX / (psLays > 1 ? psLays - 1 : 1);
+  int step = psSlotStep(slot);
   uint16_t *out = psLay[slot];
   int rFar = PS_BLUR_MAX - step, rNear = step;
   // each a blur streamed (picsnap_blur.h): the rows read out of the planes as they're wanted, each written once

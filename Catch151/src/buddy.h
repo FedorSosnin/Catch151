@@ -50,6 +50,18 @@ static_assert(BM_FISH == 17, "relay/src/index.js reads BM_FISH as 17");
 static_assert(BM_SCORE == 18, "relay/src/index.js reads BM_SCORE as 18");
 static_assert(BM_BOARD == 19, "relay/src/board.js reads BM_BOARD as 19");
 #define BUDDY_RELAY_ID 0xFFFFFFFFu  // the relay, when it answers a BM_SCORE (relay/src/board.js RELAY_ID)
+// A device's own key for the leaderboard (2.2.23): 8 bytes, on a board from its chip's unique id (the same after any
+// erase), on a computer random and kept with its id (buddy_net.cpp, host_buddy.cpp), sent in a BM_SCORE's and a
+// BM_FISH's reg[0..7] (offset 46),
+// which those two don't use otherwise. They go to the relay alone and it passes neither on, so a buddy never sees it.
+// The relay keeps a hash of the first key a device's id comes with, and from then on takes that id's scores and fish
+// only with it (relay/src/index.js keyOk()): nobody who only knows the id can change its entries or its tag
+#define BUDDY_KEY_LEN 8
+inline bool buddyKeyBlank(const uint8_t *k) {
+  for (int i = 0; i < BUDDY_KEY_LEN; i++)
+    if (k[i]) return false;
+  return true;
+}
 // the leaderboard's mark on a BM_SCORE or BM_FISH (in turn): a best made since the board started over (2.2.10; Fedor:
 // the first scores "were made during testing when the games were still evolving"). The relay takes only these
 // (relay/src/board.js SEASON); 2.2.9 sent its all-time records without it

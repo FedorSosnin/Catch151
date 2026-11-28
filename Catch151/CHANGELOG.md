@@ -6,7 +6,7 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
-## [Unreleased]
+## [2.2.23] - 2026-11-28
 
 - **The button no longer starts a game behind the gamer tag's keyboard** (the Knomi): with the keyboard up over a game's card (the first game you choose, or its **EDIT**), pressing the button sent the card away unseen, and closing the keyboard dropped you straight into the game with no **Ready, GO!**. The button now does nothing while the keyboard is up. Since 2.2.19.
 - **Space no longer wipes your given gamer tag** (Mac, Windows and the web): pressing Space over the first ask, as you would for **Ready, GO!**, replaced the tag you were given with a space, and **OK** then said **PICK ANOTHER**. A tag can't start with a space, so it now does nothing.
@@ -15,6 +15,12 @@ Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 - **The leaderboard pages ask for the latest scores every minute** while one is open, as they were meant to; they only asked every other minute.
 - **Pic Snap has all its room after a game closed under its card** (the Knomi): a game ended by a ceremony or the button's reset while its how-to card was up kept the card's picture in memory until the next game's card, so a Pic Snap right after could have less room for its photos.
 - **Updates only take Pokémon pictures that are at least as new as the firmware** (the Knomi): if Catch 151's site didn't answer, the Knomi asked the old site, and once the pictures change, it would have swapped in the old site's. It also refuses an update meant for another board. Nothing has gone wrong yet: today both sites have the same pictures.
+- **Your leaderboard entries are yours alone** (every device): each Knomi, Mac, Windows and browser copy now has a key of its own, sent with its scores. Once the leaderboard has seen a device's key, nobody else can post scores or change the gamer tag under that device. A Knomi's key comes from its chip, so it stays the same even if you erase it and start over. Copies that haven't updated yet post as before until they do.
+- **Knomi updates are signed:** a Knomi installs an update only if it's signed with Catch 151's release key, as the Mac and Windows apps already did, and only the exact firmware and Pokémon pictures that were signed. Before, it trusted the secure connection to the site alone.
+- **A version that doesn't start isn't installed again by itself** (the Knomi): if a new version ever failed to start, the Knomi went back to the one it had, then installed the new one again an hour later, and again. Now it waits for a newer version; **Update** in **Settings** can still try that one by hand.
+- **Windows checks an update is the version it says** before installing it, as the Mac does: a signed app put up under the wrong release (an older one) would have gone in, then been found and put in again every hour.
+- **Pic Snap's first Pokémon is there at once** (the Knomi): the how-to card made its picture out of the room Pic Snap keeps for its Pokémon, so the first place's Pokémon couldn't load until the card had gone. The card's picture is now made before Pic Snap sets its room aside.
+- **Pic Snap's focus, with memory short** (the Knomi): when there's only room for some of the lens's pictures, one focus step showed the picture before it. Each step now shows the picture made nearest it.
 - **The browser keeps your save** (the web game): the page now asks the browser to store your Pokémon for good, so it isn't cleared when the browser wants room. Browsers that say no change nothing, so keep using **Export** for a copy. Loading a save with **Import** also stops the game first, so it can't write the old Pokémon back over the new one before the page reloads.
 
 ## [2.2.22] - 2026-11-27

@@ -45,17 +45,17 @@ That shows everything kept, each entry with its `id` (a hash of its device's id)
 curl -s -X POST -H "Authorization: Bearer $CATCH151_ADMIN_KEY" -d '{"id":"<id>"}' https://pokeknomigochi-relay.fedor-dd0.workers.dev/admin/remove
 ```
 
-`/admin/unblock` with the same body takes its reports again. A kind's fish record taken off stays empty until that kind is landed again. Without the secret, or with a wrong key, `/admin/*` answers 404, as if it weren't there. A script can make up new ids, so this is for cleaning up after one, not stopping it; the address limits above keep it slow.
+`/admin/unblock` with the same body takes its reports again, and `/admin/forget` forgets its key (below). A kind's fish record taken off stays empty until that kind is landed again. Without the secret, or with a wrong key, `/admin/*` answers 404, as if it weren't there. A script can make up new ids, so this is for cleaning up after one, not stopping it; the address limits above keep it slow.
 
-### Not done yet: a device's own key
+### A device's own key (2.2.23)
 
-Anyone who knows a device's id can still send scores under it, and a new tag with them. Ids aren't shown anywhere, but a device's buddies in its group see them. The fix needs a release of the game everywhere (Knomi, XL, Mac, Windows, web):
+Knowing a device's id is no longer enough to send scores under it, or a new tag with them (ids aren't shown anywhere, but a device's buddies in its group see them):
 
-- Each device makes a random 8-byte key once and saves it with the pet.
-- It sends the key in its `BM_SCORE` and `BM_FISH` messages, in `reg[0..7]` (offset 46). Those bytes are unused in these two messages, so nothing else changes.
-- The relay keeps a hash of the key with each entry the first time it sees one (trust on first use). After that, a message for that id without the same key can't change the entry.
-- Entries from copies older than the key stay as they are now until their device updates.
-- Buddies never see the key: these two messages only go to the relay.
+- Each device has an 8-byte key of its own. A board works its key out from its chip's unique id (written into its eFuses at the factory, never erased) and its MAC, so it's the same after anything, a wiped save or a whole flash erased; a chip without a unique id makes a random key once and keeps it in NVS (namespace `buddy`, apart from the pet's save). A computer or a browser makes a random one and keeps it with its id in the save folder (`buddy.prefs`). (`src/buddy_net.cpp`, `host/host_buddy.cpp`.)
+- It sends the key in its `BM_SCORE` and `BM_FISH` messages, in `reg[0..7]` (offset 46), which those two don't use otherwise (`src/buddy.h` `BUDDY_KEY_LEN`). They go to the relay alone and it passes neither on, so buddies never see the key.
+- The relay keeps a hash of the first key an id comes with (storage key `key:<id>`, a change counted against the address's day). After that, a message for that id without the same key changes nothing (`keyOk()`; `relay/test/hardening.test.mjs`).
+- Copies older than 2.2.23 send no key. Their messages are taken as before, until their device updates and its key is kept; then nothing without it is taken for that id.
+- If a device ever comes with a new key for its id (a board without a unique id whose whole flash was erased: its id is its MAC, and stays), the relay stops taking its scores. To let its next key in: `curl -s -X POST -H "Authorization: Bearer $CATCH151_ADMIN_KEY" -d '{"id":"<id>"}' https://pokeknomigochi-relay.fedor-dd0.workers.dev/admin/forget`. A computer or a browser with a new save folder gets a new id along with its key, so nothing is needed there.
 
 The fish and the board need the `Lobby` class's code, which runs in `pokeknomigochi-relay`: deploy both (`wrangler deploy`, then `wrangler deploy -c wrangler-catch151.toml`) before a release whose copies send them.
 

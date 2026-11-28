@@ -1221,13 +1221,37 @@ static void updateCheckFound(const UpdateResult &r, bool asked) {
     ShellExecuteW(NULL, L"open", r.url.c_str(), NULL, NULL, SW_SHOWNORMAL);
 }
 
-// downloads the new .exe and its signature, checks it and writes it beside this one
+// The version a downloaded .exe says it is, from its file properties (app.rc: "2.2.23"), and only if it says it's
+// Catch 151; "" if it doesn't. A signed .exe is one of ours, but not necessarily the one the release says: one
+// uploaded under the wrong release (an older one) would go in, and be found again and put in again each hour. The Mac
+// checks the same of its app (CFBundleShortVersionString)
+static std::string exeVersion(const std::wstring &path) {
+  DWORD unused = 0, n = GetFileVersionInfoSizeW(path.c_str(), &unused);
+  if (!n) return "";
+  std::vector<uint8_t> info(n);
+  if (!GetFileVersionInfoW(path.c_str(), 0, n, info.data())) return "";
+  VS_FIXEDFILEINFO *ff = nullptr;
+  UINT len = 0;
+  if (!VerQueryValueW(info.data(), L"\\", (void **)&ff, &len) || !ff || len < sizeof(*ff) || ff->dwSignature != 0xFEEF04BD) return "";
+  wchar_t *name = nullptr;
+  UINT nameLen = 0;
+  if (!VerQueryValueW(info.data(), L"\\StringFileInfo\\040904B0\\ProductName", (void **)&name, &nameLen) || !name ||
+      wcscmp(name, APP_NAME_W) != 0)
+    return "";
+  char v[32];
+  snprintf(v, sizeof(v), "%u.%u.%u", HIWORD(ff->dwFileVersionMS), LOWORD(ff->dwFileVersionMS), HIWORD(ff->dwFileVersionLS));
+  return v;
+}
+
+// downloads the new .exe and its signature, checks it and writes it beside this one; it goes in only if it is the
+// version the release is (exeVersion())
 static void installUpdate() {
   if (gUpdating || gNewExe.empty() || gNewSig.empty()) return;
   gUpdating = true;
   std::wstring exeUrl = gNewExe, sigUrl = gNewSig;
+  std::string version = gNewVersion;
   fprintf(stderr, "update: downloading %s\n", gNewVersion.c_str());
-  std::thread([exeUrl, sigUrl] {
+  std::thread([exeUrl, sigUrl, version] {
     std::string sig, exe;
     std::wstring *out = new std::wstring;
     if (httpGetUrl(sigUrl, sig) && httpGetUrl(exeUrl, exe) && exe.size() > 4096 && exe[0] == 'M' && exe[1] == 'Z') {
@@ -1237,8 +1261,14 @@ static void installUpdate() {
         DWORD wrote = 0;
         bool ok = f != INVALID_HANDLE_VALUE && WriteFile(f, exe.data(), (DWORD)exe.size(), &wrote, NULL) && wrote == exe.size();
         if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
-        if (ok) *out = fresh;
-        else {
+        const std::string got = ok ? exeVersion(fresh) : "";
+        if (ok && (got != version || compareVersions(got, APP_VERSION) <= 0)) {
+          fprintf(stderr, "update: the .exe says it's \"%s\", the release %s: not installed\n", got.c_str(), version.c_str());
+          DeleteFileW(fresh.c_str());
+          *out = L"!The update wasn't the app it should be, so it wasn't installed.";
+        } else if (ok) {
+          *out = fresh;
+        } else {
           DeleteFileW(fresh.c_str());
           *out = L"!The update couldn't be written next to " APP_NAME_W L".";
         }
@@ -1369,7 +1399,9 @@ static void restart() {
 
 // ---- testing (--console): what a person would do, from stdin ----
 // "MOUSE down|drag|up|right x y" in canvas coordinates, "KEY down|up vk", "HOVER on|off", "MENU id" (see the
-// ID_ list) and "SHOT file.bmp" (the window as drawn, frame included); anything else is a serial command
+// ID_ list), "SHOT file.bmp" (the window as drawn, frame included) and "EXEVER file.exe" (the version an update's .exe
+// says it is, as installUpdate() reads it: "exever 2.2.23", or "exever -" for one that isn't Catch 151); anything else
+// is a serial command
 static void writeShot(const char *path) {
   FILE *f = fopen(path, "wb");
   if (!f) return;
@@ -1394,6 +1426,10 @@ static void testEvent(const std::string &line) {
     gHover = !strcmp(what, "on");
   } else if (sscanf(line.c_str(), "SHOT %259s", path) == 1) {
     writeShot(path);
+  } else if (!strncmp(line.c_str(), "EXEVER ", 7)) {
+    const std::string v = exeVersion(wide(line.substr(7)));
+    printf("exever %s\n", v.empty() ? "-" : v.c_str());
+    fflush(stdout);
   } else if (sscanf(line.c_str(), "MOUSE %15s %d %d", what, &a, &b) == 3) {
     double k = (double)screenSide() / HOST_CANVAS_SIZE;
     LPARAM at = MAKELPARAM((int)(screenOffset() + a * k), (int)(screenOffset() + b * k));
@@ -1409,7 +1445,7 @@ static void consoleThread() {
   char line[256];
   while (fgets(line, sizeof line, stdin)) {
     if (!strncmp(line, "MOUSE ", 6) || !strncmp(line, "KEY ", 4) || !strncmp(line, "MENU ", 5) ||
-        !strncmp(line, "HOVER ", 6) || !strncmp(line, "SHOT ", 5)) {
+        !strncmp(line, "HOVER ", 6) || !strncmp(line, "SHOT ", 5) || !strncmp(line, "EXEVER ", 7)) {
       std::string *s = new std::string(line);
       while (!s->empty() && (s->back() == '\n' || s->back() == '\r')) s->pop_back();
       PostMessageW(gWnd, WM_TEST, 0, (LPARAM)s);

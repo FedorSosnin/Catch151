@@ -30,6 +30,26 @@ uint32_t buddyNetId() {
   return id;
 }
 
+// the leaderboard key (buddy.h), kept with the id in the save folder's "buddy" (not the pet's save: a new pet keeps it)
+void buddyNetKey(uint8_t out[BUDDY_KEY_LEN]) {
+  static uint8_t key[BUDDY_KEY_LEN];
+  static bool have = false;
+  if (!have) {
+    Preferences p;
+    p.begin("buddy");
+    if (p.getBytes("key", key, BUDDY_KEY_LEN) != BUDDY_KEY_LEN || buddyKeyBlank(key)) {
+      std::random_device rd;
+      do
+        for (int i = 0; i < BUDDY_KEY_LEN; i++) key[i] = (uint8_t)rd();
+      while (buddyKeyBlank(key));
+      p.putBytes("key", key, BUDDY_KEY_LEN);
+    }
+    p.end();
+    have = true;
+  }
+  memcpy(out, key, BUDDY_KEY_LEN);
+}
+
 // ---- the relay: the front end calls these on the game's thread ----
 static HostRelaySend gRelaySend = nullptr;
 static int gRelayOthers = 0;

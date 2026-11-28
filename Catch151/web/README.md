@@ -11,7 +11,8 @@ Wi-Fi updates from the same place.
 - `knomi/brand/`: the CATCH 151 FOR KNOMI sign and the icons, copied from `tools/assets/brand/`.
 - `knomi/manifest.json`: ESP Web Tools' config, pointing at the firmware.
 - `knomi/firmware/`: the firmware, and the sprites packed for the Knomi's flash.
-- `knomi/update.json`: what a Knomi checks for a Wi-Fi update.
+- `knomi/update.json`: what a Knomi checks for a Wi-Fi update: the version, and the firmware's and the sprites' size and sha256. `knomi/update.json.sig` is its signature (hex), by the key that signs the Mac and Windows updates: since 2.2.23 a Knomi takes nothing from an update.json whose signature doesn't check out (`src/ota.h`). `tools/build_knomi_web.sh` writes and signs both; `test/test_tools.py` checks them.
+- `knomi/xl/`: the same for Catch 151 XL (`tools/build_xl_web.sh`), its update.json saying `"board": "xl"`.
 
 The site also has the **Catch 151 Dex** at `/sprites/`, every sprite the game uses in every view, with its artists. It isn't
 kept here: the deploy builds it from the packs with `tools/make_sprite_gallery.py` (the page is
