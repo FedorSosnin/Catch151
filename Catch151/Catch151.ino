@@ -256,6 +256,33 @@ bool bTower = false;       // V2: this battle is a Knomi Tower fight (tower_v2.h
                            // goes back to the climb
 void towerOpen();  // (tower_v2.h, included with the V2 screens further down)
 void fishMockSet(uint8_t n);  // (fishing_v2.h: Reel Fishing's mockups)
+// V2, the Lv 100 Club (champions_v2.h, with the V2 screens further down): the moments at home (caught into a Poke Ball,
+// the new one out of one), the 3-day message, the hold's SEND, and the warning before evolving into a form that waits
+bool lvMomentOn();
+bool lvMomentTap();
+void lvMomentStart(uint8_t kind, int16_t outDex, bool outShiny, uint16_t outLevel, const char *outName);
+void lvMomentRender();
+bool lvCardUp();
+void lvCardCheck(bool homeFree);
+void lvCardDraw();
+void lvCardTap(int16_t x, int16_t y);
+bool lvSend();
+void lvSendDialog();
+bool lvEvoWarnUp();
+void lvEvoWarnOpen();
+void lvEvoWarnDraw();
+bool lvEvoWarnTap(int16_t x, int16_t y);
+int lvDexPages();  // the Pokedex's pages and the club's after them
+bool lvEntryAsking();
+void lvEntryReset();
+bool lvChampOpen();
+void lvGalleryReset();  // the Pokedex opened: no card or question left over
+uint8_t lvPickStars(int16_t dex, bool shiny);  // ...the pick's: a kept one's stars, tag, name, line and board
+void lvPickTag(int16_t dex, bool shiny, int x, int y);
+const char *lvPickName(int16_t dex, bool shiny);
+const char *lvPickLine(int16_t dex, bool shiny, char *buf, size_t n);
+bool lvPickBoard(int16_t dex, bool shiny);
+void drawDexArtEx(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB, int16_t dex, bool shinyA, bool buttons);
 void pinEvents(uint32_t ev);  // (Pinball's, further on: the console's PINGRASS)
 void towerJump(uint8_t step);
 bool towerClimbing();
@@ -362,10 +389,10 @@ uint8_t bsKind = 0;
 uint32_t bsId = 0, bsT = 0, bsResendT = 0, buddyHelloT = 0;
 bool buddyMenuOpen = false;
 bool partyOpen = false;  // the Party Boost screen: who is around and what it gives
-uint32_t farHintUntil = 0;  // after "stay together": how to get the goodbye back
-// V2: after "keep form" too, how to evolve it later (pet.evoHintUntil): its first line
-#define FAR_HINT_ON timeLeft(farHintUntil) || timeLeft(pet.evoHintUntil)
-#define FAR_HINT1 (timeLeft(pet.evoHintUntil) ? S_EVO_HINT1 : S_FAREWELL_HINT1)
+// V2: after "keep form", how to evolve it later (pet.evoHintUntil) (the goodbye's "stay together" had one too, before
+// the Lv 100 Club: no one says goodbye now)
+#define FAR_HINT_ON timeLeft(pet.evoHintUntil)
+#define FAR_HINT1 S_EVO_HINT1
 bool partyVisitor = false;  // ...showing the visitor's stats
 bool partyVisitorOnly = false;  // ...opened by tapping the visitor at home: closing goes home, not to the list
 uint8_t buddyPage = 1;      // the buddy view: 0 its stats, 1 Battle/Trade/Play
@@ -1627,6 +1654,7 @@ void handleSerial() {
   } else if (line == "GAL") {
     galleryOpen = !galleryOpen;
     galleryDetail = 0;
+    lvGalleryReset();
     galleryDirty = true;
     if (!galleryOpen) galleryUnload();
     Serial.println("DONE");
@@ -1644,9 +1672,51 @@ void handleSerial() {
     pet.caress();
     Serial.printf("streak=%u bond=%u medals=0x%X\n", pet.streak, pet.bond, pet.medals);
     Serial.println("DONE");
-  } else if (line == "BYE") {
-    pet.startFarewell();
+  } else if (line == "SEND") {  // V2, the Lv 100 Club: the hold's SEND (the first 3 days)
+    Serial.printf("send=%d\n", lvSend());
     Serial.println("DONE");
+  } else if (line.startsWith("SWAP ") || line.startsWith("RAISE ")) {  // ...the Pokedex's SWAP or RAISE: "SWAP dex [shiny]"
+    int d = 0, sh = 0;
+    bool swap = line.startsWith("SWAP ");
+    sscanf(line.c_str() + (swap ? 5 : 6), "%d %d", &d, &sh);
+    int16_t outDex = pet.speciesId;
+    bool outShiny = pet.shiny;
+    uint16_t outLevel = pet.level();
+    char outName[16];
+    snprintf(outName, sizeof(outName), "%s", pet.nick[0] ? pet.nick : dexName(outDex));
+    bool ok = swap ? pet.swapTo(d, sh) : pet.raiseNew(d, sh);
+    if (ok) lvMomentStart(swap ? 2 : 3, outDex, outShiny, outLevel, outName);
+    Serial.printf("%s=%d\n", swap ? "swap" : "raise", ok);
+    Serial.println("DONE");
+  } else if (line == "LVOPEN") {  // ...as if one of yours got to 3 days old (testing): the buttons, and the message
+    pet.dbgOpen();
+    pet.lvMsg = true;
+    Serial.println("DONE");
+  } else if (line == "KEPT") {  // ...the ones that wait
+    Serial.printf("kept %u open=%d msg=%d club=%u:", pet.keptCount(), pet.lvOpen, pet.lvMsg, pet.clubCount());
+    for (int i = 0; i < pet.keptCount(); i++) {
+      const KeptMon *k = pet.keptAt(i);
+      Serial.printf(" %d%s/%u", k->dex, k->shiny ? "*" : "", k->level());
+    }
+    Serial.println();
+    Serial.println("DONE");
+#ifdef BOARD_HOST
+  } else if (line.startsWith("KEPT ")) {  // ...one that waits, made up (a computer's test copy): "KEPT dex shiny level [nick]"
+    int d = 0, sh = 0, lv = 1;
+    char nk[16] = "";
+    sscanf(line.c_str() + 5, "%d %d %d %15s", &d, &sh, &lv, nk);
+    KeptMon k;
+    k.dex = d;
+    k.shiny = sh;
+    k.ageMinutes = (uint32_t)(lv > 0 ? lv - 1 : 0) * MINUTES_PER_LEVEL;
+    k.geneAtk = k.geneDef = k.geneSpe = (uint8_t)(90 + random(21));
+    k.trAtk = random(101);
+    k.trDef = random(101);
+    k.trSpe = random(101);
+    strncpy(k.nick, nk, sizeof(k.nick) - 1);
+    if (d >= 1 && d <= 151 && !pet.withYou(d, sh)) pet.dbgKeep(k);
+    Serial.println("DONE");
+#endif
   } else if (line == "RUN") {
     pet.startRunaway();
     Serial.println("DONE");
@@ -1929,13 +1999,10 @@ void handleTouch() {
     // long press without moving on the pet -> release dialog
     if (!holdFired && !swallowGesture && !galleryOpen && !cardOpen && !kbOpen && !clockOpen && !buddyMenuOpen && !partyOpen && !tradeOpen && millis() - tStart > 3000 &&
         abs(tXl - tX0) < 30 && abs(tYl - tY0) < 30 && inPetZone(tX0, tY0) &&
-        !pet.isEgg() && !confirmUntil && !pet.ceremony && !homeModal()) {
-      if (pet.canFarewellNow()) {  // a goodbye it's ready for (put off before): that dialog again
-        choiceKind = 2;
-        choiceUntil = millis() + 12000;
-      } else {
-        confirmUntil = millis() + 10000;
-      }
+        !pet.isEgg() && !confirmUntil && !pet.ceremony && !homeModal() && !lvCardUp() && !lvEvoWarnUp()) {
+      // V2, the Lv 100 Club: in the first 3 days it asks to send it to the Pokedex (lvSendDialog()); after them it
+      // asks nothing (the Pokedex's SWAP and RAISE do it), but EVOLVE's box, while it can evolve
+      if (pet.canSend() || pet.canEvolveNow()) confirmUntil = millis() + 10000;
       holdFired = true;
       v2RadialOpen = false;  // V2: (the radial menu gives way)
     }
@@ -2008,7 +2075,7 @@ void onSwipe(int dir) {
     return;
   }
   if (pet.awaitingEggPick()) {
-    int pages = (pet.eggChoiceCount() + DEXG_PAGE - 1) / DEXG_PAGE;  // V2: nine a page, as the Pokedex
+    int pages = (pet.pickCount() + DEXG_PAGE - 1) / DEXG_PAGE;  // V2: nine a page, as the Pokedex (the kept ones first)
     int np = eggPickPage - dir;  // swiping left advances a page
     if (!eggPickDetail && np >= 0 && np < pages) {
       eggPickPage = np;
@@ -2083,14 +2150,18 @@ void onSwipe(int dir) {
       galleryOpen = true;
       galleryPage = 0;
       galleryDetail = 0;
+      lvGalleryReset();
       galleryDirty = true;
     }
     return;
   }
   if (galleryDetail) {  // V2: an entry's swipe steps through the Pokedex, as its side buttons do
+    if (lvEntryAsking()) return;  // (its SWAP or RAISE question is up: it waits for an answer)
+    lvEntryReset();
     v2DexEntryStep(-dir);
     return;
   }
+  if (lvChampOpen()) return;  // (a champion's card: its X, or a tap, goes back to the club's page)
   if (galleryDetail) {  // in detail: back to the grid
     galleryDetail = 0;
     galleryUnload();
@@ -2103,7 +2174,7 @@ void onSwipe(int dir) {
     galleryUnload();
     return;
   }
-  if (np > DEX_PAGES - 1) np = DEX_PAGES - 1;
+  if (np > lvDexPages() - 1) np = lvDexPages() - 1;  // (V2: the Lv 100 Club's pages after the 17)
   if (np != galleryPage) {
     galleryPage = np;
     galleryDirty = true;
@@ -2119,6 +2190,7 @@ static int v2FeedFoods();
 static void v2FoodDropStart(int item);
 void onTap(int16_t x, int16_t y) {
   // Serial.printf("TOUCH %d %d\n", x, y);  // diagnostic (silenced: floods the log)
+  if (lvMomentTap()) return;  // V2, the Lv 100 Club: caught into a ball, the new one out of one (champions_v2.h)
   if (pet.awaitingStarter()) {  // first game: choose starter
     v2StarterTap(x, y);  // V2: tap one, then YES (starter_v2.h)
     return;
@@ -2235,18 +2307,24 @@ void onTap(int16_t x, int16_t y) {
     }
     return;
   }
+  if (lvCardUp()) {  // V2, the Lv 100 Club: the message at 3 days old, waiting for an answer (champions_v2.h)
+    lvCardTap(x, y);
+    return;
+  }
+  if (lvEvoWarnUp()) {  // ...evolving into a form that waits: EVOLVE replaces it, BACK keeps it
+    if (lvEvoWarnTap(x, y)) {
+      int16_t old = pet.speciesId;
+      pet.evolve();
+      evoPmd.load(old, pet.shiny);
+    }
+    return;
+  }
   if (choiceKind) {          // decision dialog: action button (top) / keep (bottom)
     bool b1 = (x >= 93 && x <= 373 && y >= 206 && y <= 258);  // action
     bool b2 = (x >= 93 && x <= 373 && y >= 268 && y <= 320);  // keep / stay together
     if (choiceKind == 1) {                 // evolution
       if (b1) { int16_t old = pet.speciesId; pet.evolve(); evoPmd.load(old, pet.shiny); }
       else if (b2) pet.declineEvolve();
-    } else if (choiceKind == 2) {          // farewell
-      if (b1) pet.startFarewell();
-      else if (b2) {
-        pet.declineFarewell();
-        farHintUntil = millis() + 6000;
-      }
     } else if (choiceKind == 4) {          // runaway: caring for it is the top option
       if (b1) pet.rescue();
       else if (b2) pet.startRunaway();
@@ -2268,14 +2346,21 @@ void onTap(int16_t x, int16_t y) {
     choiceKind = 0;
     return;
   }
-  if (confirmUntil) {        // "release?" dialog: YES / NO
-    if (timeLeft(confirmUntil) && x >= V2_REL_X0 - 4 && x <= V2_REL_X1 + 4 && y >= V2_REL_Y0 - 4 && y <= V2_REL_Y1 + 4)
-      pet.release();  // V2: RELEASE (KEEP, or anywhere else, keeps it)
-    else if (timeLeft(confirmUntil) && pet.canEvolveNow() && x >= V2_HEVO_X0 - 4 && x <= V2_HEVO_X1 + 4 &&
+  if (confirmUntil) {        // the hold's dialog: SEND / KEEP (the first 3 days), and EVOLVE while it can
+    if (timeLeft(confirmUntil) && pet.canSend() && x >= V2_REL_X0 - 4 && x <= V2_REL_X1 + 4 && y >= V2_REL_Y0 - 4 &&
+        y <= V2_REL_Y1 + 4) {
+      confirmUntil = 0;
+      lvSend();  // V2: SEND: caught into a Poke Ball, then the pick (KEEP, or anywhere else, keeps it)
+      return;
+    } else if (timeLeft(confirmUntil) && pet.canEvolveNow() && x >= V2_HEVO_X0 - 4 && x <= V2_HEVO_X1 + 4 &&
              y >= V2_HEVO_Y0 - 4 && y <= V2_HEVO_Y1 + 4) {  // EVOLVE, while it can: as the evolve dialog's
-      int16_t old = pet.speciesId;
-      pet.evolve();
-      evoPmd.load(old, pet.shiny);
+      if (pet.evolveReplaces()) {  // into a form that waits: it warns first (Fedor: "a warning that it would overwrite")
+        lvEvoWarnOpen();
+      } else {
+        int16_t old = pet.speciesId;
+        pet.evolve();
+        evoPmd.load(old, pet.shiny);
+      }
     }
     confirmUntil = 0;
     return;
@@ -2297,7 +2382,7 @@ void onTap(int16_t x, int16_t y) {
     return;
   }
   if (pet.isEgg()) return;  // (no Pokemon yet: nothing to tap)
-  if (homeModalTap(x, y)) return;  // a medal, evolving or the goodbye is up: it answers, nothing behind
+  if (homeModalTap(x, y)) return;  // a medal or evolving is up: it answers, nothing behind
   if (partyPillAt(x, y)) {  // the Party Boost button
     sfxPlay(SFX_TAP);
     partyOpen = true;
@@ -2328,7 +2413,6 @@ void onTap(int16_t x, int16_t y) {
   if (x >= FAR_BTN_X && x <= FAR_BTN_X + FAR_BTN_W &&
       y >= FAR_BTN_Y && y <= FAR_BTN_Y + FAR_BTN_H) {
     if (pet.canRunawayNow()) { choiceKind = 4; choiceUntil = millis() + 12000; return; }
-    if (pet.wantFarewellButton()) { choiceKind = 2; choiceUntil = millis() + 12000; return; }
   }
   int i = buttonAt(x, y);
   if (i >= 0) {
@@ -2367,7 +2451,7 @@ void onTap(int16_t x, int16_t y) {
 // away (the medal seen; evolving asked again later, as Keep; the goodbye as "stay together").
 bool homeModal() {
   if (pet.isEgg() || pet.ceremony) return false;
-  return pet.showMedal() || pet.showMilestone() || pet.wantEvolveButton() || (!pet.canRunawayNow() && pet.wantFarewellButton());
+  return pet.showMedal() || pet.showMilestone() || pet.wantEvolveButton();
 }
 
 bool homeModalTap(int16_t x, int16_t y) {
@@ -2385,13 +2469,6 @@ bool homeModalTap(int16_t x, int16_t y) {
       EVO_DECLINE_IF pet.declineEvolve();  // off it: as Keep, asked again an hour later (V2: NOT NOW only)
     }
     return true;
-  }
-  if (x >= FAR_BTN_X && x <= FAR_BTN_X + FAR_BTN_W && y >= FAR_BTN_Y && y <= FAR_BTN_Y + FAR_BTN_H) {
-    choiceKind = 2;  // the goodbye dialog
-    choiceUntil = millis() + 12000;
-  } else {
-    pet.declineFarewell();  // off it: as "stay together" (holding the pet brings it back)
-    farHintUntil = millis() + 6000;
   }
   return true;
 }
@@ -2786,6 +2863,11 @@ bool render() {
     renderKeyboard();
     return true;
   }
+  if (lvMomentOn()) {  // V2, the Lv 100 Club: caught into a Poke Ball, the new one out of one (before the pick a SEND opens)
+    lvMomentRender();
+    gfx->flush();
+    return true;
+  }
   if (pet.awaitingStarter()) {  // first game: choose starter (top priority)
     renderStarterSelect();
     return true;
@@ -2936,11 +3018,13 @@ bool render() {
     if (!v2RadialOpen && partyPillShown()) v2PartyBadge();  // the Party Boost, behind yours and the others (menus_v2.h)
     drawPet();
     // (the header over the Pokemon, which stands higher now: a tall one never covers its words)
-    if (!v2RadialOpen) drawHeader(name, gNight || gV2Dark ? v2LightAccent(d.accent) : d.accent, statusMsg(), lv);
+    // (V2, the Lv 100 Club: under the message at 3 days old, the scene and it alone, as under a game's how-to card)
+    const bool bare = v2RadialOpen || lvCardUp();
+    if (!bare) drawHeader(name, gNight || gV2Dark ? v2LightAccent(d.accent) : d.accent, statusMsg(), lv);
     drawBath();
     drawPoops();
-    v2DrawBars();
-    if (!v2RadialOpen) {
+    if (!lvCardUp()) v2DrawBars();
+    if (!bare) {
       v2DrawBand();
       v2DrawIcons();
       drawBuddyTop();  // under the dialogs, and dimmed with the rest behind a medal or the evolve button
@@ -2950,7 +3034,6 @@ bool render() {
     // V2: a medal's banner is drawn last, in front of everything (at the end of the frame)
     if (pet.wantEvolveButton()) drawEvolveButton();        // red CTA: evolve
     else if (pet.canRunawayNow()) drawRunawayButton();     // grim CTA: runaway (neglect)
-    else if (pet.wantFarewellButton()) drawFarewellButton();  // gold CTA: farewell
   }
 
   // food picker
@@ -2977,12 +3060,10 @@ bool render() {
     // V2: it waits for an answer (Fedor: "pretty much nothing in the game closes or changes by itself"; 10 s): kept
     // open while it's drawn, as the backpack is
     if (timeLeft(confirmUntil)) confirmUntil = millis() + 10000;
-    if (!timeLeft(confirmUntil)) {
+    if (!timeLeft(confirmUntil) || (!pet.canSend() && !pet.canEvolveNow())) {
       confirmUntil = 0;
     } else {
-      char rq[48];  // V2: "Release GENGAR?" in a panel over the dimmed home
-      snprintf(rq, sizeof(rq), T(S_RELEASE_FMT), dexName(pet.speciesId));
-      v2ReleaseDialog(rq);
+      lvSendDialog();  // V2, the Lv 100 Club: "Send CHARMANDER to your Pokedex?", the first 3 days (champions_v2.h)
       if (pet.canEvolveNow()) v2HoldEvolve();  // V2: and, while it can, EVOLVE in a box of its own above (Fedor)
     }
   }
@@ -3020,7 +3101,16 @@ bool render() {
     snprintf(el, sizeof(el), T(S_LVL_FMT), pet.level());
     v2EvolveFX(evoPmd, pet.evolveT(), en, el);
   }
-  if (!pet.isEgg() && !choiceKind && !confirmUntil && !buddyMenuOpen) drawCelebration();  // (under the buddy's panel it waits)
+  if (!pet.isEgg() && !choiceKind && !confirmUntil && !buddyMenuOpen && !lvCardUp() && !lvEvoWarnUp())
+    drawCelebration();  // (under the buddy's panel it waits)
+  // V2, the Lv 100 Club (champions_v2.h): the message at 3 days old, once nothing else is up, and the warning before
+  // evolving into a form that waits, over everything
+  if (!pet.isEgg()) {
+    lvCardCheck(!choiceKind && !confirmUntil && !buddyMenuOpen && !feedMenuUntil && !v2RadialOpen && !homeModal() &&
+                !lvEvoWarnUp() && !v2ArriveT && !(FAR_HINT_ON));
+    lvCardDraw();
+    lvEvoWarnDraw();
+  }
   if (buddyMenuOpen) {  // a buddy's Battle/Trade/Play over all of it, dimmed (its stats page is a screen of its own)
     if (bPeers[bCur].on) v2BuddyActions(buddyTradeOk());
     else buddyMenuOpen = false;
@@ -4551,14 +4641,14 @@ void catchBannerAt(const char *s, uint16_t bg, int y, uint8_t maxSize) {
   gfx->setTextColor(UI_INK);
 }
 
-// a form's stars in a row centred on cx: gold for each one it has, dim for the rest (n 0: nothing)
+// a form's stars in a row centred on cx: gold, only the ones it has (V2, the Lv 100 Club, Fedor: "Lets change it all to
+// lit only"; they were three, the rest dim) (n 0: nothing)
 void drawStars(int cx, int cy, int r, uint8_t n) {
-  if (!n) return;
   int gap = r * 5 / 2;
-  for (int i = 0; i < 3; i++) {
-    int x = cx + (i - 1) * gap;
+  for (int i = 0; i < n && i < 3; i++) {
+    int x = cx - (n - 1) * gap / 2 + i * gap;
     fillStar(x, cy, r + 2, UI_INK);  // the outline, like the sprites'
-    fillStar(x, cy, r, i < n ? MEDAL_GOLD : UI_TRACK);
+    fillStar(x, cy, r, MEDAL_GOLD);
   }
 }
 
@@ -7289,11 +7379,15 @@ bool dexArtPet(int16_t x, int16_t y) {
   return false;
 }
 
-void drawDexArt(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB) {
+// V2, the Lv 100 Club (champions_v2.h): with dex, each form's marks where its stars were (the sparkle, its stars, its
+// level tag), and with buttons its SWAP or RAISE under it, the Pokemon a size smaller for them. shinyA: a lone form's
+void drawDexArtEx(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB, int16_t dex, bool shinyA, bool buttons) {
   PmdMon *m[2] = { &a, b };
   int n = b ? 2 : 1;
+  if (dex) lvEntryNoButtons();
+  int extra = dex && buttons ? lvEntryButtonsH(dex) : 0, artBottom = DEX_ART_BOTTOM - (extra ? 4 : 0);
   int starH = 2 * (DEX_STAR_R + 2), boxW = b ? 156 : 260;
-  int boxH = DEX_ART_BOTTOM - DEX_ART_TOP - starH - DEX_ART_GAP;
+  int boxH = artBottom - DEX_ART_TOP - starH - DEX_ART_GAP - extra;
   uint8_t s = b ? 4 : 5;
   for (int i = 0; i < n; i++) s = min(s, pmdFitScaleAll(*m[i], PMD_IDLE, boxW, boxH, s));
   int up = 0, down = 0;  // the most any of them reaches above and below its feet
@@ -7305,8 +7399,8 @@ void drawDexArt(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB) {
     up = max(up, (base - top) * s);
     down = max(down, (bottom + 1 - base) * s);
   }
-  int groupH = up + down + DEX_ART_GAP + starH;
-  int ground = DEX_ART_TOP + (DEX_ART_BOTTOM - DEX_ART_TOP - groupH) / 2 + up;
+  int groupH = up + down + DEX_ART_GAP + starH + extra;
+  int ground = DEX_ART_TOP + (artBottom - DEX_ART_TOP - groupH) / 2 + up;
   int starY = ground + down + DEX_ART_GAP + starH / 2;
   uint32_t now = millis();
   uint32_t pat = now - dexPatT;
@@ -7332,7 +7426,8 @@ void drawDexArt(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB) {
     uint8_t view = v2SpinAct(*m[i], now);  // V2: it turns round, standing still in each view
     drawPmdActM(*m[i], view, x, ground - hop, view == PMD_IDLE ? now : 0, true, false, 8);
     gPmdForceScale = 0;
-    drawStars(x, starY, DEX_STAR_R, i ? starsB : starsA);
+    if (dex) lvEntryMarks(dex, i, b ? i == 1 : shinyA, b ? (i ? CX + 84 : CX - 84) : CX, starY, starH, buttons);
+    else drawStars(x, starY, DEX_STAR_R, i ? starsB : starsA);
     if (patted) {  // the heart pops in beside its head and floats up, under the name
       int hs = pat < 120 ? 1 : 2, size = 32 * hs;
       int hx = min(x + half - size / 4, CX + 180 - size), hy = max(top + 30 - size / 2 - (int)(pat * 30 / DEX_PAT_MS), DEX_ART_TOP - 4);
@@ -7340,6 +7435,7 @@ void drawDexArt(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB) {
     }
   }
 }
+void drawDexArt(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB) { drawDexArtEx(a, starsA, b, starsB, 0, false, false); }
 
 // a Pokedex entry, full screen (the Pokedex and the zones' grids); galleryPmd holds its sprite
 void renderDexDetail(int16_t dex) {
@@ -7347,18 +7443,20 @@ void renderDexDetail(int16_t dex) {
     const DexEntry &d = DEX_TBL[dex];
     bool reg = pet.isRegistered(dex);
     (void)d;
-    v2DexBoard(dex, reg);
+    if (!reg || !lvEntryBoard(dex)) v2DexBoard(dex, reg);  // V2: gold, a form of it at 100 (champions_v2.h)
+    // V2, the Lv 100 Club: each form's marks, and in the Pokedex (not a zone's grid) its SWAP or RAISE; while one's
+    // question is up, it takes the fact's place
+    bool buttons = galleryOpen && !zoneScreen;
     if (reg && galleryPmd.loaded && galleryShinyPmd.loaded) {  // both forms, side by side
-      drawDexArt(galleryPmd, pet.starsOf(dex, false), &galleryShinyPmd, pet.starsOf(dex, true));  // each form its own stars
-      drawDexInfo(dex);
+      drawDexArtEx(galleryPmd, pet.starsOf(dex, false), &galleryShinyPmd, pet.starsOf(dex, true), dex, false, buttons);
     } else if (reg) {
-      uint8_t stars = pet.starsOf(dex, !pet.hasForm(dex, false));
-      if (galleryPmd.loaded) drawDexArt(galleryPmd, stars, nullptr, 0);
+      bool lone = !pet.hasForm(dex, false);
+      uint8_t stars = pet.starsOf(dex, lone);
+      if (galleryPmd.loaded) drawDexArtEx(galleryPmd, stars, nullptr, 0, dex, lone, buttons);
       else {
         if (const uint8_t *t = thumbs.get(dex)) drawThumbFit(t, CX, 158, 200, 120, 3, false, 0, nullptr);  // V2: centred
         drawStars(CX, 237, DEX_STAR_R, stars);
       }
-      drawDexInfo(dex);
     } else if (galleryPmd.loaded) {
       {  // V2: its silhouette centred on what it draws
         int t2, b2, l2, r2, sx = CX;
@@ -7369,6 +7467,13 @@ void renderDexDetail(int16_t dex) {
     } else if (const uint8_t *t = thumbs.get(dex)) {
       drawThumbFit(t, CX, 170, 220, 160, 4, true, 0, nullptr);  // V2: centred
     }
+    if (reg && lvEntryAsking()) {  // V2: "Swap to SPARKY?" over the fact
+      v2TypeChip(dex);
+      lvEntryQuestion(dex);
+      gfx->flush();
+      return;
+    }
+    if (reg) drawDexInfo(dex);
     {
       int pos, n;
       v2DexEntryPos(dex, pos, n);
@@ -7448,7 +7553,6 @@ bool drawDexCell(int16_t dex, int slot, int x, int y, int cell) {
   // square and the stars sit over its feet
   int cx = x + cell / 2, cy = y + cell / 2;
   bool reg = pet.isRegistered(dex);
-  bool gold = reg && dexHasGold(dex);
   int maxW = cell - 6, maxH = cell - 4;
   PmdMon &m = dexGridPmd[slot];
   if (dexGridPmdDex[slot] == dex && m.loaded) {  // a shiny: its idle, sparkles and all
@@ -7463,7 +7567,7 @@ bool drawDexCell(int16_t dex, int slot, int x, int y, int cell) {
       gPmdForceScale = s;
       drawPmdActM(m, PMD_IDLE, px, ground, millis() + slot * 337, true, false, s);
       gPmdForceScale = 0;
-      if (gold) drawStars(cx, y + cell - DEXG_STAR_R - 3, DEXG_STAR_R, 3);  // over its feet if they reach
+      lvDexCellMarks(dex, x, y, cell);  // V2: its level tag, the shiny sparkle, its stars (champions_v2.h)
       return true;
     }
   }
@@ -7473,7 +7577,7 @@ bool drawDexCell(int16_t dex, int slot, int x, int y, int cell) {
     int box[4];
     drawThumbFit(t, cx, cy, maxW, maxH, DEXG_SPRITE_S, !reg, DEXG_STARS_H / 2, box);
     if (shiny) drawSparkles(box[0], box[1], box[2], box[3], millis() + slot * 337);  // no sprite to move: still the sparkles
-    if (gold) drawStars(cx, y + cell - DEXG_STAR_R - 3, DEXG_STAR_R, 3);  // over its feet if they reach
+    lvDexCellMarks(dex, x, y, cell);  // V2: its level tag, the shiny sparkle, its stars (champions_v2.h)
     return shiny;
   }
   char num[6];
@@ -7536,6 +7640,20 @@ void renderGallery() {
     renderDexDetail(galleryDetail);
     return;
   }
+  if (lvChampOpen()) {  // V2, the Lv 100 Club: a champion's card (it moves: always redrawn)
+    lvChampCard();
+    gfx->flush();
+    return;
+  }
+  if (galleryPage >= DEX_PAGES) {  // ...the club's pages, after the 17 (its board's sheen moves: always redrawn)
+    if (galleryPage >= lvDexPages()) galleryPage = lvDexPages() - 1;
+    if (galleryPage >= DEX_PAGES) {
+      dexGridUnload();
+      lvClubGrid(galleryPage);
+      gfx->flush();
+      return;
+    }
+  }
 
   if (!galleryDirty && !galleryAnim) return;  // the grid is static, unless a shiny moves on it
   galleryDirty = false;
@@ -7555,18 +7673,27 @@ void renderGallery() {
   galleryAnim = false;
   for (int i = 0; i < DEXG_PAGE && dex[i]; i++)
     if (drawDexCell(dex[i], i, DEXG_X + (i % DEXG_COLS) * DEXG_CELL, DEXG_Y + (i / DEXG_COLS) * DEXG_CELL, DEXG_CELL)) galleryAnim = true;
-  drawDexGridPage(galleryPage, DEX_PAGES, DEXG_PAGE_Y);
-  drawPageArrows(galleryPage, DEX_PAGES, PAGE_ARROW_Y);
+  drawDexGridPage(galleryPage, lvDexPages(), DEXG_PAGE_Y);  // V2: "Page 1 of 18" with the Lv 100 Club after the 17
+  drawPageArrows(galleryPage, lvDexPages(), PAGE_ARROW_Y);
   drawCloseButtonAt(GAL_CLOSE_Y);
   gfx->flush();
 }
 
 void galleryTap(int16_t x, int16_t y) {
   if (galleryDetail) {
-    if (v2DexEntryArrowTap(x, y)) return;  // V2: the next entry or the last
+    if (lvEntryTap(galleryDetail, x, y)) return;  // V2: a form's SWAP or RAISE, and its question (champions_v2.h)
+    if (v2DexEntryArrowTap(x, y)) {  // V2: the next entry or the last
+      lvEntryReset();
+      return;
+    }
     if (dexArtPet(x, y)) return;  // its sprite: a pat, as at home
     galleryDetail = 0;            // anywhere else: back to the grid
+    lvEntryReset();
     galleryUnload();
+    galleryDirty = true;
+    return;
+  }
+  if (lvChampTap(x, y)) {  // V2: a champion's card: SWAP and its question, or back to the club's page
     galleryDirty = true;
     return;
   }
@@ -7577,10 +7704,14 @@ void galleryTap(int16_t x, int16_t y) {
     dexGridUnload();
     return;
   }
-  if (int d = pageArrowAt(x, y, galleryPage, DEX_PAGES, PAGE_ARROW_Y)) {  // a page on or back
+  if (int d = pageArrowAt(x, y, galleryPage, lvDexPages(), PAGE_ARROW_Y)) {  // a page on or back
     sfxPlay(SFX_TAP);
     galleryPage += d;
     galleryDirty = true;
+    return;
+  }
+  if (galleryPage >= DEX_PAGES) {  // V2: the Lv 100 Club's page: a champion's card
+    lvClubTap(galleryPage, x, y);
     return;
   }
   int i = dexGridAt(x, y, DEXG_X, DEXG_Y, DEXG_CELL);
@@ -9381,14 +9512,6 @@ void drawEvolveButton() {
                 C565(0x8e, 0x8c, 0x96));  // NOT NOW, in the grey of V1's grey buttons
 }
 
-// gold farewell CTA button: "<name> wants to tell you something..."
-void drawFarewellButton() {
-  // V2: a gold V2 button under the pet
-  char fb[52];
-  snprintf(fb, sizeof(fb), T(S_FAREWELL_BTN), pet.nick[0] ? pet.nick : dexName(pet.speciesId));
-  v2CtaButton(FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H, fb, C565(0xf0, 0xc0, 0x4a), UI_INK, 1250);
-}
-
 // grim runaway CTA button from neglect: "<name> feels abandoned..."
 // (sad ending: dark blue-gray, slow muted pulse)
 void drawRunawayButton() {
@@ -10097,7 +10220,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   if (galleryOpen) {
     if (galleryDetail) return v2PressDexEntry(x, y, t);  // V2: an entry's side buttons and its X
     if (galleryDetail) return false;
-    if (int d = pageArrowAt(x, y, galleryPage, DEX_PAGES, PAGE_ARROW_Y))
+    if (int d = pageArrowAt(x, y, galleryPage, lvDexPages(), PAGE_ARROW_Y))
       return pressSet(t, CX + d * pageArrowDx(PAGE_ARROW_Y) - CLOSE_R, PAGE_ARROW_Y - CLOSE_R, 2 * CLOSE_R, 2 * CLOSE_R, d < 0 ? "<" : ">");
     if (v2PressNav(x, y, t, 0, 0, 0, true, GAL_CLOSE_Y)) return true;  // V2: its X
     return false;
@@ -10239,8 +10362,8 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   const char *nm = pet.nick[0] ? pet.nick : dexName(pet.speciesId);
   if (pet.wantEvolveButton() && pressIn(x, y, EVO_BTN_X, EVO_BTN_Y, EVO_BTN_W, EVO_BTN_H))
     return pressSet(t, EVO_BTN_X, EVO_BTN_Y, EVO_BTN_W, EVO_BTN_H, T(S_EVO_TAP));
-  if (pressIn(x, y, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H) && (pet.canRunawayNow() || pet.wantFarewellButton())) {
-    snprintf(buf, sizeof(buf), T(pet.canRunawayNow() ? S_RUNAWAY_BTN : S_FAREWELL_BTN), nm);
+  if (pressIn(x, y, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H) && pet.canRunawayNow()) {
+    snprintf(buf, sizeof(buf), T(S_RUNAWAY_BTN), nm);
     return pressSet(t, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H, buf);
   }
   int i = buttonAt(x, y);

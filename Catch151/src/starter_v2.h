@@ -43,17 +43,23 @@ static int v2AskBtnAt(const V2Ask &a, int16_t x, int16_t y) {
 static bool v2AskOnPanel(const V2Ask &a, int16_t x, int16_t y) {
   return a.up && x >= 92 && x <= 374 && y >= V2_SQ_Y && y <= V2_SQ_Y + 84;
 }
-static void v2AskDraw(const V2Ask &a, const char *name) {
+static void v2AskDraw(const V2Ask &a, const char *name, const char *line = nullptr) {
   float k = v2AskK(a);
   if (k <= 0) return;
   int dy = (int)((1.0f - k) * (V2_W - V2_SQ_Y + 8));
-  v2Panel(92, V2_SQ_Y + dy, 374, V2_SQ_Y + 84 + dy, 12);
-  char q[48];
+  const int up = line ? 24 : 0;  // V2, the Lv 100 Club: a line under it ("Back at Lv.23."): the panel a line taller
+  v2Panel(92, V2_SQ_Y - up + dy, 374, V2_SQ_Y + 84 + dy, 12);
+  char q[64];
   snprintf(q, sizeof(q), T(S_CHOOSE_Q_FMT), name);
   gfx->setTextColor(UI_INK);
   setSize(2);
-  setCur(centerX(q, 2), V2_SQ_Y + 12 + dy);
+  setCur(centerX(q, 2), V2_SQ_Y + 12 - up + dy);
   printT(q);
+  if (line) {
+    gfx->setTextColor(V2_INK_MUTED);
+    setCur(centerX(line, 2), V2_SQ_Y + 12 + dy);
+    printT(line);
+  }
   char yes[16];
   char back[24];
   v2LabelButton(V2_SQ_BTN_X[0][0], V2_SQ_BTN_Y + dy, V2_SQ_BTN_X[0][1], V2_SQ_BTN_Y + V2_SQ_BTN_H + dy,
@@ -244,7 +250,7 @@ static void v2StarterTap(int16_t x, int16_t y) {
 #define V2_PICK_BTN_H 44
 static V2Ask v2PickQ;
 
-static int v2PickPages() { return (pet.eggChoiceCount() + DEXG_PAGE - 1) / DEXG_PAGE; }
+static int v2PickPages() { return (pet.pickCount() + DEXG_PAGE - 1) / DEXG_PAGE; }  // (V2: the kept ones first, champions_v2.h)
 // the grid where the Pokedex's is, its page line and page buttons too (Fedor: "This pokedex should look the same as
 // our main one, minus the evolved pokemon of course")
 static int v2PickGridY() { return DEXG_Y; }
@@ -254,7 +260,7 @@ static int v2PickArrowY() { return PAGE_ARROW_Y; }
 static void v2PickSync() {
   for (int i = 0; i < DEXG_PAGE; i++) {
     bool shiny;
-    int16_t dex = pet.eggChoiceAt(eggPickPage * DEXG_PAGE + i, shiny), want = dex && shiny ? dex : 0;
+    int16_t dex = pet.pickAt(eggPickPage * DEXG_PAGE + i, shiny), want = dex && shiny ? dex : 0;
     if (dexGridPmdDex[i] == want) continue;
     dexGridPmd[i].unload();
     dexGridPmdDex[i] = want;
@@ -281,7 +287,9 @@ static void v2PickCell(int slot, int16_t dex, bool shiny, int x, int y) {
     drawThumbFit(t, cx, cy, maxW, maxH, DEXG_SPRITE_S, false, DEXG_STARS_H / 2, box);
     if (shiny) drawSparkles(box[0], box[1], box[2], box[3], millis() + slot * 337);  // (its sprite still loading)
   }
-  drawStars(cx, y + cell - DEXG_STAR_R - 3, DEXG_STAR_R, pet.starsOf(dex, shiny));
+  drawStars(cx, y + cell - DEXG_STAR_R - 3, DEXG_STAR_R, lvPickStars(dex, shiny));
+  if (shiny) drawSparkle(x + cell - 12, y + 12, 8);  // V2, the Lv 100 Club: the Pokedex's marks (champions_v2.h)
+  lvPickTag(dex, shiny, x, y);
 }
 static void v2PickOpen(int16_t dex, bool shiny) {
   eggPickDetail = dex;
@@ -308,10 +316,10 @@ static int v2PickBtnAt(int16_t x, int16_t y) {
 static void v2PickScreen() {
   v2MenuBackdrop();
   if (eggPickDetail) {  // the entry: the board with its name and number, it turning round, CHOOSE
-    v2DexBoard(eggPickDetail, true);
-    uint8_t stars = pet.starsOf(eggPickDetail, eggPickShiny);
+    if (!lvPickBoard(eggPickDetail, eggPickShiny)) v2DexBoard(eggPickDetail, true);  // (gold: one that waits at 100)
+    uint8_t stars = lvPickStars(eggPickDetail, eggPickShiny);
     if (galleryPmd.loaded) {
-      drawDexArt(galleryPmd, stars, nullptr, 0);
+      drawDexArtEx(galleryPmd, stars, nullptr, 0, eggPickDetail, eggPickShiny, false);  // (its marks: a kept one's level)
     } else if (const uint8_t *t = thumbs.getForm(eggPickDetail, eggPickShiny)) {
       int box[4];
       drawThumbFit(t, CX, 160, 200, 120, 4, false, 0, box);
@@ -325,7 +333,8 @@ static void v2PickScreen() {
                     C565(0x58, 0xb8, 0x68), UI_WHITE, 3);
       v2CloseX();
     }
-    v2AskDraw(v2PickQ, dexName(eggPickDetail));
+    char line[48];
+    v2AskDraw(v2PickQ, lvPickName(eggPickDetail, eggPickShiny), lvPickLine(eggPickDetail, eggPickShiny, line, sizeof(line)));
     return;
   }
   char b[40];
@@ -336,7 +345,7 @@ static void v2PickScreen() {
   v2Panel(DEXG_X - 6, gy - 6, DEXG_X + 3 * DEXG_CELL + 6, gy + 3 * DEXG_CELL + 6, 10);
   for (int i = 0; i < DEXG_PAGE; i++) {
     bool shiny;
-    int16_t dex = pet.eggChoiceAt(eggPickPage * DEXG_PAGE + i, shiny);
+    int16_t dex = pet.pickAt(eggPickPage * DEXG_PAGE + i, shiny);
     if (!dex) break;
     v2PickCell(i, dex, shiny, DEXG_X + (i % DEXG_COLS) * DEXG_CELL, gy + (i / DEXG_COLS) * DEXG_CELL);
   }
@@ -386,7 +395,7 @@ static void v2PickTap(int16_t x, int16_t y) {
   int i = dexGridAt(x, y, DEXG_X, v2PickGridY(), DEXG_CELL);
   if (i < 0) return;
   bool shiny;
-  int16_t dex = pet.eggChoiceAt(eggPickPage * DEXG_PAGE + i, shiny);
+  int16_t dex = pet.pickAt(eggPickPage * DEXG_PAGE + i, shiny);
   if (!dex) return;
   sfxPlay(SFX_TAP);
   v2PickOpen(dex, shiny);

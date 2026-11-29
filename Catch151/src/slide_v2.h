@@ -58,7 +58,8 @@ static V2PageKey v2PageKeyNow() {
       v2DexEntryPos(galleryDetail, pos, n);
       return { 4, (int16_t)pos, (int16_t)n, V2_PAGE_ARROW_Y, V2_SLIDE_ENTRY_Y };
     }
-    return { 5, (int16_t)galleryPage, DEX_PAGES, PAGE_ARROW_Y, V2_SLIDE_DEX_Y };
+    if (lvChampOpen()) return k;  // (a champion's card: no pages)
+    return { 5, (int16_t)galleryPage, (int16_t)lvDexPages(), PAGE_ARROW_Y, V2_SLIDE_DEX_Y };  // (the Lv 100 Club's too)
   }
   if (gamesMenuOpen)  // the cartridges, inside the Game Boy's screen: its sign, power light and page line stay
     return v2GamesPage < 0  // a game's own page (its leaderboard), round the games; the cartridges' pages

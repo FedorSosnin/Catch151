@@ -287,7 +287,8 @@ static bool writeFirmware(OtaProgressCb cb, uint8_t from, uint8_t to) {
 // leaves no valid header, so the game just runs without sprites until the next update.
 static bool writeSprites(OtaProgressCb cb, uint8_t from, uint8_t to) {
   const esp_partition_t *p = spritesPart();
-  if (!p || spritesSize > p->size) return false;
+  // (V2: the partition's last 64 KB hold the Lv 100 Club's kept Pokemon, pet.cpp: the sprites never reach them)
+  if (!p || p->size < 0x10000 || spritesSize > p->size - 0x10000) return false;
   NetworkClientSecure client;
   client.setCACert(OTA_ROOTS);
   HTTPClient http;

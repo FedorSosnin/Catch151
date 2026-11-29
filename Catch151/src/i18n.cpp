@@ -176,6 +176,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PREPARATE!",
     "JUGADOR",
     "EDITAR",
+    // the Lv 100 Club
+    "Enviar a %s a tu Pokedex?", "Conserva su nivel. Luego elige otro.", "Enviar", "Enviado a la Pokedex!",
+    "Espera en Nv.%u.", "Cambiar", "Criar", "Cambiar a %s?",
+    "Vuelve en Nv.%u.", "Criar un %s?", "Empieza en Nv.1.", "%s va a tu Pokedex, Nv.%u.",
+    "%s ha vuelto!", "Conoce a %s!", "%s est\240 en tu Pokedex, en Nv.%u.", "C\242mo funciona",
+    "%s tiene 3 d\241as!", "Ahora, en tu Pokedex:", "nuevo, Nv.1", "uno criado",
+    "Cada uno conserva su nivel mientras espera.", "Siguiente", "Club Nv 100", "Sigue criando a %s",
+    "hasta Nv.100 para el Club Nv 100, o elige uno nuevo ya.", "Nuevo", "Evolucionar a %s?", "Tu Nv.%u %s",
+    "ser\240 reemplazado.", "Evoluciona",
   },
   // ---------------- EN ----------------
   {
@@ -346,6 +355,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "GET READY!",
     "PLAYING AS",
     "EDIT",
+    // the Lv 100 Club
+    "Send %s to your Pokedex?", "It keeps its level. Then pick a new one.", "Send", "Sent to the Pokedex!",
+    "It waits at Lv.%u.", "Swap", "Raise", "Swap to %s?",
+    "Back at Lv.%u.", "Raise a %s?", "It starts at Lv.1.", "%s goes to your Pokedex, Lv.%u.",
+    "%s is back!", "Meet %s!", "%s is in your Pokedex, at Lv.%u.", "How it works",
+    "%s is 3 days old!", "Now, in your Pokedex:", "a new one, Lv.1", "one you raised",
+    "Each one keeps its level while it waits.", "Next", "Lv 100 Club", "Keep raising %s",
+    "to Lv.100 to join the Lv 100 Club, or pick a new one now.", "Pick new", "Evolve %s?", "Your Lv.%u %s",
+    "will be replaced.", "Evolve",
   },
   // ---------------- FR ----------------
   {
@@ -516,6 +534,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "SOIS PRET !",
     "JOUEUR",
     "CHANGER",
+    // the Lv 100 Club
+    "Envoyer %s dans ton Pokedex?", "Il garde son niveau. Puis choisis-en un autre.", "Envoyer", "Envoy\202 au Pokedex!",
+    "Il attend au Niv.%u.", "Changer", "Elever", "Reprendre %s?",
+    "De retour au Niv.%u.", "Elever un %s?", "Il commence au Niv.1.", "%s va dans ton Pokedex, Niv.%u.",
+    "%s est de retour!", "Voici %s!", "%s est dans ton Pokedex, au Niv.%u.", "Comment \207a marche",
+    "%s a 3 jours!", "Dans ton Pokedex:", "neuf, Niv.1", "un d\202j\205 \202lev\202",
+    "Chacun garde son niveau pendant qu'il attend.", "Suivant", "Club Niv 100", "Continue d'\202lever %s",
+    "jusqu'au Niv.100 pour le Club Niv 100, ou choisis-en un nouveau.", "Nouveau", "Faire \202voluer %s?", "Ton Niv.%u %s",
+    "sera remplac\202.", "Evoluer",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -691,6 +718,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "MACH DICH BEREIT!",
     "SPIELER",
     "\216NDERN",
+    // the Lv 100 Club
+    "%s in deinen Pokedex schicken?", "Es beh\204lt sein Level. Dann w\204hlst du ein neues.", "Senden", "Ab in den Pokedex!",
+    "Es wartet mit Lv.%u.", "Wechseln", "Aufziehen", "Zu %s wechseln?",
+    "Zur\201ck mit Lv.%u.", "Ein %s aufziehen?", "Es beginnt mit Lv.1.", "%s kommt in deinen Pokedex, Lv.%u.",
+    "%s ist zur\201ck!", "Hallo, %s!", "%s ist in deinem Pokedex, mit Lv.%u.", "So geht's",
+    "%s ist 3 Tage alt!", "Jetzt im Pokedex:", "neu, Lv.1", "ein eigenes",
+    "Jedes beh\204lt sein Level, solange es wartet.", "Weiter", "Lv 100 Club", "Zieh %s weiter auf",
+    "bis Lv.100 f\201r den Lv 100 Club, oder w\204hle jetzt ein neues.", "Neues", "%s entwickeln?", "Dein Lv.%u %s",
+    "wird ersetzt.", "Entwickeln",
   },
   // ---------------- IT ----------------
   {
@@ -861,6 +897,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PREPARATI!",
     "GIOCATORE",
     "CAMBIA",
+    // the Lv 100 Club
+    "Mandare %s nel Pokedex?", "Mantiene il suo livello. Poi scegline un altro.", "Invia", "Mandato nel Pokedex!",
+    "Aspetta al Lv.%u.", "Cambia", "Alleva", "Passare a %s?",
+    "Torna al Lv.%u.", "Allevare un %s?", "Parte dal Lv.1.", "%s va nel Pokedex, Lv.%u.",
+    "%s \212 tornato!", "Ecco %s!", "%s \212 nel tuo Pokedex, al Lv.%u.", "Come funziona",
+    "%s ha 3 giorni!", "Ora, nel Pokedex:", "nuovo, Lv.1", "uno allevato",
+    "Ognuno tiene il suo livello mentre aspetta.", "Avanti", "Club Lv 100", "Alleva ancora %s",
+    "fino al Lv.100 per il Club Lv 100, o scegline uno nuovo.", "Nuovo", "Evolvere %s?", "Il tuo Lv.%u %s",
+    "sar\205 sostituito.", "Evolvi",
   },
   // ---------------- PT ----------------
   {
@@ -1031,6 +1076,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "PREPARE-SE!",
     "JOGADOR",
     "EDITAR",
+    // the Lv 100 Club
+    "Enviar %s para a Pokedex?", "Mant\202m o n\241vel. Depois escolhe outro.", "Enviar", "Enviado para a Pokedex!",
+    "Espera no Niv.%u.", "Trocar", "Criar", "Trocar para %s?",
+    "Volta no Niv.%u.", "Criar um %s?", "Come\207a no Niv.1.", "%s vai para a Pokedex, Niv.%u.",
+    "%s voltou!", "Ol\240, %s!", "%s est\240 na tua Pokedex, no Niv.%u.", "Como funciona",
+    "%s tem 3 dias!", "Agora, na Pokedex:", "novo, Niv.1", "um criado",
+    "Cada um mant\202m o n\241vel enquanto espera.", "Seguinte", "Clube Niv 100", "Continua a criar %s",
+    "at\202 ao Niv.100 para o Clube Niv 100, ou escolhe um novo.", "Novo", "Evoluir %s?", "O teu Niv.%u %s",
+    "vai ser substitu\241do.", "Evoluir",
   },
   // ---------------- JA ----------------
   {
@@ -1224,6 +1278,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "かまえて！",
     "プレイヤー",
     "へんこう",
+    // the Lv 100 Club
+    "%sを ずかんに おくる?", "レベルは そのまま。 つぎの ポケモンを えらんでね。", "おくる", "ずかんに おくった!",
+    "Lv.%uで まってるよ。", "こうたい", "そだてる", "%sと こうたい?",
+    "Lv.%uで もどってくる。", "%sを そだてる?", "Lv.1から はじまるよ。", "%sは ずかんへ。 Lv.%u",
+    "%sが もどってきた!", "%s よろしくね!", "%sは ずかんで まってるよ。 Lv.%u", "あそびかた",
+    "%sが 3にちに なった!", "ずかんで できること:", "あたらしく Lv.1", "そだてた こと",
+    "まっている あいだも レベルは そのまま。", "つぎへ", "Lv.100 クラブ", "%sを そだてつづけて",
+    "Lv.100で クラブいり! いま あたらしい ポケモンを えらんでも いいよ。", "あたらしく", "%sを しんかさせる?", "Lv.%uの %s",
+    "と いれかわるよ。", "しんか",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1399,6 +1462,15 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "준비해요!",
     "플레이어",
     "편집",
+    // the Lv 100 Club
+    "%s: 도감으로 보낼까요?", "레벨은 그대로예요. 그다음 새로 골라요.", "보내기", "도감으로 보냈어요!",
+    "Lv.%u에서 기다려요.", "교대", "키우기", "%s: 교대할까요?",
+    "Lv.%u로 돌아와요.", "%s: 새로 키울까요?", "Lv.1부터 시작해요.", "%s: 도감으로, Lv.%u.",
+    "%s 돌아왔어요!", "반가워, %s!", "%s: 도감에서 기다려요, Lv.%u.", "이렇게 해요",
+    "%s 3일이 됐어요!", "이제 도감에서:", "새로 Lv.1부터", "키운 포켓몬과",
+    "기다리는 동안 레벨은 그대로예요.", "다음", "Lv.100 클럽", "%s 계속 키워서",
+    "Lv.100 클럽에 들어가요. 아니면 지금 새로 골라요.", "새로 고르기", "%s 진화시킬까요?", "Lv.%u %s",
+    "자리가 바뀌어요.", "진화",
   },
 };
 

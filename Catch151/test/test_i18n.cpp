@@ -128,6 +128,11 @@ static const ExpectedFmt EXPECTED[] = {
   { S_FISH_LARGE_FMT, "%s" },
   { S_SPD_TRAIN_FMT, "%u" },    // a game's end: what it added to SPD (menus_v2.h v2GameResult())
   { S_PS_NEXT_FMT, "%u" },      // Pic Snap between two photos: the seconds to the next (picsnap_v2.h)
+  // the Lv 100 Club (champions_v2.h): a name (its nick, or its species') and a level
+  { S_LV_SEND_Q_FMT, "%s" }, { S_LV_WAITS_FMT, "%u" }, { S_LV_SWAP_Q_FMT, "%s" }, { S_LV_BACK_AT_FMT, "%u" },
+  { S_LV_RAISE_Q_FMT, "%s" }, { S_LV_GOES_FMT, "%s,%u" }, { S_LV_IS_BACK_FMT, "%s" }, { S_LV_MEET_FMT, "%s" },
+  { S_LV_IN_DEX_FMT, "%s,%u" }, { S_LV_DAYS_FMT, "%s" }, { S_LV_KEEP_FMT, "%s" }, { S_LV_EVOLVE_Q_FMT, "%s" },
+  { S_LV_REPLACED_FMT, "%u,%s" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

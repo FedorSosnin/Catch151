@@ -201,6 +201,7 @@ static void v2RadialPick(int s) {
   } else {  // the Pokedex: the swipe right's
     galleryOpen = true;
     galleryPage = 0;
+    lvGalleryReset();
     galleryDetail = 0;
     galleryDirty = true;
   }

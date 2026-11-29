@@ -16,7 +16,7 @@ import sys
 import zlib
 
 SRC = os.path.join(os.path.dirname(__file__), 'sdcard', 'mons')
-LIMIT = 0x9E0000  # size of the ffat partition in app3M_fat9M_16MB
+LIMIT = 0x9E0000 - 0x10000  # the ffat partition in app3M_fat9M_16MB, but its last 64 KB: the kept Pokemon (src/pet.cpp)
 
 
 def main():

@@ -7,6 +7,7 @@
 #include "../src/battle.h"
 #include "../host/dex_json.h"  // what the Catch 151 Dex page says about training
 #include <string.h>
+#include <vector>
 
 // ---------------------------------------------------------------- helpers
 static void advance(Pet &p, uint32_t minutes) {
@@ -413,7 +414,7 @@ TEST(evolve, does_not_evolve_asleep_as_egg_or_during_ceremony) {
   p.toggleLight();
   CHECK(!p.canEvolveNow());
   p.toggleLight();
-  p.startFarewell();
+  p.startRunaway();
   CHECK(!p.canEvolveNow());
 
   Pet e;
@@ -934,12 +935,19 @@ TEST(egg, first_egg_is_a_classic_starter) {
 
 static void hatchNow(Pet &p) { p.eggTap(); p.eggTap(); p.eggTap(); }
 
-TEST(egg, after_farewell_or_release_egg_is_chosen_from_pokedex) {
+// V2: what came after a goodbye before the Lv 100 Club, for the tests of the pick: the Pokedex's pick open (as a
+// Pokemon of yours 3 days old does), and the one with you gone the runaway's way (it isn't kept)
+static void endForPick(Pet &p) {
+  p.dbgOpen();
+  p.startRunaway();
+  p.newEgg();
+}
+
+TEST(egg, after_a_runaway_the_next_is_chosen_from_pokedex) {
   Pet p;
   makePet(p, 25);
   p.catchWild(102);
-  p.startFarewell();
-  p.newEgg();
+  endForPick(p);
   CHECK(p.awaitingEggPick());
   CHECK(!p.awaitingStarter());
   CHECK_MSG(!p.chooseEgg(150), "what is not in the pokedex cannot be chosen");
@@ -949,7 +957,7 @@ TEST(egg, after_farewell_or_release_egg_is_chosen_from_pokedex) {
   hatchNow(p);
   CHECK_EQ(p.speciesId, (int16_t)102);
 
-  p.release();
+  p.startRunaway();
   p.newEgg();
   CHECK(p.awaitingEggPick());
 }
@@ -968,17 +976,20 @@ TEST(egg, caring_in_time_cancels_the_runaway) {
   CHECK_EQ(p.speciesId, (int16_t)25);
 }
 
-static int shinyCount(uint8_t ending, int rounds) {
+static int shinyCount(bool send, int rounds) {  // send: SEND (the hold, before 3 days), else a runaway
   int shinies = 0;
   Pet p;
   makePet(p, 25);
+  if (!send) p.dbgOpen();
   for (int i = 0; i < rounds; i++) {
     randomSeed(i + 1);
-    if (ending == CER_FAREWELL) p.startFarewell();
-    else if (ending == CER_RELEASE) p.release();
-    else p.startRunaway();
-    p.newEgg();
-    if (p.awaitingEggPick()) p.chooseEgg(25);
+    if (send) p.sendToDex();
+    else {
+      p.startRunaway();
+      p.newEgg();
+    }
+    if (p.awaitingEggPick()) p.chooseEgg(i % 2 ? 25 : 4);
+    else if (p.awaitingStarter()) p.chooseStarter(4);
     hatchNow(p);
     if (p.shiny) shinies++;
   }
@@ -986,9 +997,8 @@ static int shinyCount(uint8_t ending, int rounds) {
 }
 
 TEST(v2pick, no_shiny_roll_a_shiny_only_when_picked) {  // V2 (Fedor): "no shiny odds"
-  CHECK_EQ(shinyCount(CER_FAREWELL, 500), 0);
-  CHECK_EQ(shinyCount(CER_RELEASE, 500), 0);
-  CHECK_EQ(shinyCount(CER_RUNAWAY, 500), 0);
+  CHECK_EQ(shinyCount(true, 500), 0);
+  CHECK_EQ(shinyCount(false, 500), 0);
 }
 
 TEST(egg, after_a_runaway_there_is_no_choice) {
@@ -1011,8 +1021,7 @@ TEST(egg, first_game_is_still_the_starter) {
 TEST(egg, choice_stops_time_and_survives_a_reboot) {
   Pet p;
   makePet(p, 25);
-  p.startFarewell();  // (V2: a goodbye opens the Pokedex pick; before one, it's the starters: v2pick below)
-  p.newEgg();
+  p.sendToDex();  // (V2: SEND, then the pick's grid with it first)
   uint32_t age = p.ageMinutes;
   mockSetMillis(10 * PET_TICK_MS);
   p.update(10 * PET_TICK_MS);
@@ -1046,8 +1055,7 @@ TEST(egg, only_base_forms_can_be_chosen) {
   CHECK(!shiny);
   CHECK_EQ(p.eggChoiceAt(1, shiny), (int16_t)102);
   CHECK_EQ(p.eggChoiceAt(2, shiny), (int16_t)0);
-  p.startFarewell();
-  p.newEgg();
+  endForPick(p);
   CHECK_MSG(!p.chooseEgg(26), "an evolved form cannot be chosen");
   CHECK_MSG(!p.chooseEgg(134), "nor one whose base form is missing");
   CHECK(p.chooseEgg(25));
@@ -1062,8 +1070,7 @@ TEST(egg, a_shiny_in_the_pokedex_can_be_chosen_and_hatches_shiny) {
   CHECK_EQ(p.eggChoiceCount(), (uint16_t)2);
   CHECK_EQ(p.eggChoiceAt(1, shiny), (int16_t)102);
   CHECK(shiny);
-  p.startFarewell();
-  p.newEgg();
+  endForPick(p);
   CHECK_MSG(!p.chooseEgg(102, false), "the regular form isn't in the Pokedex");
   CHECK(p.chooseEgg(102, true));
   hatchNow(p);
@@ -1086,12 +1093,12 @@ TEST(egg, runaway_penalizes_rarity) {
 // "For the first game, we get the 4 starters and we will get the 4 starters UNTIL a player has kept a pokemon
 // for 4 days and was offered to swap it or keep it. In which case they can now choose from any non evolved
 // pokemon from their pikadex."
-TEST(v2pick, the_starters_until_a_goodbye_is_offered) {
+TEST(v2pick, the_starters_until_one_is_3_days_old) {
   Pet p;
   makePet(p, 25);
   CHECK(!p.canPickFromDex());
   p.catchWild(102);
-  p.release();
+  p.startRunaway();  // (nothing kept: the starters walk, as before the Lv 100 Club)
   p.newEgg();
   CHECK(p.awaitingStarter());
   CHECK(!p.awaitingEggPick());
@@ -1099,46 +1106,52 @@ TEST(v2pick, the_starters_until_a_goodbye_is_offered) {
   p.chooseStarter(7);
   CHECK_MSG(!p.isEgg(), "a starter is yours at once: no egg");
   CHECK_EQ(p.speciesId, (int16_t)7);
-  p.startRunaway();
-  p.newEgg();
-  CHECK(p.awaitingStarter());
+  p.sendToDex();  // SEND: SQUIRTLE waits, and the pick's grid has it first, then the starters
+  CHECK(p.awaitingEggPick() && !p.awaitingStarter());
+  CHECK_MSG(!p.chooseEgg(102), "still no Pokedex pick");
+  CHECK(p.chooseEgg(4));  // a starter, from the grid
+  CHECK_EQ(p.speciesId, (int16_t)4);
 }
 
-TEST(v2pick, a_goodbye_offered_opens_the_pokedex_for_good) {
+TEST(v2pick, three_days_open_the_buttons_and_the_pokedex_for_good) {
   Pet p;
-  makePet(p, 26);  // Raichu: a final form
+  makePet(p, 26);  // Raichu
   p.catchWild(102);
-  p.ageMinutes = FAREWELL_AGE_MIN - 2;
+  p.ageMinutes = LV_OPEN_MIN - 2;
   setStats(p, 90, 90, 90, 90);
   advance(p, 1);
   CHECK(!p.canPickFromDex());
+  CHECK(!p.lvOpen && !p.lvMsg);
   advance(p, 1);
-  CHECK_MSG(p.canFarewellNow() && p.canPickFromDex(), "offered on its 4th day");
-  p.declineFarewell();  // "stay together": it was offered all the same
+  CHECK_MSG(p.lvOpen && p.lvMsg && p.canPickFromDex(), "on its 3rd day: open, and the message waits");
+  p.flushSave();
   Pet again;
   again.begin();
-  CHECK_MSG(again.canPickFromDex(), "kept in the save");
-  again.startRunaway();
-  again.newEgg();
-  CHECK_MSG(again.awaitingEggPick() && !again.awaitingStarter(), "from now on the Pokedex, even after a runaway");
-  CHECK(again.chooseEgg(102));
-  CHECK_MSG(!again.isEgg(), "the pick is yours at once");
-  CHECK_EQ(again.speciesId, (int16_t)102);
-  CHECK(!again.shiny);
+  CHECK_MSG(again.canPickFromDex() && again.lvOpen && again.lvMsg, "kept in the save");
+  again.lvMsgSeen();
+  Pet third;
+  third.begin();
+  CHECK_MSG(third.lvOpen && !third.lvMsg, "the message once; the buttons for good");
+  third.startRunaway();
+  third.newEgg();
+  CHECK_MSG(third.awaitingEggPick() && !third.awaitingStarter(), "from now on the Pokedex, even after a runaway");
+  CHECK(third.chooseEgg(102));
+  CHECK_MSG(!third.isEgg(), "the pick is yours at once");
+  CHECK_EQ(third.speciesId, (int16_t)102);
+  CHECK(!third.shiny);
+  CHECK_MSG(third.lvOpen && !third.lvMsg, "a new one doesn't open them again");
 }
 
 TEST(v2pick, a_shiny_starter_only_if_you_own_its_shiny) {
   Pet p;
   makePet(p, 25);
-  p.release();
-  p.newEgg();
-  p.chooseStarter(4, true);  // no shiny Charmander in the Pokedex
+  p.sendToDex();
+  CHECK(p.chooseEgg(4, true));  // no shiny Charmander in the Pokedex
   CHECK_EQ(p.speciesId, (int16_t)4);
   CHECK(!p.shiny);
   p.catchWild(1, true, 3);  // a 3-star shiny Bulbasaur
-  p.release();
-  p.newEgg();
-  p.chooseStarter(1, true);
+  p.sendToDex();
+  CHECK(p.chooseEgg(1, true));
   CHECK(p.shiny);
   CHECK_EQ(p.petStars(), (uint8_t)3);
 }
@@ -1191,9 +1204,8 @@ TEST(v2master, a_ball_is_used_once_and_they_stay_through_a_goodbye) {
   CHECK_EQ(p.masterBalls, (uint8_t)2);
   CHECK(p.useMasterBall());
   CHECK_EQ(p.masterBalls, (uint8_t)1);
-  p.startFarewell();
-  p.newEgg();
-  CHECK(p.chooseEgg(25));
+  p.sendToDex();
+  CHECK(p.chooseEgg(4));
   CHECK_MSG(p.masterBalls == 1, "the trainer's, not the Pokemon's");
   CHECK(p.useMasterBall());
   CHECK_MSG(!p.useMasterBall(), "none left");
@@ -1626,8 +1638,7 @@ TEST(stars, an_egg_hatches_in_the_band_of_the_form_picked) {
       makePet(p, 4);
       p.catchWild(25, false, want);
       p.catchWild(25, false, want);  // (the same stars: stays)
-      p.startFarewell();
-      p.newEgg();
+      p.sendToDex();
       CHECK(p.chooseEgg(25, false));
       p.eggTap(); p.eggTap(); p.eggTap();
       CHECK_EQ(p.speciesId, (int16_t)25);
@@ -1690,50 +1701,6 @@ TEST(stars, an_old_save_gets_every_form_rated_once) {
 }
 
 // ---------------------------------------------------------------- ceremonies
-TEST(ceremony, farewell_only_in_final_form_and_after_3_days) {
-  Pet p;
-  makePet(p, 6);  // CHARIZARD, final form
-  p.ageMinutes = FAREWELL_AGE_MIN - 1;
-  CHECK(!p.canFarewellNow());
-  p.ageMinutes = FAREWELL_AGE_MIN;
-  CHECK(p.canFarewellNow());
-
-  Pet q;
-  makePet(q, 4);  // CHARMANDER is not a final form
-  q.ageMinutes = FAREWELL_AGE_MIN * 3;
-  CHECK(!q.canFarewellNow());
-}
-
-TEST(ceremony, staying_together_is_remembered) {
-  Pet p;
-  makePet(p, 6);
-  p.ageMinutes = FAREWELL_AGE_MIN;
-  CHECK(p.wantFarewellButton());
-  p.declineFarewell();
-  CHECK(!p.wantFarewellButton());
-  CHECK(p.canFarewellNow());  // still possible: holding the pet offers it
-  p.ageMinutes += 3 * 1440;
-  CHECK(!p.wantFarewellButton());  // not again by itself, days later...
-  Pet q;
-  q.begin();
-  CHECK(!q.wantFarewellButton());  // ...nor after a restart
-}
-
-TEST(ceremony, farewell_leaves_a_new_egg) {
-  Pet p;
-  makePet(p, 6);
-  p.ageMinutes = FAREWELL_AGE_MIN;
-  p.startFarewell();
-  CHECK_EQ(p.ceremony, (uint8_t)CER_FAREWELL);
-  CHECK_RANGE(p.ceremonyT(), 0.0f, 1.0f);
-  mockAdvanceMillis(CEREMONY_MS + 1);
-  p.update(millis());
-  CHECK(p.isEgg());
-  CHECK_EQ(p.ceremony, (uint8_t)CER_NONE);
-  CHECK_EQ(p.lastEnd, (uint8_t)CER_FAREWELL);
-  CHECK_EQ(p.ageMinutes, (uint32_t)0);
-}
-
 TEST(ceremony, running_away_needs_an_hour_of_total_neglect) {
   Pet p;
   makePet(p, 4);
@@ -1773,25 +1740,28 @@ TEST(ceremony, no_interaction_during_the_ceremony) {
   CHECK(!p.sleeping);
 }
 
-TEST(ceremony, releasing_marks_the_ending_as_release) {
+TEST(ceremony, a_runaway_leaves_the_pick) {
   Pet p;
-  makePet(p, 4);
-  p.release();
-  CHECK_EQ(p.ceremony, (uint8_t)CER_RELEASE);
-  CHECK_EQ(p.lastEnd, (uint8_t)CER_RELEASE);
+  makePet(p, 6);
+  p.startRunaway();
+  CHECK_EQ(p.ceremony, (uint8_t)CER_RUNAWAY);
+  CHECK_RANGE(p.ceremonyT(), 0.0f, 1.0f);
   mockAdvanceMillis(CEREMONY_MS + 1);
   p.update(millis());
   CHECK(p.isEgg());
+  CHECK_EQ(p.ceremony, (uint8_t)CER_NONE);
+  CHECK_EQ(p.lastEnd, (uint8_t)CER_RUNAWAY);
+  CHECK_EQ(p.ageMinutes, (uint32_t)0);
 }
 
-TEST(ceremony, an_egg_cannot_be_bid_farewell_or_released) {
+TEST(ceremony, nothing_to_run_away_or_send_as_an_egg) {
   mockNvsReset();
   Pet p;
   p.begin();
-  p.startFarewell();
-  p.release();
+  CHECK(!p.sendToDex());
   p.startRunaway();
   CHECK_EQ(p.ceremony, (uint8_t)CER_NONE);
+  CHECK_EQ(p.keptCount(), (uint16_t)0);
 }
 
 // ---------------------------------------------------------------- offline
@@ -2344,4 +2314,461 @@ TEST(tower, challenges_are_kept_and_new_only_once) {
   Pet q;
   q.begin();
   CHECK_EQ((int)q.towerChal, TOWER_CH_NOFAINT | TOWER_CH_BASE);
+}
+
+// ---------------------------------------------------------------- V2: the Lv 100 Club (docs/CHAMPIONS.md)
+// Every Pokemon you raise is kept, one per form, at its level (Fedor: "every pokemon is kept whatever its level"); the
+// Pokedex's SWAP and RAISE open when one of yours is 3 days old; before that, holding sends it to the Pokedex
+static void lvLevelTo(Pet &p, uint16_t lv) { p.ageMinutes = (uint32_t)(lv - 1) * MINUTES_PER_LEVEL; }
+
+TEST(club, swap_brings_back_everything_and_full) {
+  Pet p;
+  makePet(p, 25);  // SPARKY, a PIKACHU raised to 100
+  p.rename("SPARKY");
+  lvLevelTo(p, 100);
+  p.trAtk = 100; p.trDef = 64; p.trSpe = 88;
+  p.bond = 77; p.weight = 31; p.battleWins = 412; p.movesSeen = 4; p.careMistakes = 2; p.berryKnown = true;
+  p.metDay = 20001;
+  uint8_t ga = p.geneAtk, gd = p.geneDef, gs = p.geneSpe;
+  advance(p, 1);  // (3 days old: open; and counted at 100)
+  CHECK(p.lvOpen);
+  CHECK(p.counted100);
+  uint8_t counted = p.lv100Count;
+  p.catchWild(4);
+  CHECK(p.canRaise(4, false));
+  CHECK(p.raiseNew(4, false));  // a new CHARMANDER: SPARKY waits
+  CHECK_EQ(p.speciesId, (int16_t)4);
+  CHECK_EQ(p.level(), (uint16_t)1);
+  CHECK_EQ(p.keptCount(), (uint16_t)1);
+  CHECK_EQ(p.formLevel(25, false), (uint16_t)100);
+  CHECK_EQ(p.formLevel(4, false), (uint16_t)1);
+  CHECK_EQ(p.formLevel(7, false), (uint16_t)0);
+  CHECK_MSG(!p.canTrade(25, false), "one that waits isn't traded");
+  CHECK_MSG(!p.tradeAway(25, 7), "nor given away by a buddy's trade");
+  CHECK(p.hasForm(25, false));
+  lvLevelTo(p, 23);
+  setStats(p, 30, 20, 10, 5);
+  p.poops = 3;
+  CHECK(p.canSwapTo(25, false));
+  CHECK(p.swapTo(25, false));
+  CHECK_EQ(p.speciesId, (int16_t)25);
+  CHECK_EQ(std::string(p.nick), std::string("SPARKY"));
+  CHECK_EQ(p.level(), (uint16_t)100);
+  CHECK(p.trAtk == 100 && p.trDef == 64 && p.trSpe == 88);
+  CHECK(p.geneAtk == ga && p.geneDef == gd && p.geneSpe == gs);
+  CHECK(p.bond == 77 && p.weight == 31 && p.battleWins == 412 && p.movesSeen == 4 && p.careMistakes == 2 && p.berryKnown);
+  CHECK_EQ(p.metDay, (uint32_t)20001);
+  CHECK_MSG(p.fullness == 100 && p.joy == 100 && p.energy == 100 && p.hygiene == 100 && p.poops == 0, "back full");
+  CHECK_MSG(p.keptCount() == 1 && p.formLevel(4, false) == 23, "CHARMANDER waits at 23");
+  CHECK_MSG(p.lv100Count == counted && p.counted100, "counted once");
+  // and it all survives a restart
+  p.flushSave();
+  Pet again;
+  again.begin();
+  CHECK_EQ(again.speciesId, (int16_t)25);
+  CHECK_EQ(again.keptCount(), (uint16_t)1);
+  const KeptMon *k = again.keptAt(0);
+  CHECK(k && k->dex == 4 && !k->shiny && k->level() == 23);
+}
+
+TEST(club, a_waiting_one_rests) {
+  Pet p;
+  makePet(p, 7);
+  lvLevelTo(p, 74);
+  advance(p, 1);
+  CHECK(p.lvOpen);
+  p.catchWild(1);
+  p.raiseNew(1, false);
+  uint16_t lv = p.formLevel(7, false);
+  advance(p, 600);    // ten hours with the new one...
+  p.awayMinutes(3000);  // ...and two days away
+  CHECK_EQ(p.formLevel(7, false), lv);
+  CHECK(p.level() > 40);
+  p.swapTo(7, false);
+  CHECK_EQ(p.level(), lv);
+  CHECK_MSG(p.fullness == 100 && p.hygiene == 100, "it comes back full");
+}
+
+TEST(club, raise_starts_a_first_form_at_lv1_in_its_stars) {
+  for (uint8_t want = 1; want <= 3; want++) {
+    Pet p;
+    makePet(p, 7);
+    p.dbgOpen();
+    p.catchWild(1, false, want);
+    p.catchWild(2);  // IVYSAUR: an evolved form is never raised new
+    CHECK(!p.canRaise(2, false));
+    CHECK(!p.canRaise(7, false));  // (the one with you)
+    CHECK(!p.canRaise(150, false));  // (not caught)
+    CHECK(p.raiseNew(1, false));
+    CHECK_EQ(p.speciesId, (int16_t)1);
+    CHECK_EQ(p.level(), (uint16_t)1);
+    CHECK_EQ(p.petStars(), want);
+    CHECK(!p.canRaise(7, false));  // SQUIRTLE waits now: SWAP, not RAISE
+    CHECK(p.canSwapTo(7, false));
+  }
+}
+
+TEST(club, before_3_days_no_buttons_and_send_keeps_it) {
+  Pet p;
+  makePet(p, 4);
+  lvLevelTo(p, 23);
+  p.rename("BLAZE");
+  p.catchWild(1);
+  CHECK(!p.lvOpen);
+  CHECK(!p.canSwapTo(4, false));
+  CHECK(!p.canRaise(1, false));
+  CHECK(!p.raiseNew(1, false));
+  CHECK(p.canSend());
+  CHECK(p.sendToDex());
+  CHECK(p.awaitingEggPick());
+  CHECK_EQ(p.formLevel(4, false), (uint16_t)23);
+  // the pick: CHARMANDER first (it waits), then the starters (no Pokedex pick yet), each form once
+  bool sh = true;
+  CHECK_EQ(p.pickAt(0, sh), (int16_t)4);
+  CHECK(!sh);
+  CHECK_EQ(p.pickAt(1, sh), (int16_t)1);
+  CHECK_EQ(p.pickAt(2, sh), (int16_t)7);
+  CHECK_EQ(p.pickAt(3, sh), (int16_t)25);
+  CHECK_EQ(p.pickCount(), (uint16_t)4);
+  CHECK(p.chooseEgg(4));  // it comes back at its level, not a second CHARMANDER
+  CHECK_EQ(p.level(), (uint16_t)23);
+  CHECK_EQ(std::string(p.nick), std::string("BLAZE"));
+  CHECK_EQ(p.keptCount(), (uint16_t)0);
+}
+
+TEST(club, a_runaway_leaves_a_caught_form_only) {
+  Pet p;
+  makePet(p, 4);
+  lvLevelTo(p, 40);
+  p.startRunaway();
+  mockAdvanceMillis(CEREMONY_MS + 1);
+  p.update(millis());
+  CHECK(p.awaitingStarter() || p.awaitingEggPick());
+  CHECK_EQ(p.keptCount(), (uint16_t)0);
+  CHECK_EQ(p.formLevel(4, false), (uint16_t)0);
+  CHECK(p.hasForm(4, false));  // still caught
+}
+
+TEST(club, evolving_keeps_the_form_it_was) {
+  Pet p;
+  makePet(p, 25);  // PIKACHU, at 30 (it evolves at 30 in the game)
+  p.rename("SPARKY");
+  p.trAtk = 50;
+  lvLevelTo(p, DEX_TBL[25].evolveLevel);
+  setStats(p, 90, 90, 90, 90);
+  CHECK(p.canEvolveNow());
+  CHECK(p.wantEvolveButton());
+  uint16_t lv = p.level();
+  p.evolve();
+  CHECK_EQ(p.speciesId, (int16_t)26);
+  CHECK_MSG(p.level() == lv, "the new form goes on from the same level");
+  CHECK_EQ(p.formLevel(25, false), lv);
+  const KeptMon *k = p.keptAt(p.keptFind(25, false));
+  CHECK(k && std::string(k->nick) == "SPARKY" && k->trAtk == 50);
+  // RAICHU on to 100, and back to PIKACHU (after the 3 days): it could evolve again, into a form that waits
+  lvLevelTo(p, 100);
+  advance(p, 1);
+  CHECK(p.lvOpen);
+  CHECK(p.swapTo(25, false));
+  CHECK_EQ(p.level(), lv);
+  CHECK_EQ(p.formLevel(26, false), (uint16_t)100);
+  CHECK(p.canEvolveNow());
+  CHECK_MSG(p.evolveReplaces(), "RAICHU waits");
+  CHECK_MSG(!p.wantEvolveButton(), "its button hides (Fedor: \"I would hide it\")");
+  p.evolve();  // the hold's EVOLVE, after the warning: the one that waits is replaced
+  CHECK_EQ(p.speciesId, (int16_t)26);
+  CHECK_EQ(p.level(), lv);
+  CHECK_MSG(p.keptFind(26, false) < 0 && p.formLevel(26, false) == lv, "never two of a form: it's this one now");
+  CHECK_EQ(p.formLevel(25, false), lv);
+  p.flushSave();
+  Pet again;
+  again.begin();
+  CHECK_EQ(again.speciesId, (int16_t)26);
+  CHECK(again.keptFind(26, false) < 0);
+  CHECK(again.keptFind(25, false) >= 0);
+}
+
+TEST(club, eevee_chooses_once_and_skips_what_waits) {
+  for (int seed = 1; seed <= 30; seed++) {
+    randomSeed(seed);
+    Pet p;
+    makePet(p, 133);
+    for (int16_t b = 134; b <= 136; b++) p.catchWild(b);  // all three in the Pokedex
+    KeptMon k;
+    k.dex = 134;
+    k.ageMinutes = 99 * 60;
+    p.dbgKeep(k);  // a VAPOREON waits
+    k.dex = 135;
+    p.dbgKeep(k);  // and a JOLTEON
+    lvLevelTo(p, 40);
+    setStats(p, 90, 90, 90, 90);
+    int16_t t = p.evolveTarget();
+    CHECK_EQ(t, (int16_t)136);  // FLAREON: the one that doesn't wait
+    CHECK_EQ(p.evolveTarget(), t);
+    CHECK(!p.evolveReplaces());
+    p.evolve();
+    CHECK_EQ(p.speciesId, t);
+    CHECK(p.keptFind(133, false) >= 0);
+  }
+}
+
+TEST(club, one_per_form_and_shiny_is_another) {
+  Pet p;
+  makePet(p, 25);
+  p.dbgOpen();
+  p.catchWild(25, true);
+  CHECK(p.canRaise(25, true));  // the shiny form: another
+  CHECK(p.raiseNew(25, true));
+  CHECK(p.shiny);
+  CHECK(p.keptFind(25, false) >= 0);
+  CHECK(!p.canRaise(25, false));  // the regular waits: SWAP brings that one back, never a second
+  CHECK(p.swapTo(25, false));
+  CHECK(!p.shiny);
+  CHECK_EQ(p.keptCount(), (uint16_t)1);
+  CHECK(p.keptFind(25, true) >= 0);
+}
+
+TEST(club, the_club_is_the_100s_with_you_or_waiting) {
+  Pet p;
+  makePet(p, 7);
+  p.dbgOpen();
+  KeptMon k;
+  k.dex = 149; k.ageMinutes = 99 * 60; p.dbgKeep(k);
+  k.dex = 6; k.shiny = true; p.dbgKeep(k);
+  k.dex = 1; k.shiny = false; k.ageMinutes = 10 * 60; p.dbgKeep(k);  // (Lv 11: not in it)
+  CHECK_EQ(p.clubCount(), (uint16_t)2);
+  bool sh;
+  CHECK_EQ(p.clubAt(0, sh), (int16_t)6);
+  CHECK(sh);
+  CHECK_EQ(p.clubAt(1, sh), (int16_t)149);
+  lvLevelTo(p, 100);
+  CHECK_EQ(p.clubCount(), (uint16_t)3);  // the one with you too, at 100
+  CHECK_EQ(p.clubAt(1, sh), (int16_t)7);
+  CHECK_EQ(p.formLevel(1, false), (uint16_t)11);
+  CHECK_MSG(p.hasForm(149, false) && p.hasForm(6, true), "one that waits is in the Pokedex");
+}
+
+TEST(club, medals_count_each_once) {
+  Pet p;
+  makePet(p, 25);
+  lvLevelTo(p, 100);
+  advance(p, 1);
+  CHECK_EQ(p.lv100Count, (uint8_t)1);
+  p.catchWild(4);
+  p.raiseNew(4, false);
+  lvLevelTo(p, 100);
+  advance(p, 1);
+  CHECK_EQ(p.lv100Count, (uint8_t)2);
+  p.swapTo(25, false);
+  advance(p, 5);
+  p.swapTo(4, false);
+  advance(p, 5);
+  CHECK_MSG(p.lv100Count == 2, "choosing one again doesn't count it again");
+}
+
+TEST(club, an_old_save_loses_nothing) {
+  Pet p;
+  makePet(p, 6);
+  p.catchWild(25);
+  lvLevelTo(p, 50);
+  p.lv100Count = 2;  // raised before the club: counted, not kept
+  p.towerSave();  // (saves)
+  {
+    Preferences pr;  // as a save from before: no club keys
+    pr.begin(SAVE_NS_NEW, false);
+    pr.remove("kept");
+    pr.remove("kpid");
+    pr.remove("lvop");
+    pr.remove("lvms");
+    pr.end();
+  }
+  Pet old;
+  old.begin();
+  CHECK_EQ(old.speciesId, (int16_t)6);
+  CHECK_EQ(old.level(), (uint16_t)50);
+  CHECK_EQ(old.keptCount(), (uint16_t)0);
+  CHECK_EQ(old.lv100Count, (uint8_t)2);
+  CHECK(old.hasForm(25, false));
+  CHECK_EQ(old.formLevel(6, false), (uint16_t)50);  // only the one you have now gets a tag
+  CHECK_EQ(old.formLevel(25, false), (uint16_t)0);
+  CHECK(!old.lvOpen);
+  lvLevelTo(old, 74);
+  advance(old, 1);
+  CHECK_MSG(old.lvOpen && old.lvMsg, "it opens as for anyone: this one's 3 days");
+}
+
+TEST(club, a_cut_before_the_save_loses_nobody) {
+  // the list is written before the save that changes who's with you: a cut between them leaves the one with you in
+  // the list too, and the load takes it out (the one with you wins)
+  Pet p;
+  makePet(p, 4);
+  lvLevelTo(p, 30);
+  p.towerSave();  // (saves)
+  KeptMon k;
+  k.dex = 4;
+  k.ageMinutes = 5 * 60;
+  p.dbgKeep(k);
+  Pet again;
+  again.begin();
+  CHECK_EQ(again.speciesId, (int16_t)4);
+  CHECK_EQ(again.level(), (uint16_t)30);
+  CHECK(again.keptFind(4, false) < 0);
+}
+
+TEST(club, a_new_game_never_finds_an_older_games_kept_ones) {
+  Pet p;
+  makePet(p, 4);
+  p.dbgOpen();
+  p.catchWild(1);
+  p.raiseNew(1, false);
+  CHECK_EQ(p.keptCount(), (uint16_t)1);
+  p.factoryReset();
+  Pet fresh;
+  fresh.begin();
+  CHECK_EQ(fresh.keptCount(), (uint16_t)0);
+  CHECK(fresh.awaitingStarter());
+}
+
+TEST(club, a_full_list_and_its_cap) {
+  Pet p;
+  makePet(p, 25);
+  p.dbgOpen();
+  KeptMon k;
+  for (int16_t d = 1; d <= 151; d++)
+    for (int f = 0; f < 2; f++) {
+      if (d == 25 && !f) continue;  // (the one with you)
+      k.dex = d;
+      k.shiny = f;
+      k.ageMinutes = (uint32_t)(d % 100) * 60;
+      snprintf(k.nick, sizeof(k.nick), "N%03d%c", d, f ? 'S' : 'R');
+      p.dbgKeep(k);
+    }
+  CHECK_EQ(p.keptCount(), (uint16_t)(KEPT_MAX - 1));
+  k.dex = 25; k.shiny = false;
+  p.dbgKeep(k);  // 302: the one with you's form too (the load takes it out)
+  CHECK_EQ(p.keptCount(), (uint16_t)KEPT_MAX);
+  Pet again;
+  again.begin();
+  CHECK_EQ(again.keptCount(), (uint16_t)(KEPT_MAX - 1));
+  CHECK_EQ(std::string(again.keptAt(again.keptFind(151, true))->nick), std::string("N151S"));
+  CHECK_EQ(again.keptAt(again.keptFind(99, false))->level(), (uint16_t)100);
+  for (int i = 1; i < again.keptCount(); i++)  // in order, one per form
+    CHECK(again.keptAt(i - 1)->dex * 2 + again.keptAt(i - 1)->shiny < again.keptAt(i)->dex * 2 + again.keptAt(i)->shiny);
+  CHECK_EQ(again.tradeableCount(), (uint16_t)0);
+  CHECK_EQ(again.pickCount(), (uint16_t)(KEPT_MAX - 1));
+}
+
+TEST(club, no_save_writes_nothing) {
+  Pet p;
+  makePet(p, 4);
+  p.dbgOpen();
+  p.catchWild(1);
+  p.flushSave();
+  p.noSave = true;
+  p.raiseNew(1, false);
+  Pet again;
+  again.begin();
+  CHECK_EQ(again.keptCount(), (uint16_t)0);
+  CHECK_EQ(again.speciesId, (int16_t)4);
+}
+
+// the boards' two slots, on a flash in memory: a write cut anywhere leaves the last good list
+struct RamFlash : KeptFlash {
+  std::vector<uint8_t> m = std::vector<uint8_t>(2 * KEPT_SLOT, 0xFF);
+  long cut = -1;  // bytes it writes before it stops (-1: all)
+  bool read(uint32_t off, void *buf, size_t n) override {
+    if (off + n > m.size()) return false;
+    memcpy(buf, m.data() + off, n);
+    return true;
+  }
+  bool erase(uint32_t off, size_t n) override {
+    if (off % 4096 || n % 4096 || off + n > m.size()) return false;
+    memset(m.data() + off, 0xFF, n);
+    return true;
+  }
+  bool write(uint32_t off, const void *buf, size_t n) override {
+    for (size_t i = 0; i < n; i++) {
+      if (cut == 0) return false;
+      if (cut > 0) cut--;
+      m[off + i] &= ((const uint8_t *)buf)[i];  // (flash only clears bits)
+    }
+    return true;
+  }
+};
+static void recsOf(int n, int16_t first, std::vector<uint8_t> &out) {
+  out.assign((size_t)(n ? n : 1) * KEPT_REC, 0);
+  for (int i = 0; i < n; i++) {
+    KeptMon k;
+    k.dex = (int16_t)(first + i);
+    k.ageMinutes = (uint32_t)i * 60;
+    keptPack(k, out.data() + i * KEPT_REC);
+  }
+}
+
+TEST(clubflash, the_newer_slot_and_a_cut_write) {
+  RamFlash f;
+  std::vector<uint8_t> a, b, got((size_t)KEPT_MAX * KEPT_REC);
+  int slot = -1;
+  uint32_t seq = 0;
+  CHECK_EQ(keptFlashLoad(f, 0, 77, got.data(), slot, seq), 0);  // an empty flash: none
+  CHECK_EQ(slot, -1);
+  recsOf(3, 10, a);
+  CHECK(keptFlashSave(f, 0, 77, a.data(), 3, slot, seq));
+  CHECK_EQ(slot, 0);
+  recsOf(150, 1, b);
+  CHECK(keptFlashSave(f, 0, 77, b.data(), 150, slot, seq));
+  CHECK_EQ(slot, 1);
+  int s2;
+  uint32_t q2;
+  CHECK_EQ(keptFlashLoad(f, 0, 77, got.data(), s2, q2), 150);
+  CHECK(s2 == 1 && q2 == seq);
+  CHECK(memcmp(got.data(), b.data(), 150 * KEPT_REC) == 0);
+  CHECK_EQ(keptFlashLoad(f, 0, 78, got.data(), s2, q2), 0);  // another game's id: not its list
+  // a write cut part way: the records, or the head, half there: the last good list stands
+  for (long cut : { 0L, 1L, 400L, 3000L, (long)(KEPT_HEAD + 5 * KEPT_REC + 10) }) {
+    RamFlash g = f;
+    int sl = 1;
+    uint32_t sq = seq;
+    std::vector<uint8_t> c;
+    recsOf(5, 100, c);
+    g.cut = cut;
+    keptFlashSave(g, 0, 77, c.data(), 5, sl, sq);
+    int s3;
+    uint32_t q3;
+    int n = keptFlashLoad(g, 0, 77, got.data(), s3, q3);
+    bool newOne = n == 5 && memcmp(got.data(), c.data(), 5 * KEPT_REC) == 0;
+    bool oldOne = n == 150 && memcmp(got.data(), b.data(), 150 * KEPT_REC) == 0;
+    CHECK_MSG(newOne || oldOne, "a whole list, the new or the last");
+    CHECK_MSG(cut >= (long)(5 * KEPT_REC + KEPT_HEAD) || oldOne, "the last, while the new one's head isn't all there");
+  }
+  // a newer slot whose records don't check out (a bit gone): the other
+  f.m[KEPT_SLOT + KEPT_HEAD + 7] ^= 0x10;
+  CHECK_EQ(keptFlashLoad(f, 0, 77, got.data(), s2, q2), 3);
+  CHECK_EQ(s2, 0);
+  // the next write goes over the bad one, and is the newer
+  CHECK(keptFlashSave(f, 0, 77, b.data(), 150, s2, q2));
+  CHECK_EQ(s2, 1);
+  CHECK_EQ(keptFlashLoad(f, 0, 77, got.data(), slot, seq), 150);
+}
+
+TEST(clubflash, a_record_packs_and_unpacks_whole) {
+  KeptMon k;
+  k.dex = 151; k.shiny = true; k.berryKnown = true; k.counted100 = true; k.formKept = true;
+  k.geneAtk = 90; k.geneDef = 110; k.geneSpe = 103; k.trAtk = 100; k.trDef = 0; k.trSpe = 57;
+  k.bond = 100; k.weight = 64; k.careMistakes = 250; k.movesSeen = 4; k.battleWins = 65535; k.goodTicks = 359;
+  k.ageMinutes = 4000000000u; k.metDay = 20500;
+  strcpy(k.nick, "ABCDEFGHIJK");
+  uint8_t b[KEPT_REC];
+  keptPack(k, b);
+  KeptMon u;
+  CHECK(keptUnpack(b, u));
+  CHECK(u.dex == 151 && u.shiny && u.berryKnown && u.counted100 && u.formKept);
+  CHECK(u.geneAtk == 90 && u.geneDef == 110 && u.geneSpe == 103 && u.trAtk == 100 && u.trDef == 0 && u.trSpe == 57);
+  CHECK(u.bond == 100 && u.weight == 64 && u.careMistakes == 250 && u.movesSeen == 4);
+  CHECK(u.battleWins == 65535 && u.goodTicks == 359 && u.ageMinutes == 4000000000u && u.metDay == 20500);
+  CHECK_EQ(std::string(u.nick), std::string("ABCDEFGHIJK"));
+  CHECK_EQ(u.level(), (uint16_t)LEVEL_MAX);
+  b[0] = 0;
+  b[1] = 0;
+  CHECK_MSG(!keptUnpack(b, u), "no dex: not one");
 }

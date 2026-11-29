@@ -2354,6 +2354,7 @@ static void v2DrawPoops(int n, bool party) {
 #include "sound_v2.h"    // the Sound page (not the Knomi): the ring's speaker
 #include "tower_v2.h"    // Knomi Tower: Travel's second page and the climb
 #include "fishing_v2.h"  // Reel Fishing: MOCKUPS only (FISHMOCK n)
+#include "champions_v2.h"  // the Lv 100 Club: every Pokemon you raise kept, the Pokedex's marks, SWAP and RAISE
 #include "pinball_v2.h"  // Pinball, drawn
 #include "berrymatch_v2.h"  // BerryMatch, drawn
 #include "picsnap_v2.h"     // Pic Snap, drawn

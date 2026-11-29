@@ -160,6 +160,14 @@ enum StrId : STRID_BASE {
   S_PS_NEXT_FMT, S_PS_READY,  // Pic Snap between two photos (picsnap_v2.h): the seconds to the next, then the word as it comes
   S_CARD_PLAYER,  // the gamer tag on a game's how-to card (PLAYING AS KT47)
   S_EDIT,  // the green tab on the gamer tag's label and on the card's line, a tap there its keyboard (short: it's a tab)
+  // V2, the Lv 100 Club (champions_v2.h): the hold's "Send CHARMANDER to your Pokedex?", its line and SEND; sent, it waits
+  // at its level; the Pokedex's SWAP and RAISE, their questions and lines; the moment at home ("SPARKY is back!", "Meet
+  // BULBASAUR!", the other's in your Pokedex); the 3-day message's two pages (HOW IT WORKS: what each button does, NEXT;
+  // the LV 100 CLUB: keep raising it, or PICK NEW); evolving into a form that waits ("Your Lv.100 RAICHU will be replaced.")
+  S_LV_SEND_Q_FMT, S_LV_SEND_WARN, S_LV_SEND_BTN, S_LV_SENT, S_LV_WAITS_FMT, S_LV_SWAP_BTN, S_LV_RAISE_BTN,
+  S_LV_SWAP_Q_FMT, S_LV_BACK_AT_FMT, S_LV_RAISE_Q_FMT, S_LV_STARTS, S_LV_GOES_FMT, S_LV_IS_BACK_FMT, S_LV_MEET_FMT, S_LV_IN_DEX_FMT,
+  S_LV_HOW, S_LV_DAYS_FMT, S_LV_NOW, S_LV_RAISE_WHAT, S_LV_SWAP_WHAT, S_LV_KEEPS, S_LV_NEXT,
+  S_LV_CLUB, S_LV_KEEP_FMT, S_LV_KEEP_REST, S_LV_PICK_NEW, S_LV_EVOLVE_Q_FMT, S_LV_REPLACED_FMT, S_LV_REPLACED, S_LV_EVOLVE_BTN,
   STR_COUNT
 };
 

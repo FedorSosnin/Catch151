@@ -124,10 +124,10 @@ TEST(dex, every_species_is_reachable) {
     CHECK_MSG(reach[d], std::string("unreachable: ") + DEX_TBL[d].name);
 }
 
-// with the farewell at 3 days (level 72), every line must be able to reach
-// its final form before the pet completes its cycle
+// by 3 days (level 72, when SWAP and RAISE open), every line must be able to reach
+// its final form
 TEST(dex, every_line_completes_before_the_farewell) {
-  const uint32_t maxLevel = FAREWELL_AGE_MIN / MINUTES_PER_LEVEL;
+  const uint32_t maxLevel = LV_OPEN_MIN / MINUTES_PER_LEVEL;  // (V2: SWAP and RAISE open then: the Lv 100 Club)
   for (int d = 1; d <= N; d++) {
     if (DEX_TBL[d].rarity == R_EVO) continue;
     int cur = d, guard = 0;

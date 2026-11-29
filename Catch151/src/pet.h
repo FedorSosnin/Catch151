@@ -34,9 +34,16 @@
 #define WGT_BURN_MIN 6           // awake: -1 every 6 minutes (asleep: every 12)
 #define WGT_FIT 20               // the Fit medal: this or less
 #define EVOLVE_ANIM_MS 5200UL              // evolution animation (longer = more epic)
-#define CEREMONY_MS 10000UL                // duration of the goodbye on screen
+#define CEREMONY_MS 10000UL                // duration of the runaway on screen
 #define CELEBRATE_MS 5000UL                // a new medal or streak milestone on screen
-#define FAREWELL_AGE_MIN (3UL * 24 * 60)   // says goodbye after 3 game days (in final form)
+// V2, the Lv 100 Club (docs/CHAMPIONS.md): every Pokemon you raise is kept, one per form (regular and shiny are two),
+// at its level, and waits in the Pokedex while another is with you. The Pokedex's SWAP and RAISE open once, for good,
+// when the one with you is 3 days old (Fedor: "I think 72 hours. 3 Days"), with a message; until then holding it
+// sends it to the Pokedex and you pick another
+#define LV_OPEN_MIN (72UL * 60)            // 3 days of its age: Lv 73
+#define KEPT_MAX 302                       // one per form: every species, regular and shiny
+#define KEPT_REC 40                        // a kept one's bytes in the save (pet.cpp keptPack())
+#define KEPT_HEAD 24                       // ...after a head of these (pet.cpp keptImage())
 #define MASTER_FIGHTS 100  // V2: fights won for a Master Ball (Fedor: REALLY rare)
 #define ULTRA_FIGHTS 25    // ...and for an Ultra Ball (Fedor)
 #define ULTRA_MAX 99
@@ -114,8 +121,46 @@ enum : uint32_t {
 enum CatchResult : uint8_t { CR_KEPT, CR_NEW, CR_BETTER };  // yours stays (as good or better), a new form, a better one
 #define PARTY_SIZE 5  // MED_PARTY: yours and 4 buddies at once
 
+// A Pokemon you raised that waits in the Pokedex (the Lv 100 Club): everything that made it yours, the fields hatch()
+// starts over for a new one (Fedor: "everything that made it yours"). While it waits it rests: it doesn't age, its
+// needs don't drop, it can't run away. It comes back full
+struct KeptMon {
+  int16_t dex = 0;
+  bool shiny = false, berryKnown = false, counted100 = false;
+  bool formKept = false;  // "keep form" was chosen for it (its EVOLVE button doesn't come by itself)
+  uint8_t geneAtk = 100, geneDef = 100, geneSpe = 100, trAtk = 0, trDef = 0, trSpe = 0;
+  uint8_t bond = 0, weight = 0, careMistakes = 0, movesSeen = 1;
+  uint16_t battleWins = 0, goodTicks = 0;
+  uint32_t ageMinutes = 0, metDay = 0;
+  char nick[12] = "";
+  uint16_t level() const;
+  uint8_t stars() const;  // its own, from its genes
+};
+// a kept list in the save's bytes (pet.cpp): what the boards' flash and the computers' save hold alike
+void keptPack(const KeptMon &k, uint8_t *out);
+bool keptUnpack(const uint8_t *in, KeptMon &k);
+uint32_t keptCrc(const uint8_t *d, size_t n);
+// The boards keep the list in two slots at the end of the sprites' partition, each written whole, its head (with a
+// count, a running number, the save's id and a CRC) last: a cut write leaves the other slot. KeptFlash is the flash
+// under them (the partition, or a test's memory)
+#define KEPT_SLOT 0x4000  // 16 KB a slot: 24 + 302 x 40 = 12,104 bytes at most
+struct KeptFlash {
+  virtual bool read(uint32_t off, void *buf, size_t n) = 0;
+  virtual bool erase(uint32_t off, size_t n) = 0;  // (whole 4 KB sectors)
+  virtual bool write(uint32_t off, const void *buf, size_t n) = 0;
+  virtual ~KeptFlash() {}
+};
+// the newer good slot's records for this save id: their count (0: none), its slot and running number
+int keptFlashLoad(KeptFlash &f, uint32_t base, uint32_t saveId, uint8_t *recs, int &slot, uint32_t &seq);
+// the records into the other slot, numbered on: false if it couldn't be written
+bool keptFlashSave(KeptFlash &f, uint32_t base, uint32_t saveId, const uint8_t *recs, int count, int &slot, uint32_t &seq);
+
 class Pet {
 public:
+  Pet() = default;
+  ~Pet();
+  Pet(const Pet &) = delete;  // (its kept list is its own)
+  Pet &operator=(const Pet &) = delete;
   // Stats 0..100
   uint8_t fullness = 80;  // food
   uint8_t joy = 80;       // happiness
@@ -266,11 +311,11 @@ public:
   uint16_t formCount() const;                           // forms in the Pokedex
   int16_t formAt(int idx, bool &shiny) const;           // the idx-th form, by dex number, regular first
   // trading with a buddy: the form you give leaves the pokedex, theirs comes in (true if new).
-  // The form you are raising can't be traded.
+  // The form you are raising can't be traded, nor one you raised that waits (the Lv 100 Club: it keeps its level)
   bool canTrade(int16_t dex, bool shiny = false) const {
-    return hasForm(dex, shiny) && !(dex == speciesId && shiny == this->shiny);
+    return hasForm(dex, shiny) && !(dex == speciesId && shiny == this->shiny) && keptFind(dex, shiny) < 0;
   }
-  uint16_t tradeableCount() const { return formCount() - (hasForm(speciesId, shiny) ? 1 : 0); }
+  uint16_t tradeableCount() const;
   // getStars: the received form's, from the buddy (outside 1-3, as older versions send: rolled)
   bool tradeAway(int16_t give, int16_t get, bool giveShiny = false, bool getShiny = false, uint8_t getStars = 0);
   void quizResult(uint8_t correct);      // who's that pokemon
@@ -295,7 +340,6 @@ public:
   void caress();  // touch the critter
   void eggTap();  // touch the egg: 3 touches and it hatches
   void newEgg();   // start over with a random starter
-  void release();  // release (long press + confirm)
   void syncClock(uint32_t nowEpoch);  // applies the time elapsed while off, by the saved local time (an RTC, older saves)
   void setClock(uint32_t nowEpoch);   // sets the time without applying progression
   void noteTime(uint32_t nowEpoch);   // the clock's local time now, without saving (the loop, every 30 s)
@@ -305,7 +349,6 @@ public:
   void trustedTime(uint32_t utc, uint32_t localNow, bool measure = true);
   void awayMinutes(uint32_t mins);    // a monotonic clock says the game missed these minutes (the host asleep)
   uint32_t dayNumber() const { return gameDay; }  // the game's day (today()), for the tests and the console
-  void startFarewell();  // also usable from the serial console (BYE)
   void startRunaway();   // also usable from the serial console (RUN)
   void rescue();         // cares for it all at once: cancels the runaway
 
@@ -318,15 +361,19 @@ public:
     return 1.0f - (float)timeLeft(evolveUntil) / (float)EVOLVE_ANIM_MS;
   }
   bool canEvolveNow() const;  // evolution conditions met (ready)
-  void evolve();              // triggers the transformation (called by a user touch)
-  bool canFarewellNow() const;  // final form + 7 days: ready to say goodbye (button)
+  // triggers the transformation (called by a user touch). V2 (the Lv 100 Club, Fedor: "If a pokemon evolves its level
+  // should be set at that point in the pokedex and the new evolution starts at the same level"): the form it was is
+  // kept first, at its level, and the new form goes on from there. Into a form that waits, that one is replaced
+  void evolve();
+  int16_t evolveTarget() const;  // what it would evolve into (Eevee's branch chosen once); 0: none
+  bool evolveReplaces() const;   // ...a form that waits in the Pokedex (Fedor: "I would hide it")
   bool canRunawayNow() const;   // total abandonment 1h: ready to run away (sad button)
-  // the user decides in a dialog; "keep/stay together" postpones and re-offers later
+  // the user decides in a dialog; "keep form" postpones
   // V2: "keep form" keeps it (Fedor: "For those that dont want to evolve ... it will be very annoying to getting
-  // asked again"): this form's button doesn't come back by itself. Held (the release question), it has EVOLVE while
-  // it can, and the hint says so for a few seconds. The next form is asked about once again, when it's ready
-  bool wantEvolveButton() const { return canEvolveNow() && speciesId != evoKept; }
-  bool wantFarewellButton() const { return canFarewellNow() && !farewellQuiet; }
+  // asked again"): this form's button doesn't come back by itself. Held, it has EVOLVE while it can, and the hint says
+  // so for a few seconds. The next form is asked about once again, when it's ready. Nor does it come by itself when
+  // the next form waits in the Pokedex: held, EVOLVE warns first that the one that waits will be replaced
+  bool wantEvolveButton() const { return canEvolveNow() && speciesId != evoKept && !evolveReplaces(); }
   void declineEvolve() {
     evoKept = speciesId;
     evoHintUntil = millis() + 6000;
@@ -334,10 +381,42 @@ public:
   }
   int16_t evoKept = 0;          // the form "keep form" was chosen for (0: none); saved
   uint32_t evoHintUntil = 0;    // just kept: the home says how to evolve it later
-  void declineFarewell() {  // "stay together": not offered again (holding the pet brings it back)
-    farewellQuiet = true;
+
+  // ----- V2: the Lv 100 Club (docs/CHAMPIONS.md) -----
+  bool lvOpen = false;  // the Pokedex's SWAP and RAISE are open: a Pokemon of yours got to 3 days old (saved)
+  bool lvMsg = false;   // ...and the message saying so waits for the home (saved: shown once)
+  void lvMsgSeen() {
+    lvMsg = false;
     save();
   }
+  uint16_t keptCount() const { return keptN; }
+  const KeptMon *keptAt(int i) const { return i >= 0 && i < keptN ? &kept[i] : nullptr; }  // by dex, regular first
+  int keptFind(int16_t dex, bool shiny) const;  // a form that waits: its place in the list, -1 if none
+  bool withYou(int16_t dex, bool shiny) const {  // the one with you is this form
+    return dex >= 1 && dex == speciesId && shiny == this->shiny && !starterPick && !eggPick;
+  }
+  // a form's level in the Pokedex: the one with you's, or the one that waits', 0 for one never raised
+  uint16_t formLevel(int16_t dex, bool shiny) const;
+  bool canSwapTo(int16_t dex, bool shiny) const { return lvOpen && keptFind(dex, shiny) >= 0 && !isEgg() && !ceremony; }
+  bool canRaise(int16_t dex, bool shiny) const {  // a first form caught but never raised
+    return lvOpen && !isEgg() && !ceremony && eggChoice(dex, shiny) && keptFind(dex, shiny) < 0 && !withYou(dex, shiny);
+  }
+  // SWAP: the one with you goes to the Pokedex at its level, the one that waits comes back at its own, full
+  bool swapTo(int16_t dex, bool shiny);
+  // RAISE: the one with you goes to the Pokedex, and a new one of this form starts at Lv 1 (its stars' band)
+  bool raiseNew(int16_t dex, bool shiny);
+  // before the buttons open, holding it asks: SEND, and it goes to the Pokedex, then you pick another
+  bool canSend() const { return !lvOpen && !isEgg() && !ceremony && !starterPick && !eggPick; }
+  bool sendToDex();
+  // the Lv 100 Club: the forms at 100 (that wait, or the one with you), by dex, regular first
+  uint16_t clubCount() const;
+  int16_t clubAt(int idx, bool &shiny) const;
+  // the pick's choices (after SEND, a runaway): the kept ones first, then the four starters (before a Pokedex pick)
+  // or the first forms caught, each form once. Choosing a kept one brings it back
+  uint16_t pickCount() const;
+  int16_t pickAt(int idx, bool &shiny) const;
+  bool choosePick(int16_t dex, bool shiny);
+  void dbgKeep(const KeptMon &k) { keptPut(k); keptWrite(); }  // test: one that waits (the console's KEPT, the tests)
   // V2 (Fedor): fights pay. Every wild, Travel or tower battle won (a loss doesn't count) fills two bars a step:
   // ULTRA_FIGHTS of them earn an Ultra Ball, which triples the catch chance of a throw that hits, and MASTER_FIGHTS
   // a Master Ball, which always catches what it hits. They stack, and the bars and the balls are the trainer's:
@@ -395,13 +474,15 @@ public:
   // after a goodbye or release the next egg is chosen from those already registered
   bool awaitingEggPick() const { return eggPick; }
   bool chooseEgg(int16_t dex, bool shinyForm = false);  // a shiny form hatches shiny
+  bool hatchPicked(int16_t dex, bool shinyForm);         // a form from the Pokedex, new at Lv 1 (chooseEgg()'s)
   int16_t registeredAt(int idx) const;  // the idx-th registered by dex number, 0 if none
   // what an egg can be: a form in the Pokedex (regular or shiny) of a base form (Pikachu, not
   // Raichu), since it hatches at level 1
   bool eggChoice(int16_t dex, bool shinyForm) const;
   int16_t eggChoiceAt(int idx, bool &shinyForm) const;  // the idx-th of those by dex number, regular first; 0 if none
   uint16_t eggChoiceCount() const;
-  void factoryReset() { prefs.clear(); saveForgetOld(); }  // V2: and the save from before the rename
+  void factoryReset() { prefs.clear(); saveForgetOld(); keptStoreClear(); }  // V2: and the save from before the rename, and the kept ones
+  void dbgOpen() { lvOpen = pickOk = true; }  // test: as if a Pokemon of yours got to 3 days old (no message)
   void dbgRunawayReady() { fullness = joy = energy = hygiene = 0; neglectTicks = RUNAWAY_TICKS; }  // test
   // with MINUTES_PER_LEVEL=60 the level is hours of age; "stay together" keeps a Pokemon as long as
   // you like, so it would keep rising: it stops at LEVEL_MAX (a Pokemon already past it comes back to it)
@@ -468,7 +549,6 @@ private:
   bool pendingSave = false;     // periodic save pending flush
   uint32_t evoAskAgain = 0;     // "keep form": the age (minutes) when evolving is offered again. By age, not
                                 // level: at the top level the level never rises again
-  bool farewellQuiet = false;  // chose "stay together" once: the goodbye isn't offered by itself again
   bool starterPick = false;     // first game: waiting for the player to pick a starter
   bool eggPick = false;         // new egg: waiting for the player to pick from the pokedex
   // V2 (Fedor): a goodbye has been offered once (a final form 3 days old): every new Pokemon after that is picked
@@ -503,4 +583,24 @@ private:
   void save();
   void load();
   static uint8_t clamp100(int v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
+
+  // the Lv 100 Club's list: KEPT_MAX of them once one is kept, in dex order (regular first), one per form
+  KeptMon *kept = nullptr;
+  uint16_t keptN = 0;
+  bool keptDirty = false;     // changed since it was written (written at the next flushSave())
+  uint32_t keptId = 0;        // this save's id ("kpid"): a board's flash holds the list for it, not an older game's
+  int keptSlot = -1;          // the board's slot written last, and its running number
+  uint32_t keptSeq = 0;
+  mutable int16_t eeveeNext = 0;  // Eevee's branch, chosen once for the warning and the evolution (not saved)
+  bool keptGrow();             // its room, the first time
+  KeptMon keptNow() const;     // the one with you, as it would wait
+  void keptPut(const KeptMon &k);  // in its place by form; one of the same form is replaced
+  void keptRemove(int i);
+  void keptRestore(const KeptMon &k);  // the one with you becomes k, full
+  void keptLoad();
+  void keptWrite();            // now (and the load's rule covers a cut between it and the save: the one with you wins)
+  bool keptStoreRead(uint8_t *recs, int &n);  // the records: the boards' flash, the computers' save
+  bool keptStoreWrite(const uint8_t *recs, int n);
+  void keptStoreClear();
+  void checkOpen();            // the one with you 3 days old: the buttons open, once
 };

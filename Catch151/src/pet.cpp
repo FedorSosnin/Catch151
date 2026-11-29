@@ -5,11 +5,15 @@
 #include "minigames.h"
 #include "dex.h"
 #include "audio.h"
+#include <new>
 
 void Pet::begin() {
   prefs.begin(SAVE_NS, false);
   if (!prefs.getBool("init", false)) {
     prefs.putBool("init", true);
+    keptId = 0;  // a new game: a new id, so a board's flash can't bring back an older game's kept ones
+    while (!keptId) keptId = (uint32_t)random(0x7FFFFFFF);
+    prefs.putUInt("kpid", keptId);
     newEgg();
   } else {
     load();
@@ -42,9 +46,10 @@ void Pet::newEgg() {
     if (shinyBase < 8) shinyBase = 8;
   }
   eggShiny = (random(shinyBase) == 0);
-  // V2 (Fedor): no egg and no shiny roll. The four starters until a goodbye has been offered, then any base form
-  // in the Pokedex, regular or shiny: a Pokemon is shiny only when you pick a shiny form you own
-  starterPick = !pickOk || eggChoiceCount() == 0;
+  // V2 (Fedor): no egg and no shiny roll. The four starters until a Pokemon of yours got to 3 days old (once a
+  // goodbye had been offered, before the Lv 100 Club), then any base form in the Pokedex, regular or shiny: a Pokemon
+  // is shiny only when you pick a shiny form you own. With any that wait (the Lv 100 Club), the pick's grid, them first
+  starterPick = (!pickOk || eggChoiceCount() == 0) && keptN == 0;
   eggPick = !starterPick;
   eggShiny = false;
   eggStars = 0;  // picking a form sets its band; a drawn egg rolls 90-110
@@ -176,6 +181,7 @@ void Pet::applyAway(uint32_t mins) {
     // by tapping the critter when it returns (so they see the transformation)
   }
   Serial.printf("offline: %u min applied (lv.%u)\n", mins, level());
+  checkOpen();
   advanceDay();
   save();
 }
@@ -227,10 +233,7 @@ void Pet::tick() {
     if (ageMinutes >= 3) hatch();  // if you don't touch it, it hatches on its own after 3 min
     return;
   }
-  if (!pickOk && canFarewellNow()) {  // V2: its goodbye is offered from now on: the next Pokemon comes from the Pokedex
-    pickOk = true;
-    save();
-  }
+  checkOpen();  // V2: 3 days old: the Pokedex's SWAP and RAISE open (the Lv 100 Club)
 
   // sleep is rest: energy recovers and needs drop MUCH
   // slower than awake and with a floor (it wakes up wanting some cuddles, not at
@@ -291,9 +294,6 @@ void Pet::tick() {
     neglectTicks = 0;  // a single act of care saves it
   }
 
-  // full cycle (final form + 7 days): the farewell does NOT fire on its own; it is
-  // ready (canFarewellNow) and the user triggers it with the button, so they see it
-
   // periodic autosave: do NOT write to flash here (runs inside the loop,
   // while animating); just flag it and let the loop flush it when dimming
   if (++ticksSinceSave >= 5) pendingSave = true;
@@ -303,6 +303,7 @@ void Pet::tick() {
 // animation so the write stall to flash isn't visible)
 void Pet::flushSave() {
   if (pendingSave) save();
+  if (keptDirty) keptWrite();
 }
 
 // are there unregistered members left in this base's evolution line?
@@ -360,14 +361,15 @@ int16_t Pet::pickEggSpecies() {
 }
 
 bool Pet::chooseEgg(int16_t dex, bool shinyForm) {
-  if (!eggPick || !eggChoice(dex, shinyForm)) return false;
+  return eggPick && choosePick(dex, shinyForm);  // (V2: the pick's choices, the kept ones first)
+}
+bool Pet::hatchPicked(int16_t dex, bool shinyForm) {
+  if (!eggChoice(dex, shinyForm)) return false;
   eggTarget = dex;
-  if (shinyForm) eggShiny = true;  // otherwise the roll from newEgg() stays: a surprise
+  eggShiny = shinyForm;  // (V2: shiny only if picked: newEgg() rolls none)
   eggStars = starsOf(dex, shinyForm);  // a 3-star form hatches a 3-star Pokemon
-  eggPick = false;
-  hatch();  // V2: no egg, it's yours at once (and shiny only if picked: newEgg() rolls none)
-  return true;
-  save();
+  eggPick = starterPick = false;
+  hatch();  // V2: no egg, it's yours at once
   return true;
 }
 
@@ -426,6 +428,11 @@ bool Pet::repelKeepsAway(int16_t dex) const {
 bool Pet::zoneComplete(uint8_t zone) const { return zoneCaught(zone) >= zoneSize(zone); }
 
 void Pet::chooseStarter(int16_t dex, bool shinyForm) {
+  if (keptFind(dex, shinyForm && hasForm(dex, true)) >= 0) {  // (one that waits: it comes back, never a second)
+    eggPick = true;
+    choosePick(dex, shinyForm && hasForm(dex, true));
+    return;
+  }
   eggTarget = dex;
   eggShiny = shinyForm && hasForm(dex, true);
   eggStars = hasForm(dex, eggShiny) ? starsOf(dex, eggShiny) : 0;  // one you have: its stars, as a pick's
@@ -647,28 +654,10 @@ uint16_t Pet::registeredCount() const {
   return n;
 }
 
-// final form that has completed its cycle (7 days): ready to say goodbye. The
-// goodbye is triggered by the user with the button (it doesn't fire on its own, so they see it)
-bool Pet::canFarewellNow() const {
-  return !isEgg() && !sleeping && ceremony == CER_NONE &&
-         DEX_TBL[speciesId].evolvesTo == 0 && ageMinutes >= FAREWELL_AGE_MIN;
-}
-
 // total abandonment for 1h: ready to run away. The user triggers it with the
 // button (sad ending); caring for it for a single tick saves it (neglectTicks resets)
 bool Pet::canRunawayNow() const {
   return !isEgg() && !sleeping && ceremony == CER_NONE && neglectTicks >= RUNAWAY_TICKS;
-}
-
-void Pet::startFarewell() {
-  if (isEgg() || ceremony != CER_NONE) return;
-  pickOk = true;  // V2: a goodbye said was a goodbye offered
-  lastEnd = CER_FAREWELL;
-  ceremony = CER_FAREWELL;
-  ceremonyUntil = millis() + CEREMONY_MS;
-  heartUntil = ceremonyUntil;  // hearts throughout the goodbye
-  sfxPlay(SFX_BYE);
-  save();
 }
 
 void Pet::startRunaway() {
@@ -688,16 +677,6 @@ void Pet::rescue() {
   neglectTicks = 0;
 }
 
-void Pet::release() {
-  if (isEgg() || ceremony != CER_NONE) return;
-  lastEnd = CER_RELEASE;
-  ceremony = CER_RELEASE;
-  ceremonyUntil = millis() + CEREMONY_MS;
-  heartUntil = ceremonyUntil;
-  sfxPlay(SFX_BYE);
-  save();
-}
-
 void Pet::hatch() {
   speciesId = eggTarget;
   shiny = eggShiny;
@@ -712,8 +691,8 @@ void Pet::hatch() {
   eggStars = 0;
   trAtk = trDef = trSpe = 0;
   goodTicks = lowTicks = 0;
-  farewellQuiet = false;
   battleWins = 0;
+  eeveeNext = 0;
   movesSeen = 1;
   counted100 = false;
   evoAskAgain = 0;
@@ -742,20 +721,47 @@ bool Pet::canEvolveNow() const {
   return level() >= (uint16_t)d.evolveLevel + careMistakes && lowestStat() >= 40;
 }
 
+// Eevee's branch prefers the evolution still missing from the Pokedex, then one that doesn't wait in it (as yours,
+// the Lv 100 Club), and is chosen once: the warning names the one it would replace, and it's the one it becomes
+int16_t Pet::evolveTarget() const {
+  if (isEgg() || speciesId < 1 || speciesId > 151) return 0;
+  const DexEntry &d = DEX_TBL[speciesId];
+  if (!d.evolvesTo) return 0;
+  if (speciesId != DEX_EEVEE) return d.evolvesTo;
+  if (eeveeNext >= 134 && eeveeNext <= 136) return eeveeNext;
+  int16_t opts[3];
+  int n = 0;
+  for (int16_t b = 134; b <= 136; b++)
+    if (!isRegistered(b)) opts[n++] = b;
+  if (!n)
+    for (int16_t b = 134; b <= 136; b++)
+      if (keptFind(b, shiny) < 0) opts[n++] = b;
+  eeveeNext = n > 0 ? opts[random(n)] : (int16_t)(134 + random(3));
+  return eeveeNext;
+}
+
+bool Pet::evolveReplaces() const {
+  int16_t next = evolveTarget();
+  return next && keptFind(next, shiny) >= 0;
+}
+
 void Pet::evolve() {
   if (!canEvolveNow()) return;
-  const DexEntry &d = DEX_TBL[speciesId];
-  prevSpeciesId = speciesId;
-  int16_t next = d.evolvesTo;
-  if (speciesId == DEX_EEVEE) {
-    // Eevee branch: prefers the evolution still missing from the pokedex
-    int16_t opts[3];
-    int n = 0;
-    for (int16_t b = 134; b <= 136; b++)
-      if (!isRegistered(b)) opts[n++] = b;
-    next = n > 0 ? opts[random(n)] : (int16_t)(134 + random(3));
+  int16_t next = evolveTarget();
+  if (!next) return;
+  // V2: the form it was waits in the Pokedex at the level it evolved at (Fedor: "the new evolution starts at the same
+  // level"), with no moment of its own. Written with the one it replaces still in the list: a cut before the save
+  // leaves it as it was, and after it, the load's rule (the one with you wins) takes the replaced one out
+  keptPut(keptNow());
+  keptWrite();
+  int r = keptFind(next, shiny);
+  if (r >= 0) {  // into a form that waited (Fedor: "a warning that it would overwrite"): it's this one now
+    keptRemove(r);
+    keptDirty = true;
   }
+  prevSpeciesId = speciesId;
   speciesId = next;
+  eeveeNext = 0;
   registerSpecies(speciesId);
   sfxPlay(SFX_EVOLVE);
   evolveUntil = millis() + EVOLVE_ANIM_MS;
@@ -1287,7 +1293,8 @@ void Pet::save() {
   prefs.putUChar("mist", careMistakes);
   prefs.putBool("sleep", sleeping);
   prefs.putUChar("lend", lastEnd);
-  prefs.putBool("fquiet", farewellQuiet);
+  prefs.putBool("lvop", lvOpen);
+  prefs.putBool("lvms", lvMsg);
   prefs.putBool("pkok", pickOk);
   prefs.putUChar("mbar", masterBar);
   prefs.putUChar("mbls", masterBalls);
@@ -1403,8 +1410,10 @@ void Pet::load() {
   careMistakes = prefs.getUChar("mist", 0);
   sleeping = prefs.getBool("sleep", false);
   lastEnd = prefs.getUChar("lend", CER_NONE);
-  farewellQuiet = prefs.getBool("fquiet", false);
-  pickOk = prefs.getBool("pkok", false) || lastEnd == CER_FAREWELL || farewellQuiet;  // older saves: a goodbye said or put off
+  // older saves: a goodbye said or put off ("fquiet", from before the Lv 100 Club, when there was one)
+  pickOk = prefs.getBool("pkok", false) || lastEnd == CER_FAREWELL || prefs.getBool("fquiet", false);
+  lvOpen = prefs.getBool("lvop", false);
+  lvMsg = lvOpen && prefs.getBool("lvms", false);
   masterBar = prefs.getUChar("mbar", 0);
   masterBalls = prefs.getUChar("mbls", 0);
   if (masterBar >= MASTER_FIGHTS) masterBar = 0;
@@ -1508,6 +1517,13 @@ void Pet::load() {
   prefs.getString("nick", nick, sizeof(nick));
   // seed: the current pet counts as raised (old saves)
   if (speciesId >= 1) registerSpecies(speciesId);
+  // V2: the ones that wait (the Lv 100 Club). A save from before has no id: it gets one now (and nothing waits)
+  keptId = prefs.getUInt("kpid", 0);
+  if (!keptId) {
+    while (!keptId) keptId = (uint32_t)random(0x7FFFFFFF);
+    if (!noSave) prefs.putUInt("kpid", keptId);
+  }
+  keptLoad();
   // from before the stars: every form you have is rated once, the current Pokemon's by its genes (just
   // above). Only added: nothing else changes, and later loads keep these
   if (!hadStars) {
@@ -1516,6 +1532,511 @@ void Pet::load() {
         if (hasForm(d, f) && !starsOf(d, f)) setStars(d, f, rollStars());
     pendingSave = true;
   }
+}
+
+// ===================================================================== V2: the Lv 100 Club (docs/CHAMPIONS.md)
+// Every Pokemon you raise is kept, one per form, with everything that made it yours (Fedor: "every pokemon is kept
+// whatever its level"; "No pokemon should fully disappear"). The list is written whenever one joins it or comes back
+// (SWAP, RAISE, SEND, an evolution), before the save that changes who's with you; a load that finds the one with you in
+// it too takes that one out (the one with you wins), so a cut between the two loses nobody.
+
+uint16_t KeptMon::level() const {
+  uint32_t lv = 1 + ageMinutes / MINUTES_PER_LEVEL;
+  return lv > LEVEL_MAX ? LEVEL_MAX : (uint16_t)lv;
+}
+uint8_t KeptMon::stars() const { return Pet::starsFromGenes(geneAtk, geneDef, geneSpe); }
+
+static void kPut16(uint8_t *o, uint16_t v) { o[0] = (uint8_t)v; o[1] = (uint8_t)(v >> 8); }
+static void kPut32(uint8_t *o, uint32_t v) { for (int i = 0; i < 4; i++) o[i] = (uint8_t)(v >> (8 * i)); }
+static uint16_t kGet16(const uint8_t *i) { return (uint16_t)(i[0] | (i[1] << 8)); }
+static uint32_t kGet32(const uint8_t *i) { return (uint32_t)i[0] | ((uint32_t)i[1] << 8) | ((uint32_t)i[2] << 16) | ((uint32_t)i[3] << 24); }
+
+// A kept one in KEPT_REC bytes, little endian: dex (2), flags (1: shiny, berry found, counted at 100, form kept), its
+// genes and training (6), bond, weight, care mistakes, moves seen (4), 0, battle wins (2), good-care minutes (2), age in
+// minutes (4), the day it came (4), its nick (11 and a 0), 0 0
+void keptPack(const KeptMon &k, uint8_t *o) {
+  memset(o, 0, KEPT_REC);
+  kPut16(o, (uint16_t)k.dex);
+  o[2] = (k.shiny ? 1 : 0) | (k.berryKnown ? 2 : 0) | (k.counted100 ? 4 : 0) | (k.formKept ? 8 : 0);
+  o[3] = k.geneAtk;
+  o[4] = k.geneDef;
+  o[5] = k.geneSpe;
+  o[6] = k.trAtk;
+  o[7] = k.trDef;
+  o[8] = k.trSpe;
+  o[9] = k.bond;
+  o[10] = k.weight;
+  o[11] = k.careMistakes;
+  o[12] = k.movesSeen;
+  kPut16(o + 14, k.battleWins);
+  kPut16(o + 16, k.goodTicks);
+  kPut32(o + 18, k.ageMinutes);
+  kPut32(o + 22, k.metDay);
+  memcpy(o + 26, k.nick, 11);
+}
+bool keptUnpack(const uint8_t *in, KeptMon &k) {
+  k = KeptMon();
+  k.dex = (int16_t)kGet16(in);
+  if (k.dex < 1 || k.dex > 151) return false;
+  k.shiny = in[2] & 1;
+  k.berryKnown = in[2] & 2;
+  k.counted100 = in[2] & 4;
+  k.formKept = in[2] & 8;
+  auto gene = [](uint8_t g) -> uint8_t { return g < 90 ? 90 : g > 110 ? 110 : g; };
+  auto pct = [](uint8_t v) -> uint8_t { return v > 100 ? 100 : v; };
+  k.geneAtk = gene(in[3]);
+  k.geneDef = gene(in[4]);
+  k.geneSpe = gene(in[5]);
+  k.trAtk = pct(in[6]);
+  k.trDef = pct(in[7]);
+  k.trSpe = pct(in[8]);
+  k.bond = pct(in[9]);
+  k.weight = pct(in[10]);
+  k.careMistakes = in[11];
+  k.movesSeen = in[12] ? in[12] : 1;
+  k.battleWins = kGet16(in + 14);
+  k.goodTicks = kGet16(in + 16);
+  k.ageMinutes = kGet32(in + 18);
+  k.metDay = kGet32(in + 22);
+  memcpy(k.nick, in + 26, 11);
+  k.nick[11] = 0;
+  return true;
+}
+uint32_t keptCrc(const uint8_t *d, size_t n) {  // CRC-32 (zlib's)
+  uint32_t c = 0xFFFFFFFFu;
+  while (n--) {
+    c ^= *d++;
+    for (int b = 0; b < 8; b++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+  }
+  return ~c;
+}
+
+// A slot's head (KEPT_HEAD bytes): "KPT1", version 1 (2), KEPT_REC (2), the count (2), 0 (2), its running number (4),
+// the save's id (4), the records' CRC (4). The records follow it
+#define KEPT_MAGIC 0x3154504Bu
+struct KeptHead { bool ok; int n; uint32_t seq, crc; };
+static KeptHead keptHeadRead(const uint8_t *h, uint32_t saveId) {
+  KeptHead k = { false, 0, 0, 0 };
+  if (kGet32(h) != KEPT_MAGIC || kGet16(h + 4) != 1 || kGet16(h + 6) != KEPT_REC || kGet32(h + 16) != saveId) return k;
+  k.n = kGet16(h + 8);
+  k.seq = kGet32(h + 12);
+  k.crc = kGet32(h + 20);
+  k.ok = k.n <= KEPT_MAX;
+  return k;
+}
+int keptFlashLoad(KeptFlash &f, uint32_t base, uint32_t saveId, uint8_t *recs, int &slot, uint32_t &seq) {
+  slot = -1;
+  seq = 0;
+  KeptHead h[2];
+  for (int s = 0; s < 2; s++) {
+    uint8_t b[KEPT_HEAD];
+    h[s] = f.read(base + s * KEPT_SLOT, b, KEPT_HEAD) ? keptHeadRead(b, saveId) : KeptHead{ false, 0, 0, 0 };
+  }
+  int first = h[1].ok && (!h[0].ok || h[1].seq > h[0].seq) ? 1 : 0;
+  for (int i = 0; i < 2; i++) {  // the newer first; if its records don't check out (a cut write), the other
+    int s = i ? 1 - first : first;
+    if (!h[s].ok) continue;
+    if (h[s].n && !f.read(base + s * KEPT_SLOT + KEPT_HEAD, recs, (size_t)h[s].n * KEPT_REC)) continue;
+    if (keptCrc(recs, (size_t)h[s].n * KEPT_REC) != h[s].crc) continue;
+    slot = s;
+    seq = h[s].seq;
+    return h[s].n;
+  }
+  return 0;
+}
+bool keptFlashSave(KeptFlash &f, uint32_t base, uint32_t saveId, const uint8_t *recs, int count, int &slot, uint32_t &seq) {
+  int s = slot == 0 ? 1 : 0;
+  uint32_t off = base + s * KEPT_SLOT, len = KEPT_HEAD + (uint32_t)count * KEPT_REC;
+  if (count < 0 || count > KEPT_MAX || !f.erase(off, (len + 4095) & ~4095u)) return false;
+  if (count && !f.write(off + KEPT_HEAD, recs, (size_t)count * KEPT_REC)) return false;
+  uint8_t h[KEPT_HEAD] = { 0 };
+  kPut32(h, KEPT_MAGIC);
+  kPut16(h + 4, 1);
+  kPut16(h + 6, KEPT_REC);
+  kPut16(h + 8, (uint16_t)count);
+  kPut32(h + 12, seq + 1);
+  kPut32(h + 16, saveId);
+  kPut32(h + 20, keptCrc(recs, (size_t)count * KEPT_REC));
+  if (!f.write(off, h, KEPT_HEAD)) return false;  // (the head last: until it's there, the other slot stands)
+  slot = s;
+  seq++;
+  return true;
+}
+
+// its buffers: in PSRAM on a board (12 KB of internal RAM is what Wi-Fi and the relay's TLS need)
+static uint8_t *keptAlloc(size_t n) {
+#if defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HOST)
+  return (uint8_t *)ps_malloc(n);
+#else
+  return (uint8_t *)malloc(n);
+#endif
+}
+
+// ----- where the list lives: a board's flash (the end of the sprites' partition), a computer's save -----
+#if defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HOST)
+#include <esp_partition.h>
+// The sprites' partition ("ffat", 9.9 MB) holds the sprites from its start (2.5 MB; tools/pack_flash.py leaves its last
+// KEPT_AREA out, and an update writes only the sprites' own length: ota_update.cpp); the list's two slots are its end.
+// The save's NVS (20 KB in all, 200 entries or so free) can't hold 302 of them (12 KB, twice over while one is written).
+// Read and written a piece at a time through internal RAM: the flash can't be written from PSRAM while it's busy
+#define KEPT_AREA (2 * KEPT_SLOT)
+struct KeptPartFlash : KeptFlash {
+  const esp_partition_t *p = nullptr;
+  bool read(uint32_t off, void *buf, size_t n) override {
+    uint8_t b[256];
+    for (size_t i = 0; i < n; i += sizeof(b)) {
+      size_t k = n - i < sizeof(b) ? n - i : sizeof(b);
+      if (esp_partition_read(p, off + i, b, k) != ESP_OK) return false;
+      memcpy((uint8_t *)buf + i, b, k);
+    }
+    return true;
+  }
+  bool erase(uint32_t off, size_t n) override { return esp_partition_erase_range(p, off, n) == ESP_OK; }
+  bool write(uint32_t off, const void *buf, size_t n) override {
+    uint8_t b[256];
+    for (size_t i = 0; i < n; i += sizeof(b)) {
+      size_t k = n - i < sizeof(b) ? n - i : sizeof(b);
+      memcpy(b, (const uint8_t *)buf + i, k);
+      if (esp_partition_write(p, off + i, b, k) != ESP_OK) return false;
+    }
+    return true;
+  }
+};
+static bool keptPart(KeptPartFlash &f, uint32_t &base) {
+  f.p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, "ffat");
+  if (!f.p || f.p->size < KEPT_AREA) return false;
+  base = f.p->size - KEPT_AREA;
+  return true;
+}
+bool Pet::keptStoreRead(uint8_t *recs, int &n) {
+  KeptPartFlash f;
+  uint32_t base;
+  n = 0;
+  if (!keptPart(f, base)) return false;
+  n = keptFlashLoad(f, base, keptId, recs, keptSlot, keptSeq);
+  return true;
+}
+bool Pet::keptStoreWrite(const uint8_t *recs, int n) {
+  KeptPartFlash f;
+  uint32_t base;
+  return keptPart(f, base) && keptFlashSave(f, base, keptId, recs, n, keptSlot, keptSeq);
+}
+void Pet::keptStoreClear() {  // both heads gone: nothing to load
+  KeptPartFlash f;
+  uint32_t base;
+  if (!keptPart(f, base)) return;
+  f.erase(base, 4096);
+  f.erase(base + KEPT_SLOT, 4096);
+  keptSlot = -1;
+  keptSeq = 0;
+}
+#else
+// A computer, the web and the tests: the same bytes, head and all, as one more entry of the save ("kept")
+bool Pet::keptStoreRead(uint8_t *recs, int &n) {
+  n = 0;
+  if (!prefs.isKey("kept")) return true;
+  const size_t cap = KEPT_HEAD + (size_t)KEPT_MAX * KEPT_REC;
+  uint8_t *img = keptAlloc(cap);
+  if (!img) return false;
+  size_t len = prefs.getBytes("kept", img, cap);
+  KeptHead h = len >= KEPT_HEAD ? keptHeadRead(img, keptId) : KeptHead{ false, 0, 0, 0 };
+  if (h.ok && len >= KEPT_HEAD + (size_t)h.n * KEPT_REC && keptCrc(img + KEPT_HEAD, (size_t)h.n * KEPT_REC) == h.crc) {
+    memcpy(recs, img + KEPT_HEAD, (size_t)h.n * KEPT_REC);
+    n = h.n;
+    keptSeq = h.seq;
+  }
+  free(img);
+  return true;
+}
+bool Pet::keptStoreWrite(const uint8_t *recs, int n) {
+  size_t len = KEPT_HEAD + (size_t)n * KEPT_REC;
+  uint8_t *img = keptAlloc(len);
+  if (!img) return false;
+  memset(img, 0, KEPT_HEAD);
+  kPut32(img, KEPT_MAGIC);
+  kPut16(img + 4, 1);
+  kPut16(img + 6, KEPT_REC);
+  kPut16(img + 8, (uint16_t)n);
+  kPut32(img + 12, ++keptSeq);
+  kPut32(img + 16, keptId);
+  kPut32(img + 20, keptCrc(recs, (size_t)n * KEPT_REC));
+  if (n) memcpy(img + KEPT_HEAD, recs, (size_t)n * KEPT_REC);
+  bool ok = prefs.putBytes("kept", img, len) == len;
+  free(img);
+  return ok;
+}
+void Pet::keptStoreClear() {}  // (prefs.clear() took it)
+#endif
+
+bool Pet::keptGrow() {
+  if (kept) return true;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HOST)
+  kept = (KeptMon *)ps_malloc(KEPT_MAX * sizeof(KeptMon));
+#else
+  kept = (KeptMon *)malloc(KEPT_MAX * sizeof(KeptMon));
+#endif
+  if (!kept) return false;
+  for (int i = 0; i < KEPT_MAX; i++) new (&kept[i]) KeptMon();
+  return true;
+}
+Pet::~Pet() { free(kept); }
+
+int Pet::keptFind(int16_t dex, bool sh) const {
+  int key = dex * 2 + (sh ? 1 : 0), lo = 0, hi = (int)keptN - 1;
+  while (lo <= hi) {
+    int m = (lo + hi) / 2, k = kept[m].dex * 2 + (kept[m].shiny ? 1 : 0);
+    if (k == key) return m;
+    if (k < key) lo = m + 1;
+    else hi = m - 1;
+  }
+  return -1;
+}
+void Pet::keptPut(const KeptMon &k) {
+  if (k.dex < 1 || k.dex > 151 || !keptGrow()) return;
+  int i = keptFind(k.dex, k.shiny);
+  if (i < 0) {
+    if (keptN >= KEPT_MAX) return;  // (one per form: 302 can't be passed)
+    int key = k.dex * 2 + (k.shiny ? 1 : 0);
+    i = keptN;
+    while (i > 0 && kept[i - 1].dex * 2 + (kept[i - 1].shiny ? 1 : 0) > key) {
+      kept[i] = kept[i - 1];
+      i--;
+    }
+    keptN++;
+  }
+  kept[i] = k;
+  addForm(k.dex, k.shiny, k.stars());  // (a raised one is in the Pokedex)
+}
+void Pet::keptRemove(int i) {
+  if (i < 0 || i >= keptN) return;
+  for (; i + 1 < keptN; i++) kept[i] = kept[i + 1];
+  keptN--;
+}
+KeptMon Pet::keptNow() const {
+  KeptMon k;
+  k.dex = speciesId;
+  k.shiny = shiny;
+  k.berryKnown = berryKnown;
+  k.counted100 = counted100;
+  k.formKept = evoKept == speciesId;
+  k.geneAtk = geneAtk;
+  k.geneDef = geneDef;
+  k.geneSpe = geneSpe;
+  k.trAtk = trAtk;
+  k.trDef = trDef;
+  k.trSpe = trSpe;
+  k.bond = bond;
+  k.weight = weight;
+  k.careMistakes = careMistakes;
+  k.movesSeen = movesSeen;
+  k.battleWins = battleWins;
+  k.goodTicks = goodTicks;
+  k.ageMinutes = ageMinutes;
+  k.metDay = metDay;
+  strncpy(k.nick, nick, sizeof(k.nick) - 1);
+  k.nick[sizeof(k.nick) - 1] = 0;
+  return k;
+}
+// it comes back as it was, full (Fedor: "It can comeback full")
+void Pet::keptRestore(const KeptMon &k) {
+  ceremony = CER_NONE;
+  starterPick = eggPick = false;
+  speciesId = k.dex;
+  prevSpeciesId = -1;
+  shiny = k.shiny;
+  berryKnown = k.berryKnown;
+  counted100 = k.counted100;
+  evoKept = k.formKept ? k.dex : 0;
+  evoAskAgain = 0;
+  eeveeNext = 0;
+  geneAtk = k.geneAtk;
+  geneDef = k.geneDef;
+  geneSpe = k.geneSpe;
+  trAtk = k.trAtk;
+  trDef = k.trDef;
+  trSpe = k.trSpe;
+  bond = k.bond;
+  weight = k.weight;
+  careMistakes = k.careMistakes;
+  movesSeen = k.movesSeen;
+  battleWins = k.battleWins;
+  goodTicks = k.goodTicks;
+  lowTicks = 0;
+  ageMinutes = k.ageMinutes;
+  metDay = k.metDay;
+  strncpy(nick, k.nick, sizeof(nick) - 1);
+  nick[sizeof(nick) - 1] = 0;
+  fullness = joy = energy = hygiene = 100;
+  poops = 0;
+  sleeping = false;
+  neglectTicks = 0;
+  mistakeCooldown = 0;
+  eggTaps = 0;
+  newMedal = 0;
+  checkOpen();
+  checkMedals();
+}
+
+void Pet::keptLoad() {
+  keptN = 0;
+  keptDirty = false;
+  keptSlot = -1;
+  keptSeq = 0;
+  if (!keptGrow()) return;
+  uint8_t *recs = keptAlloc((size_t)KEPT_MAX * KEPT_REC);
+  if (!recs) return;
+  int n = 0;
+  keptStoreRead(recs, n);
+  for (int i = 0; i < n; i++) {
+    KeptMon k;
+    if (keptUnpack(recs + i * KEPT_REC, k)) keptPut(k);  // (in order, one per form, whatever the bytes say)
+  }
+  free(recs);
+  int dup = withYou(speciesId, shiny) ? keptFind(speciesId, shiny) : -1;
+  if (dup >= 0) {  // a cut between the list and the save: the one with you wins (it's the newer)
+    keptRemove(dup);
+    keptDirty = true;
+  }
+}
+void Pet::keptWrite() {
+  keptDirty = false;
+  if (noSave) return;
+  uint8_t *recs = keptAlloc((size_t)(keptN ? keptN : 1) * KEPT_REC);
+  if (!recs) {
+    keptDirty = true;
+    return;
+  }
+  for (int i = 0; i < keptN; i++) keptPack(kept[i], recs + i * KEPT_REC);
+  if (!keptStoreWrite(recs, keptN)) {
+    keptDirty = true;
+    Serial.println("kept: could not write the list");
+  }
+  free(recs);
+}
+
+uint16_t Pet::formLevel(int16_t dex, bool sh) const {
+  if (withYou(dex, sh)) return level();
+  int i = keptFind(dex, sh);
+  return i >= 0 ? kept[i].level() : 0;
+}
+uint16_t Pet::tradeableCount() const {
+  uint16_t n = 0;
+  for (int16_t d = 1; d <= 151; d++)
+    for (int f = 0; f < 2; f++) n += canTrade(d, f);
+  return n;
+}
+
+void Pet::checkOpen() {
+  if (lvOpen || isEgg() || starterPick || eggPick || ceremony != CER_NONE || ageMinutes < LV_OPEN_MIN) return;
+  lvOpen = true;  // for good, whoever is with you from now on
+  lvMsg = true;   // the message waits for the home (the sketch: after any celebration)
+  pickOk = true;  // and a new one comes from the Pokedex, not the four starters
+  pendingSave = true;
+}
+
+bool Pet::swapTo(int16_t dex, bool sh) {
+  int i = keptFind(dex, sh);
+  if (!canSwapTo(dex, sh) || withYou(dex, sh) || i < 0) return false;
+  KeptMon back = kept[i];
+  keptPut(keptNow());  // the one with you waits, at its level...
+  keptWrite();         // (written with the one coming back still in it: see keptLoad())
+  keptRemove(keptFind(dex, sh));
+  keptDirty = true;
+  keptRestore(back);   // ...and this one is back, full
+  sfxPlay(SFX_HATCH);
+  save();
+  return true;
+}
+
+bool Pet::raiseNew(int16_t dex, bool sh) {
+  if (!canRaise(dex, sh)) return false;
+  keptPut(keptNow());
+  keptWrite();
+  ceremony = CER_NONE;
+  eggTarget = dex;
+  eggShiny = sh;
+  eggStars = starsOf(dex, sh);  // that form's stars' band, as a pick's
+  starterPick = eggPick = false;
+  fullness = joy = energy = 80;
+  hygiene = 100;
+  poops = weight = 0;
+  ageMinutes = 0;
+  careMistakes = mistakeCooldown = neglectTicks = 0;
+  sleeping = false;
+  hatch();  // (it saves)
+  return true;
+}
+
+bool Pet::sendToDex() {
+  if (!canSend()) return false;
+  keptPut(keptNow());
+  keptWrite();
+  newEgg();  // the pick, with the kept ones first (it saves)
+  return true;
+}
+
+uint16_t Pet::clubCount() const {
+  uint16_t n = withYou(speciesId, shiny) && level() >= LEVEL_MAX ? 1 : 0;
+  for (int i = 0; i < keptN; i++) n += kept[i].level() >= LEVEL_MAX;
+  return n;
+}
+int16_t Pet::clubAt(int idx, bool &sh) const {
+  for (int16_t d = 1; d <= 151; d++)
+    for (int f = 0; f < 2; f++)
+      if (formLevel(d, f) >= LEVEL_MAX && idx-- == 0) {
+        sh = f;
+        return d;
+      }
+  return 0;
+}
+
+// the pick's list: the kept ones, then the starters (no Pokedex pick yet) or the first forms caught
+static bool pickStarter(int16_t d) { return d == 1 || d == 4 || d == 7 || d == 25; }
+uint16_t Pet::pickCount() const {
+  uint16_t n = keptN;
+  for (int16_t d = 1; d <= 151; d++)
+    for (int f = 0; f < 2; f++) {
+      if (keptFind(d, f) >= 0 || withYou(d, f)) continue;
+      if (pickOk ? eggChoice(d, f) : pickStarter(d) && (!f || hasForm(d, true))) n++;
+    }
+  return n;
+}
+int16_t Pet::pickAt(int idx, bool &sh) const {
+  if (idx < keptN) {
+    sh = kept[idx].shiny;
+    return kept[idx].dex;
+  }
+  idx -= keptN;
+  for (int16_t d = 1; d <= 151; d++)
+    for (int f = 0; f < 2; f++) {
+      if (keptFind(d, f) >= 0 || withYou(d, f)) continue;
+      if ((pickOk ? eggChoice(d, f) : pickStarter(d) && (!f || hasForm(d, true))) && idx-- == 0) {
+        sh = f;
+        return d;
+      }
+    }
+  return 0;
+}
+bool Pet::choosePick(int16_t dex, bool sh) {
+  if (!eggPick && !starterPick) return false;
+  int i = keptFind(dex, sh);
+  if (i >= 0) {  // one that waits: it comes back at its level, never a second of its form
+    KeptMon back = kept[i];
+    keptRestore(back);  // (the save first: a cut after it leaves it in the list too, and the load takes it out)
+    save();
+    keptRemove(keptFind(dex, sh));
+    keptDirty = true;
+    sfxPlay(SFX_HATCH);
+    return true;
+  }
+  if (pickOk) return hatchPicked(dex, sh);
+  if (!pickStarter(dex)) return false;
+  starterPick = eggPick = false;
+  eggTarget = dex;
+  eggShiny = sh && hasForm(dex, true);
+  eggStars = hasForm(dex, eggShiny) ? starsOf(dex, eggShiny) : 0;
+  hatch();
+  return true;
 }
 
 // ----- the save's storage name (savename.h): V2's own, and a save from before the rename carried over -----
