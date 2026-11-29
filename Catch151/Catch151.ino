@@ -176,6 +176,7 @@ bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
+bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
 uint32_t v2KbScreenKey();     // what the open keyboard shows (menus_v2.h)
 uint32_t v2GamesScreenKey();  // what the Games menu shows, but its power light (leaderboard_v2.h)
 void openTagKeyboard(bool fromGames);  // the gamer tag's keyboard (menus_v2.h)
@@ -261,6 +262,7 @@ void fishMockSet(uint8_t n);  // (fishing_v2.h: Reel Fishing's mockups)
 bool lvMomentOn();
 bool lvMomentTap();
 void lvMomentStart(uint8_t kind, int16_t outDex, bool outShiny, uint16_t outLevel, const char *outName);
+void lvMomentHold(int32_t t);
 void lvMomentRender();
 bool lvCardUp();
 void lvCardCheck(bool homeFree);
@@ -1701,6 +1703,9 @@ void handleSerial() {
     Serial.println();
     Serial.println("DONE");
 #ifdef BOARD_HOST
+  } else if (line.startsWith("LVMT ")) {  // ...the moment at home held at t ms (-1: running), for a test copy's stills
+    lvMomentHold(line.substring(5).toInt());
+    Serial.println("DONE");
   } else if (line.startsWith("KEPT ")) {  // ...one that waits, made up (a computer's test copy): "KEPT dex shiny level [nick]"
     int d = 0, sh = 0, lv = 1;
     char nk[16] = "";
@@ -2401,6 +2406,12 @@ void onTap(int16_t x, int16_t y) {
     buddyPage = 1;  // straight to Battle/Trade/Play; its stats are a swipe away
     buddyFromParty = false;
     buddyMenuOpen = true;
+    return;
+  }
+  // V2: the name: its keyboard, the name as it shows already typed (Fedor)
+  if (homeNameAt(x, y, nullptr)) {
+    sfxPlay(SFX_TAP);
+    openKeyboard();
     return;
   }
   // evolution button: opens the evolve/keep dialog
@@ -7286,12 +7297,37 @@ void renderCard() {
 // ---------- keyboard for renaming ----------
 
 
+// V2 (Fedor: "Clicking on the name on the main screen should just take you to the name change screen with the old name
+// prefilled so you know what happened"): the name as it shows, already typed, its nick or its species' (one the
+// keyboard can type: not a Japanese or Korean species name). OK on the species' own name keeps it without a nick, so
+// the name still follows an evolution
 void openKeyboard() {
   kbOpen = true;
-  strncpy(nameBuf, pet.nick, sizeof(nameBuf) - 1);
+  const char *now = pet.nick[0] || pet.isEgg() ? pet.nick : dexName(pet.speciesId);
+  bool typable = strlen(now) < sizeof(nameBuf);
+  for (const char *c = now; *c; c++) typable = typable && *c >= 32 && *c < 127;
+  strncpy(nameBuf, typable ? now : "", sizeof(nameBuf) - 1);
   nameBuf[sizeof(nameBuf) - 1] = 0;
   nameLen = strlen(nameBuf);
   v2NameKbOpen();  // V2: capitals for an empty name's first letter
+}
+
+// the home's name under a tap: as wide as it's drawn (v2NameText(), size 4), a little round it
+bool homeNameAt(int16_t x, int16_t y, int *box) {
+  if (pet.isEgg()) return false;
+  char name[28];
+  snprintf(name, sizeof(name), "%s%s", pet.shiny ? "*" : "", pet.nick[0] ? pet.nick : dexName(v2ShownSpecies()));
+  setSize(4);
+  int w = textW(name, 4);
+  if (w > 260) w = 260;
+  int x0 = CX - w / 2 - 12, y0 = V2_NAME_Y - 8, bw = w + 24, bh = 46;
+  if (box) {
+    box[0] = x0;
+    box[1] = y0;
+    box[2] = bw;
+    box[3] = bh;
+  }
+  return x >= x0 && x <= x0 + bw && y >= y0 && y <= y0 + bh;
 }
 
 void renderKeyboard() {
@@ -10337,10 +10373,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
       return pressSet(t, EVO_BTN_X, EVO_BTN_Y, EVO_BTN_W, EVO_BTN_H, T(S_EVO_TAP));
     if (!pet.showMedal() && !pet.showMilestone() && pet.wantEvolveButton() && pressIn(x, y, EVO_NO_X, EVO_NO_Y, EVO_NO_W, EVO_NO_H))
       return pressSet(t, EVO_NO_X, EVO_NO_Y, EVO_NO_W, EVO_NO_H, T(S_NOT_NOW));  // V2: NOT NOW
-    if (!pet.showMedal() && !pet.showMilestone() && !pet.wantEvolveButton() && pressIn(x, y, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H)) {
-      snprintf(buf, sizeof(buf), T(S_FAREWELL_BTN), nm);
-      return pressSet(t, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H, buf);
-    }
+    (void)nm;
     return false;
   }
   if (partyPillAt(x, y)) {
@@ -10360,6 +10393,10 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
     return true;
   }
   const char *nm = pet.nick[0] ? pet.nick : dexName(pet.speciesId);
+  {  // V2: the name (its keyboard)
+    int b[4];
+    if (homeNameAt(x, y, b)) return pressSet(t, b[0], b[1], b[2], b[3], nm);
+  }
   if (pet.wantEvolveButton() && pressIn(x, y, EVO_BTN_X, EVO_BTN_Y, EVO_BTN_W, EVO_BTN_H))
     return pressSet(t, EVO_BTN_X, EVO_BTN_Y, EVO_BTN_W, EVO_BTN_H, T(S_EVO_TAP));
   if (pressIn(x, y, FAR_BTN_X, FAR_BTN_Y, FAR_BTN_W, FAR_BTN_H) && pet.canRunawayNow()) {

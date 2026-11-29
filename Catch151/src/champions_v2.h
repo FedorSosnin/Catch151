@@ -287,13 +287,19 @@ static PmdMon lvOutPmd;  // the one going to the Pokedex, while it's caught
 #define LV_SHAKE_MS 400
 #define LV_TIP_DEG 22
 #define LV_SEND_MS 5200   // SEND's catch (three shakes) and its panel
-#define LV_SWAP_MS 7400   // a swap's, and a raise's
-#define LV_SWAP_GONE 2600  // the ball gone into the Pokedex
-#define LV_SWAP_THROW 2900
-#define LV_SWAP_LAND 3500
-#define LV_SWAP_OPEN 3700
-#define LV_SWAP_OUT 4400
+// A swap's, and a raise's: the one with you caught (one shake: it clicks shut at 2050), the ball resting shut a second with
+// its shine, then gone into the Pokedex; then the new one's ball, thrown in from the left side (Fedor: "give a second
+// between the old pokeball closing ... before the new one gets thrown. Then have another ball bring out the new one
+// from a different side"), and the new one out of it
+#define LV_SWAP_MS 8050
+#define LV_SWAP_GONE 3150  // (the shine over: the ball shrinks away into the Pokedex)
+#define LV_SWAP_THROW 3450
+#define LV_SWAP_LAND 4150
+#define LV_SWAP_OPEN 4350
+#define LV_SWAP_OUT 5050
 bool lvMomentOn() { return lvMoment != LVM_NONE; }
+static int32_t lvMomentHeld = -1;  // a computer's test copy: the moment held at this time (the console's LVMT), for stills
+void lvMomentHold(int32_t t) { lvMomentHeld = t; }
 
 // a Pokemon at (cx, feet), s times its pixels times g, its colours pulled amt/256 toward tint, blended in by a (as
 // v2PmdAway(), which it follows)
@@ -428,7 +434,7 @@ bool lvMomentTap() {
   return true;
 }
 void lvMomentRender() {
-  uint32_t t = millis() - lvMomentT;
+  uint32_t t = lvMomentHeld >= 0 ? (uint32_t)lvMomentHeld : millis() - lvMomentT;
   if (t >= (lvMoment == LVM_SEND ? (uint32_t)LV_SEND_MS : (uint32_t)LV_SWAP_MS)) {
     lvMomentEnd();
     return;
@@ -454,10 +460,10 @@ void lvMomentRender() {
   } else if (t < LV_SWAP_THROW) {  // the ball shrinks away: into the Pokedex
     float k = (t - LV_SWAP_GONE) / (float)(LV_SWAP_THROW - LV_SWAP_GONE);
     if (k < 0.9f) lvBall(k < 0.5f ? 2 : 1, 0, CX, ballY - 30 * k);
-  } else if (t < LV_SWAP_LAND) {  // the new one's ball: thrown out from you, up and over, to where yours stood
+  } else if (t < LV_SWAP_LAND) {  // the new one's ball: thrown in from the left side, up and over, to where yours stood
     float k = (t - LV_SWAP_THROW) / (float)(LV_SWAP_LAND - LV_SWAP_THROW);
-    float bx = CX - 70 + 70 * k, by = 470 + (ballY - 470) * k - 130 * sinf(k * 3.14159f);
-    lvBall(k < 0.5f ? 2 : 3, t * 0.9f, bx, by);
+    float bx = 14 + (CX - 14) * k, by = 250 + (ballY - 250) * k - 130 * sinf(k * 3.14159f);
+    lvBall(k < 0.5f ? 2 : 3, -(float)t * 0.9f, bx, by);  // (spinning the other way: it comes from the left)
   } else if (t < LV_SWAP_OPEN) {  // on the ground, still for a moment
     v2PetShadow(CX, PET_GROUND - 2, 20);
     lvBall(3, 0, CX, ballY);

@@ -426,6 +426,20 @@ static void v2CardMon(int feet, int maxH, uint8_t maxS) {
   drawPmdAct(PMD_IDLE, CX, feet, millis(), true, false, maxS);
   gPmdForceScale = 0;
 }
+// The streak's flame (Fedor: "It can be a flame, just not a triangle"; the card's was two flat triangles, from V1's
+// look): pixel art in the game's style, outlined in its ink, a tall tongue and a small one beside it, orange shaded
+// down its right side, a yellow core with a pale heart, the trophy room's flame rosette's colours. Its top left at (x, y), cell px a pixel: small (8 x 10) on the
+// card's line, beside the bond's heart, and big (11 x 13) on a streak's banner
+static void v2StreakFlame(int x, int y, int cell, bool small) {
+  static const char *const BIG[13] = { "....k......", "...kok.....", "...koRk....", "...koRk..k.", "..kooRk.kok",
+                                       "..koooRkoRk", ".koyooRRoRk", ".koyyooRRk.", "koyyyyyoRk.", "koywwyyoRRk",
+                                       ".koywyyoRk.", "..koooRRk..", "...kkkkk..." };
+  static const char *const SMALL[10] = { "..k.....", ".kok....", ".koRk.k.", "kooRkkok", "koyoRoRk",
+                                         "koyyoRRk", "koywyoRk", "koywyoRk", ".koyoRk.", "..kkkk.." };
+  const ScKey k[5] = { { 'k', 0x1B1B25 }, { 'o', 0xF5863D }, { 'R', 0xC85F22 }, { 'y', 0xF8D038 }, { 'w', 0xFFF8C8 } };
+  if (small) scSprite(SMALL, 10, x, y, cell, k, 5);
+  else scSprite(BIG, 13, x, y, cell, k, 5);
+}
 // The Profile: its name alone on the board (Fedor: room for a long one), the level in white under it as the
 // Pokedex has its number, with the species before it under a nickname ("PIKACHU Lv.22"); your Pokemon big on the
 // rug; in the panel the streak by its flame (the best at the right), the bond by a heart with its bar, the
@@ -456,8 +470,7 @@ static void v2CardProfile() {
   int h = (ageOwn ? 3 : 2) * V2_CARD_ROW + 16, feet = v2CardTop(h) - 10;
   v2CardMon(feet, feet - top - 6, 4);
   int y = v2CardPanel(h);
-  gfx->fillTriangle(110, y + 1, 103, y + 14, 117, y + 14, UI_BAR_BAD);  // the streak, by its flame
-  gfx->fillTriangle(110, y + 6, 106, y + 14, 114, y + 14, UI_BAR_WARN);
+  v2StreakFlame(102, y - 2, 2, true);  // the streak, by its flame
   gfx->setTextColor(UI_INK);
   setCur(V2_CARD_TX, y);
   printT(streak);
@@ -2718,7 +2731,8 @@ static void v2NameKbKey(int c) {
   } else if (c == V2K_BKSP) {
     if (nameLen) nameBuf[--nameLen] = 0;
   } else if (c == V2K_OK) {
-    pet.rename(nameBuf);
+    // (the species' own name, as it was filled in: no nick, so the name still follows an evolution)
+    pet.rename(!pet.isEgg() && !strcasecmp(nameBuf, dexName(pet.speciesId)) ? "" : nameBuf);
     kbOpen = false;
   } else if (nameLen < sizeof(nameBuf) - 1) {
     nameBuf[nameLen++] = (char)c;
@@ -3447,9 +3461,7 @@ static void v2MedalBanner(const char *l1, const char *l2, bool medal, int dy) {
     const ScKey k[2] = { { 'k', 0x8A5A10 }, { 'f', 0xFFFFFF } };
     scSprite(STAR, 7, 223, 152 + dy, 3, k, 2);
   } else {
-    static const char *const FLAME[8] = { "...r...", "..rr...", "..rrr..", ".rryrr.", ".ryyyr.", "rryyyrr", ".ryyyr.", "..rrr.." };
-    const ScKey k[2] = { { 'r', 0xE8503A }, { 'y', 0xFFE060 } };
-    scSprite(FLAME, 8, 223, 150 + dy, 3, k, 2);
+    v2StreakFlame(217, 143 + dy, 3, false);  // a streak's: its flame
   }
   v2Panel(104, 204 + dy, 362, 266 + dy, 10);
   gfx->setTextColor(C565(0xc0, 0x84, 0x10));
