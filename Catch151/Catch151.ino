@@ -1161,6 +1161,10 @@ void handleSerial() {
     batDiagPrint(line == "BATLOG");
     Serial.println("DONE");
     return;
+  } else if (line.startsWith("BATCAL ")) {  // "BATCAL 4185": the cell now by a multimeter, in mV, on USB; 0 forgets it
+    batCalibrate(line.substring(7).toInt());
+    Serial.println("DONE");
+    return;
   } else if (line == "LCD") {  // the refills since the last LCD: frames, longest gap between two (us), gaps over 50 ms
     uint32_t n, gap, late;
     panel->timing(&n, &gap, &late);

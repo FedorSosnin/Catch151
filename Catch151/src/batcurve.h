@@ -73,8 +73,8 @@ struct BatMonitor {
 // move it 10 mV or less (2026-11-23, test/test_batcurve.cpp has the log). So: a reading twice a second, and the
 // middle of the last 2 seconds against the middle of 2 seconds a little before. A rise of BAT_STEP_MV or more is
 // "plugged in", a fall as big "unplugged". Near the top the charger holds the cell at 4.2 V and the current fades,
-// so there's no clear step at the end: after BAT_FULL_MS up there it counts as charged (the Knomi's PMU stops saying
-// "charging" then too).
+// so there's no clear step at the end: after BAT_FULL_MS up there, once the charger's 4.2 V has been seen (below), it
+// counts as charged (the Knomi's PMU stops saying "charging" then too).
 // A board started while plugged in sees no step. For that, the slow climb: on the bench board the one-minute
 // averages went 3725, 3729, 3733, 3741 mV while charging at about 20%, and on the cell alone they only fall. A load
 // that stops (the music, Wi-Fi) lifts them once and then they sit still. So four one-minute averages, each at least
@@ -95,23 +95,72 @@ struct BatMonitor {
 // doesn't make it dance.
 #define BAT_LIFT_MV 100                   // the steps seen on the bench board: 91 to 115 mV
 
+// Each board reads the cell a little high or low: the divider's two resistors and the ADC each have a tolerance,
+// and on the flat middle of the curve a few mV are a lot of percent. Fedor's read a full cell as 4.10 V
+// (2026-11-28), so it never showed more than 87%. But the charger (ETA6098) holds the cell at 4.2 V at the end of a
+// charge while its current fades, so a board can learn its own reading of 4.2 V there: while charging, the
+// one-minute averages stop climbing and sit still (within BAT_CV_BAND for BAT_FLAT_N minutes). cal is then BAT_CV_MV
+// over that reading, in 1/10000. rtcbat.cpp keeps it in NVS, and BATCAL on the console sets it from a multimeter
+// instead. Steps, climbs and falls are told from the readings as they come; the top and the percentage are
+// calibrated.
+// The end of a charge: on USB the board runs from USB, not from the cell (docs/WAVESHARE_21.md). So once the charger
+// lets go (at 130 mA) the cell just rests, a few tens of mV under 4.2 V, and unplugging it then moves it by a load's
+// 10 to 20 mV, too little to see as a step. So a charge also ends when a minute is BAT_DROP_MV under the charge's
+// highest and still falling (charging, it only climbs or sits still). Ended at the top, it's full: 100% for as long as
+// it stays at the top. A board started on USB with a full cell finds that too, by the minutes sitting still up
+// there; on the cell alone they keep falling.
+#define BAT_CV_MV 4200                    // the charger's constant voltage, at the end of a charge
+#define BAT_CAL_ONE 10000                 // cal: the reading times cal / 10000
+#define BAT_CAL_MIN 9600                  // learnt or set, it stays within 4% either way
+#define BAT_CAL_MAX 10400
+#define BAT_CAL_STEP 5                    // (0.05%: smaller changes aren't saved)
+#define BAT_AVG_N 10                      // one-minute averages kept
+#define BAT_FLAT_N 10                     // minutes sitting still: the charger's 4.2 V while charging, full otherwise
+#define BAT_CV_BAND 4                     // mV, the most those minutes may differ
+#define BAT_DROP_MV 15                    // charging: a minute this far under the charge's highest, and falling
+
 struct BatPlugDetect {
   int16_t mv[BAT_PLUG_WIN] = {};
   uint8_t n = 0;
   bool charging = false;
+  bool full = false;                      // charged: 100% while it stays at the top
   uint32_t topSince = 0;
   int32_t minSum = 0;                     // this minute's readings
   uint8_t minN = 0, avgN = 0;
-  int16_t avg[BAT_CLIMB_N] = {};          // the last minutes' averages, oldest first
+  int16_t avg[BAT_AVG_N] = {};            // the last minutes' averages, oldest first
   int16_t lift = 0;                       // while charging: how far the charger lifts the reading
+  int16_t chgTop = 0;                     // this charge's highest minute
+  int16_t cvMv = 0;                       // this charge's 4.2 V as read (0: not seen)
+  uint16_t cal = BAT_CAL_ONE;             // this board's correction (above)
+  uint16_t calSaved = BAT_CAL_ONE;        // the one in NVS
+  bool calNew = false;                    // cal has moved from it: rtcbat.cpp saves it
   int8_t shown = -1;                      // the percentage last given (-1: none yet)
 
+  int calMv(int raw) const { return (int)((int32_t)raw * cal / BAT_CAL_ONE); }
   void forgetClimb() { minSum = 0; minN = avgN = 0; }
+  void startCharge(int l) { charging = true; full = false; topSince = 0; lift = (int16_t)l; chgTop = 0; cvMv = 0; }
+  void stopCharge(bool done) { charging = false; full = done; topSince = 0; forgetClimb(); }
   bool climbing() const {
     if (avgN < BAT_CLIMB_N) return false;
+    const int16_t *a = avg + avgN - BAT_CLIMB_N;
     for (int i = 1; i < BAT_CLIMB_N; i++)
-      if (avg[i] - avg[i - 1] < BAT_CLIMB_STEP) return false;
-    return avg[BAT_CLIMB_N - 1] - avg[0] >= BAT_CLIMB_MV;
+      if (a[i] - a[i - 1] < BAT_CLIMB_STEP) return false;
+    return a[BAT_CLIMB_N - 1] - a[0] >= BAT_CLIMB_MV;
+  }
+  // if the last BAT_FLAT_N minutes sat still (within BAT_CV_BAND): the newer half's average (the first may still be
+  // the end of a climb); else 0
+  int flatMv() const {
+    if (avgN < BAT_FLAT_N) return 0;
+    const int16_t *a = avg + avgN - BAT_FLAT_N;
+    int lo = a[0], hi = a[0];
+    int32_t sum = 0;
+    for (int i = 0; i < BAT_FLAT_N; i++) {
+      if (a[i] < lo) lo = a[i];
+      if (a[i] > hi) hi = a[i];
+      if (i >= BAT_FLAT_N / 2) sum += a[i];
+    }
+    const int h = BAT_FLAT_N - BAT_FLAT_N / 2;
+    return hi - lo <= BAT_CV_BAND ? (int)((sum + h / 2) / h) : 0;
   }
 
   static int mid4(const int16_t *v) {  // the middle two of four, averaged
@@ -120,17 +169,20 @@ struct BatPlugDetect {
       for (int j = i; j > 0 && a[j] < a[j - 1]; j--) { int t = a[j]; a[j] = a[j - 1]; a[j - 1] = t; }
     return (a[1] + a[2]) / 2;
   }
-  // the percentage to show for this (smoothed) voltage
+  // the percentage to show for this (smoothed) reading
   int percent(int mvNow, uint32_t now) {
-    int l = 0;
-    if (charging) {
-      l = lift;
-      if (topSince) {
-        uint32_t e = now - topSince;
-        l = e >= BAT_FULL_MS ? 0 : (int)((int64_t)lift * (int64_t)(BAT_FULL_MS - e) / (int64_t)BAT_FULL_MS);
+    int c = 100;
+    if (!full) {
+      int l = 0;
+      if (charging) {
+        l = lift;
+        if (topSince) {
+          uint32_t e = now - topSince;
+          l = e >= BAT_FULL_MS ? 0 : (int)((int64_t)lift * (int64_t)(BAT_FULL_MS - e) / (int64_t)BAT_FULL_MS);
+        }
       }
+      c = batPercentFromMv(calMv(mvNow - l));
     }
-    int c = batPercentFromMv(mvNow - l);
     if (shown < 0 || (charging ? c > shown : c < shown)) shown = (int8_t)c;
     return shown;
   }
@@ -141,18 +193,44 @@ struct BatPlugDetect {
     if (charging != was) shown = -1;  // the number starts again from the next reading, the other way round
     return charging;
   }
+  // a new one-minute average, avg[avgN - 1]
+  void newMinute() {
+    int a = avg[avgN - 1];
+    if (!charging) {
+      if (climbing()) { startCharge(BAT_LIFT_MV); return; }
+      if (full) {
+        if (calMv(a) < BAT_FULL_MV) full = false;  // on the cell, under the top: the curve again, only down
+      } else {
+        int f = flatMv();
+        if (f && calMv(f) >= BAT_FULL_MV) { full = true; shown = -1; }  // sitting still at the top: full, on USB
+      }
+      return;
+    }
+    if (a > chgTop) chgTop = (int16_t)a;
+    int f = flatMv();
+    if (f > cvMv) {  // the charger's 4.2 V: the highest a charge sits still at
+      int c = (BAT_CV_MV * BAT_CAL_ONE + f / 2) / f;
+      if (c >= BAT_CAL_MIN && c <= BAT_CAL_MAX) {
+        cvMv = (int16_t)f;
+        cal = (uint16_t)c;
+        if (c - calSaved >= BAT_CAL_STEP || calSaved - c >= BAT_CAL_STEP) calNew = true;
+      }
+    }
+    if (avgN >= 2 && chgTop - a >= BAT_DROP_MV && a < avg[avgN - 2])
+      stopCharge(cvMv || calMv(chgTop) >= BAT_FULL_MV);  // the charger let go (full, at the top) or it was unplugged
+  }
   void sampleIn(int mvNow, uint32_t now) {
-    if (mvNow < 2500) { n = 0; charging = false; topSince = 0; forgetClimb(); return; }  // no cell
+    if (mvNow < 2500) { n = 0; stopCharge(false); return; }  // no cell
     minSum += mvNow;
     if (++minN == BAT_MIN_READS) {
-      if (avgN == BAT_CLIMB_N) {
-        for (int i = 1; i < BAT_CLIMB_N; i++) avg[i - 1] = avg[i];
+      if (avgN == BAT_AVG_N) {
+        for (int i = 1; i < BAT_AVG_N; i++) avg[i - 1] = avg[i];
         avgN--;
       }
-      avg[avgN++] = (int16_t)(minSum / BAT_MIN_READS);
+      avg[avgN++] = (int16_t)((minSum + BAT_MIN_READS / 2) / BAT_MIN_READS);
       minSum = 0;
       minN = 0;
-      if (!charging && climbing()) { charging = true; topSince = 0; lift = BAT_LIFT_MV; }
+      newMinute();
     }
     if (n == BAT_PLUG_WIN) {
       for (int i = 1; i < BAT_PLUG_WIN; i++) mv[i - 1] = mv[i];
@@ -164,21 +242,19 @@ struct BatPlugDetect {
     if (n == BAT_PLUG_WIN) {
       int before = mid4(mv);
       if (recent - before >= BAT_STEP_MV) {
-        if (!charging) { charging = true; topSince = 0; lift = 0; }
+        if (!charging) startCharge(0);
         if (recent - before > lift) {  // it's seen half-way through the step: the lift grows for a second or two
           lift = (int16_t)(recent - before);
           shown = -1;
         }
         forgetClimb();  // (its minutes straddle the step)
       } else if (before - recent >= BAT_STEP_MV) {
-        charging = false;
-        topSince = 0;
-        forgetClimb();
+        stopCharge(false);
       }
     }
-    if (charging && recent >= BAT_FULL_MV) {
+    if (charging && calMv(recent) >= BAT_FULL_MV) {
       if (!topSince) topSince = now ? now : 1;
-      else if (now - topSince >= BAT_FULL_MS) { charging = false; topSince = 0; forgetClimb(); }
-    } else topSince = 0;
+      else if (now - topSince >= BAT_FULL_MS && cvMv) stopCharge(true);  // (only once the charger's 4.2 V is seen:
+    } else topSince = 0;                                                   // a slow climb may be up here a while)
   }
 };

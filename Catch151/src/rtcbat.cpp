@@ -456,8 +456,25 @@ static uint32_t batT = 0, batPoll = 2000;
 static int batMv = 0, batSmooth = 0;
 static BatPlugDetect batPlug;
 static void batLogStart();
+// This board's correction (batcurve.h): learnt from the charger's 4.2 V, or set by BATCAL; kept apart from the save
+static void batCalLoad() {
+  Preferences p;
+  p.begin("bat", false);  // (read-write: read-only, a namespace not made yet logs an error at each boot)
+  uint16_t c = p.getUShort("cal", BAT_CAL_ONE);
+  p.end();
+  if (c >= BAT_CAL_MIN && c <= BAT_CAL_MAX) batPlug.cal = batPlug.calSaved = c;
+}
+static void batCalSave() {
+  Preferences p;
+  p.begin("bat", false);
+  if (batPlug.cal == BAT_CAL_ONE) p.remove("cal");
+  else p.putUShort("cal", batPlug.cal);
+  p.end();
+  batPlug.calSaved = batPlug.cal;
+}
 bool batBegin() {
   analogSetPinAttenuation(BAT_ADC_PIN, ADC_11db);
+  batCalLoad();
   batLogStart();
   return true;
 }
@@ -475,7 +492,7 @@ static void batRead() {
 }
 int batPercent() { batRead(); return batSmooth ? batPlug.percent(batSmooth, millis()) : -1; }
 bool batCharging() { return batPlug.charging; }
-int batMillivolts() { batRead(); return batMv; }
+int batMillivolts() { batRead(); return batMv ? batPlug.calMv(batMv) : 0; }
 bool batShouldShutdown() { return false; }
 void batPowerOff() {}
 bool usbPresent() { return true; }
@@ -516,20 +533,52 @@ void batTick() {
   batPlug.sample(mv, now);
   if (batPlug.charging != was) {
     batSmooth = mv;  // the step: the smoothing starts again from it, not sliding across it
-    Serial.printf("bat: %s (%d mV, lift %d)\n", batPlug.charging ? "charging" : "not charging", mv, batPlug.lift);
+    Serial.printf("bat: %s (%d mV, lift %d)%s\n", batPlug.charging ? "charging" : "not charging", batPlug.calMv(mv),
+                  batPlug.lift, batPlug.full ? ", full" : "");
+  }
+  if (batPlug.calNew) {  // it found the charger's 4.2 V
+    batPlug.calNew = false;
+    batCalSave();
+    Serial.printf("bat: the charger's 4.2 V reads %d mV here: readings now x%d/%d\n", batPlug.cvMv, batPlug.cal,
+                  BAT_CAL_ONE);
   }
   batLogMv[batLogN % BAT_LOG_N] = (int16_t)mv;
   batLogChg[batLogN % BAT_LOG_N] = batPlug.charging;
   batLogN++;
 }
 void batDiagPrint(bool all) {
-  Serial.printf("bat mv=%d smooth=%d pct=%d chg=%d lift=%d rst=%d up=%lus\n", batRawMv(), batSmooth,
-                batSmooth ? batPlug.percent(batSmooth, millis()) : -1, batPlug.charging ? 1 : 0, batPlug.lift,
-                (int)esp_reset_reason(), (unsigned long)(millis() / 1000));
+  int raw = batRawMv();
+  Serial.printf("bat mv=%d raw=%d smooth=%d pct=%d chg=%d full=%d lift=%d cal=%u cv=%d top=%d rst=%d up=%lus\n",
+                batPlug.calMv(raw), raw, batSmooth, batSmooth ? batPlug.percent(batSmooth, millis()) : -1,
+                batPlug.charging ? 1 : 0, batPlug.full ? 1 : 0, batPlug.lift, batPlug.cal, batPlug.cvMv,
+                batPlug.chgTop, (int)esp_reset_reason(), (unsigned long)(millis() / 1000));
   if (!all) return;
   uint32_t n = batLogN < BAT_LOG_N ? batLogN : BAT_LOG_N;
   for (uint32_t i = batLogN - n; i < batLogN; i++)
     Serial.printf("%u %d %u\n", (unsigned)i, batLogMv[i % BAT_LOG_N], batLogChg[i % BAT_LOG_N]);
+}
+// BATCAL: the cell's voltage now by a multimeter (on USB, where the cell carries no load), so this board reads
+// right; 0 forgets it (the charger's 4.2 V teaches it again at the end of a charge)
+void batCalibrate(int trueMv) {
+  if (trueMv <= 0) {
+    batPlug.cal = BAT_CAL_ONE;
+    batCalSave();
+    batPlug.shown = -1;  // the number starts again from the corrected reading (it only goes one way)
+    Serial.println("bat: correction forgotten");
+    return;
+  }
+  int32_t sum = 0;
+  for (int i = 0; i < 8; i++) sum += batRawMv();
+  int raw = (int)(sum / 8);
+  int c = raw >= 2500 ? (int)(((int64_t)trueMv * BAT_CAL_ONE + raw / 2) / raw) : 0;
+  if (c < BAT_CAL_MIN || c > BAT_CAL_MAX) {
+    Serial.printf("bat: %d mV against a reading of %d mV is more than 4%% apart: not kept\n", trueMv, raw);
+    return;
+  }
+  batPlug.cal = (uint16_t)c;
+  batCalSave();
+  batPlug.shown = -1;
+  Serial.printf("bat: %d mV read as %d: readings now x%d/%d\n", trueMv, raw, c, BAT_CAL_ONE);
 }
 #else
 bool batBegin() { return false; }

@@ -58,6 +58,7 @@ bool usbPresentNow();             // uncached (one I2C read): to decide whether 
 #ifdef BOARD_WS21
 void batTick();                   // in the loop: reads the cell twice a second (the charging guess)
 void batDiagPrint(bool all);      // console BAT; BATLOG also the last 2 minutes (mV, charging)
+void batCalibrate(int trueMv);    // console BATCAL: the cell's voltage by a multimeter, so this board reads right (0 forgets)
 #endif
 
 // AXP2101 PWR button: long press 4s = physical power-off (RTC stays alive);

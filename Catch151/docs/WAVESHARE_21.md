@@ -342,7 +342,8 @@ Console commands for testing (115200 baud on the "UART" port; none of them is sa
 | `HOLD n` | The game stops for n seconds; only the panel's refill runs. |
 | `WIFIOFF` | Wi-Fi off until the next start. |
 | `SHOT` | The panel's 480 × 480 as shown, RGB565 (the rows made as the refill makes them). |
-| `BAT` | The cell now: mV, the smoothed mV, the percentage, whether it charges (`chg`), the lift taken off while charging, the reset reason (`rst`) and the time since the start. |
+| `BAT` | The cell now: mV (corrected, see [Battery](#battery)), the `raw` reading, the smoothed one, the percentage, whether it charges (`chg`), whether it counts as `full`, the lift taken off while charging, the correction (`cal`, 10000 = none), the charger's 4.2 V as this board reads it (`cv`, 0 until a charge has shown it), this charge's highest minute (`top`), the reset reason (`rst`) and the time since the start. |
+| `BATCAL mV` | The cell's voltage now by a multimeter, in mV, taken with the board on USB (the cell then carries no load). The board keeps the correction that makes its reading match. `BATCAL 0` forgets it. |
 | `BATLOG` | The last 2 minutes, twice a second: mV and `chg`. It lasts through a restart that isn't a power cut, marked by a 0. The board also prints `bat: charging` when it changes, and `bat: start` with the reset reason. |
 
 ## Sound
@@ -485,15 +486,35 @@ soldering on the board:
 - **The level:** the cell's voltage through the 1/3 divider on GPIO 4, turned into a percentage by the LiPo curve.
   Nothing on the board says whether USB is in or the cell is charging, so the code treats the board as always on
   USB for now (no light sleep, no low-battery shutdown).
+- **Each board's reading is corrected.** The divider's two resistors and the ADC each have a tolerance, so a board
+  reads the cell a little high or low. On the flat middle of the curve a few mV are a lot of percent.
+  - Fedor's bench board read a full cell as 4.10 V, so it never showed more than 87% (2026-11-28). The bring-up
+    plan's multimeter check had never been done.
+  - The charger holds the cell at 4.2 V at the end of a charge, while its current fades. So the board learns its own
+    reading of 4.2 V there: while charging, the one-minute averages stop climbing and sit still, within 4 mV for
+    10 minutes. Readings are then scaled to make that 4.2 V. The correction stays within 4% either way, is kept in
+    NVS (`bat`, `cal`, apart from the save), and the console prints `bat: the charger's 4.2 V reads ...`.
+  - So a new board reads as it always did until its first charge reaches the top. `BATCAL` sets the correction
+    straight away from a multimeter.
 - **Charging:** told from the cell's voltage instead. When the charger starts or stops, the voltage jumps. On the
   bench board (a 2000 mAh cell, charged at about 2 A) it rose about 100 mV within half a second of plugging in, and
   fell about 115 mV on unplugging. Its own loads move it 10 mV or less. The firmware reads it twice a second. A
   rise of 40 mV or more means plugged in, a fall as big means unplugged (`BatPlugDetect` in `src/batcurve.h`).
-  - After 30 minutes at the top (4.15 V or more), it counts as charged and the bolt goes.
+  - On USB the board runs from USB, not from the cell: the "UART" and "USB" ports feed it through diodes, and
+    the cell through a discrete ideal diode (Q1, Q2, Q3). So once the charger lets go (130 mA) the cell just rests,
+    a few tens of mV under 4.2 V. Unplugging it then moves it by a load's 10 to 20 mV, too little to see as a
+    jump. So a charge also ends when a one-minute average is 15 mV under the charge's highest and still falling.
+    While charging the averages only climb or sit still.
+  - Ended at the top, it's **full**: the bolt goes and it shows 100% for as long as the cell stays at the top
+    (4.15 V or more). Unplugged, it drops below that within a few minutes, to about 95%, and then goes down with
+    the curve.
+  - After 30 minutes at the top (4.15 V or more), once the charger's 4.2 V has been seen, it counts as charged too.
   - A board started while plugged in (after a flash, an update or a crash) sees no jump. It goes by the slow climb
     instead: while charging, the voltage rose about 6 mV a minute (3725, 3729, 3733, 3741 mV, one minute apart).
     Four one-minute averages, each at least 2 mV over the one before and 10 mV in all, mean charging. So the bolt
-    comes about 4 minutes after a start. Near the top, where the voltage holds still, it doesn't come.
+    comes about 4 minutes after a start. Near the top, where the voltage holds still, it doesn't come. A full cell
+    there is found another way: ten minutes sitting still at the top means full (on the cell alone it keeps
+    falling).
   - With R7 swapped for a gentler charge (above), the jump is smaller. At about 0.5 A it may be near the 40 mV limit:
     check with `BATLOG` while plugging in.
   - Charging lifts the voltage by that same jump, so the percentage would leap too (8% on the cell, 37% plugged in,
@@ -592,9 +613,10 @@ it works.
    right and +Y down. Then test tilt in Berry Drop and the screen turning.
 9. **Backlight.** Let it dim and switch off, then wake it. No flicker at any level (try 5 kHz if it flickers).
 10. **Clock.** Set Wi-Fi, let it take network time, restart without Wi-Fi: the time should still be right.
-11. **Battery.** Fix the 2 A charging first (above). Then plug in a protected cell, compare the `HEALTH` line's mV
-    with a multimeter, and adjust `BAT_ADC_RATIO`. The home screen's percentage should then match a full cell
-    (100%) and a nearly flat one.
+11. **Battery.** Fix the 2 A charging first (above). Then plug in a protected cell. Each board corrects its own
+    reading at the end of its first full charge (see [Battery](#battery)). To check it, or set it at once, measure
+    the cell with a multimeter while on USB and type `BATCAL` with that many mV. `BAT`'s mV should then match the
+    multimeter, and the home screen should show 100% for a full cell.
 12. **Sound.** Wire the MAX98357A, uncomment `WS21_AUDIO_I2S`, start with the gain pin open.
 13. **Soak.** 24 hours on battery, watching the `HEALTH` lines. Then measure the current at idle, dimmed and off.
 14. **Then the case.**
