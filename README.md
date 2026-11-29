@@ -13,7 +13,7 @@
   <a href="Catch151/relay/README.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcatch151-relay.fedor-dd0.workers.dev%2Fstats&query=%24.online&label=live%20players&color=2ea043&cacheSeconds=300" alt="Live players right now"></a>
 </p>
 
-**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play nine mini games by tapping and tilting, the newest Pic Snap, a camera on Knomi Island, then BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
+**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play nine mini games by tapping and tilting, the newest Pic Snap, a camera on Knomi Island, then BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
 
 | | |
 |:--:|:--:|
@@ -80,11 +80,11 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 | | | |
 |:--:|:--:|:--:|
-| ![The card's profile: Pikachu on the rug, its streak, bond, favorite berry and age](Catch151/docs/images/v2/card-profile.png) | ![Battle stats: ATK, DEF, SPD and weight in bars, and the battle wins](Catch151/docs/images/v2/card-battle.png) | ![Progress: the level, the time to the next, and when it evolves](Catch151/docs/images/v2/card-progress.png) |
+| ![The card's profile: Pikachu on the rug, its streak of 16 days by a flame, its bond, its favorite berry still to find, and its age](Catch151/docs/images/v2/card-profile.png) | ![Battle stats: ATK, DEF, SPD and weight in bars, and the battle wins](Catch151/docs/images/v2/card-battle.png) | ![Progress: the level, the time to the next, and when it evolves](Catch151/docs/images/v2/card-progress.png) |
 | **Its card** | **Battle stats** | **How close it is to evolving** |
 | ![Charizard using a fire attack on a wild Pikachu](Catch151/docs/images/v2/battle.png) | ![The catch: Master, Poké and Ultra Balls along the bottom, a Pokémon running](Catch151/docs/images/v2/catch-aim.png) | ![The ball holds with a sparkle, then Caught GENGAR! with three stars, new in the Pokédex](Catch151/docs/images/v2/caught.gif) |
 | **Battle wild Pokémon** | **Pick a ball and throw** | **Catch them, 1 to 3 ★** |
-| ![The Pokédex at 54 of 151, with stars, the shinies sparkling](Catch151/docs/images/v2/pokedex.gif) | ![Knomi Island: the round island with five zones, the coast's foam and waves moving](Catch151/docs/images/v2/travel.gif) | ![The Forest's Pokémon: 23 of 41, with Search](Catch151/docs/images/v2/zone.png) |
+| ![The Pokédex at 16 of 151: a level tag on each one raised, LV12 and LV16 in grey, 100 in gold, each one's stars along the bottom, and a shiny Charizard sparkling](Catch151/docs/images/v2/pokedex.gif) | ![Knomi Island: the round island with five zones, the coast's foam and waves moving](Catch151/docs/images/v2/travel.gif) | ![The Forest's Pokémon: 23 of 41, with Search](Catch151/docs/images/v2/zone.png) |
 | **Fill the Pokédex** | **Travel Knomi Island** | **See what's missing** |
 | ![The games: four cartridges a page on a Game Boy's screen, your gamer tag RED on its label with EDIT, then the arrow turns to page 2, Dungeon Crawler, Reel Fishing, Pinball and BerryMatch, and page 3, Pic Snap](Catch151/docs/images/v2/games.gif) | ![Rock Hopper's how-to card over the game, PLAYING AS RED with EDIT at its top](Catch151/docs/images/v2/howto.png) | ![Berry Drop's end: the score, Play Again! and the Repel bar](Catch151/docs/images/v2/game-end.png) |
 | **Eight mini games** | **How to play, before each game** | **Play Again!** |
@@ -94,8 +94,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **The backpack** | **Bath time** | **New medals** |
 | ![Pikachu walking with Eevee and Squirtle visiting, and the Party Boost button](Catch151/docs/images/v2/buddies.gif) | ![A buddy's menu over the home: Battle, Trade, Play](Catch151/docs/images/v2/buddy-menu.png) | ![Play together with Pikachu: Volley Ball, Showdown and PikaSurf for two, the Game Boy's power light flickering](Catch151/docs/images/v2/play-together.gif) |
 | **Buddies visit** | **Battle, trade or play** | **Games for two** |
-| ![Say goodbye? Goodbye or Stay together](Catch151/docs/images/v2/goodbye.png) | ![Release GENGAR? It goes back to the wild](Catch151/docs/images/v2/release.png) | ![Settings: the clock, set automatically, Sound and Music each on a slider from 0 to 3, the language, and Start Over](Catch151/docs/images/v2/settings.png) |
-| **One day, a goodbye** | **Let it go** | **Settings** |
+| ![The name keyboard, PIKACHU already typed in, opened by a tap on the name at home](Catch151/docs/images/v2/name-keyboard.png) | ![Charizard's page in the Pokédex, gold for a 100: Swap to BLAZE? Back at Lv.100. PIKACHU goes to your Pokédex, Lv.73. YES or BACK](Catch151/docs/images/v2/lv100-swap-ask.png) | ![Settings: the clock, set automatically, Sound and Music each on a slider from 0 to 3, the language, and Start Over](Catch151/docs/images/v2/settings.png) |
+| **Tap its name to rename it** | **Swap to one you raised** | **Settings** |
 
 ## What's in it
 
@@ -115,9 +115,11 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Fill the Pokédex.** All 151, with their shiny forms, each caught with 1 to 3 stars. Every entry turns round to show its Pokémon from all sides. **[View the Pokédex](https://fedorsosnin.github.io/Catch151/sprites/)**: all of them, regular and shiny, in every view.
 
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Keep every one you raise.** New: the **[Lv 100 Club](#new-the-lv-100-club)**. Every Pokémon you raise stays in your Pokédex at its level, resting until you want it back. Swap back to any of them, raise a new one from any form you've caught, and the ones you take to 100 join the club.
+
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Travel Knomi Island.** Five zones on a round island that's alive: foam runs round the coast, the pines sway and the Mansion's windows light up and go dark. See what's still missing in each, then follow the pier out to Knomi Tower.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Snap a photo.** New: **Pic Snap**, the newest mini game: a camera on Knomi Island. A wild Pokémon pops out of the grass, the sea or the dark in each of ten places while the lens hunts for focus; snap it sharp and in the middle for up to 100 points a photo, ten photos a roll.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Snap a photo.** **Pic Snap**, the newest mini game: a camera on Knomi Island. A wild Pokémon pops out of the grass, the sea or the dark in each of ten places while the lens hunts for focus; snap it sharp and in the middle for up to 100 points a photo, ten photos a roll.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Match berries.** **BerryMatch**: a board of berries and candy to swap and line up. Your Pokémon runs in to watch from the corners. Three or more of a kind are caught, the rest fall into the gaps and new ones drop in, and chains score more. Line up four or five for a Great, Ultra or Master Ball that catches a whole row, a ring or the whole board.
 
@@ -131,7 +133,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **A trophy room.** All 27 medals as things in one room: badges in a case (Knomi Tower's too), statues, cups, a golden cartridge for holding a high score, a shiny gem, a gleam sweeping over the ones you've won. Tap a group for its shelf, then a medal for how to earn it.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Care for it.** Feed it berries from the backpack, give it a bath and turn the lights off for bed. It evolves when it's ready, and one day it says goodbye and walks off over the hill.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Care for it.** Feed it berries from the backpack, give it a bath and turn the lights off for bed. It evolves when it's ready, and every form it was stays in your Pokédex at its level.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Music and cries.** On the Mac, Windows and the web, original chiptune plays on every screen: a home tune that turns slow and dreamy at night, a Travel tune and a battle theme for each zone, Knomi Tower, the legends, the mini games and more, 33 tracks in all. Every Pokémon has its own cry, when you pet it and when it wins. Hold your Pokémon and tap **Sound** for a slider for the music and one for the effects and cries, each from 0 to 3, and a big **Mute** button. (The Knomi has no speaker, so it stays quiet.) **[Listen to the soundtrack](https://fedorsosnin.github.io/Catch151/music/)**, and see [Original music and sound](#original-music-and-sound).
 
@@ -139,7 +141,32 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Everywhere, in 8 languages.** The Knomi, Mac, Windows and the web, in English, Spanish, French, German, Italian, Portuguese, Japanese and Korean. Updates install themselves, and your Pokémon is kept.
 
-## New: Pic Snap
+## New: The Lv 100 Club
+
+<p align="center"><img src="Catch151/docs/images/v2/lv100-swap.gif" width="360" alt="A swap: Pikachu, Lv 73, is caught into a Poké Ball, which rests a moment and goes off into the Pokédex; then a ball thrown in from the left opens, and BLAZE, a shiny Charizard, is back at Lv 100: BLAZE is back! PIKACHU is in your Pokédex, at Lv.73."></p>
+
+No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny is a form of its own), at its level, with its training, its stars and its nickname. While it waits in your Pokédex it rests: it doesn't age and its needs don't drop, so it comes back full.
+
+**The first 3 days:** hold your Pokémon for 3 seconds and **Send** puts it in your Pokédex, caught into a Poké Ball, and you choose the next one. The ones that wait come first, with their level tags, and choosing one brings it back at its level.
+
+**Swap and Raise:** once the Pokémon with you is 3 days old (Lv 73), a message explains the Pokédex's two new buttons, and they stay from then on. **Swap**, under a Pokémon you raised, brings it back at its level. **Raise**, under a first form you've caught but never raised, starts a new one at Lv 1 with that form's stars. Either way, the one with you goes to your Pokédex at its level.
+
+**The Pokédex shows it all:** a level tag on each one you raised (grey **LV23**, gold **100**), a sparkle when you have it shiny, and only the stars each form has. A Pokémon at 100 gets a gold board on its page, and the **Lv 100 Club**, on the pages after the Pokédex's 17, has every one you've raised to 100, each with a card of its training and **Swap**.
+
+**Evolving keeps the old form:** the form it was stays in your Pokédex at the level it evolved at, and the new form goes on from there. If the next form already waits in your Pokédex, it asks first, since evolving would replace the one waiting.
+
+| | | |
+|:--:|:--:|:--:|
+| ![PIKACHU is 3 days old! Now, in your Pokédex: RAISE a new one, Lv.1, and SWAP one you raised. Each one keeps its level while it waits. NEXT](Catch151/docs/images/v2/lv100-message.png) | ![The LV 100 CLUB's gold board: Keep raising PIKACHU to Lv.100 to join the Lv 100 Club, or pick a new one now. KEEP or PICK NEW](Catch151/docs/images/v2/lv100-message-2.png) | ![Held for 3 seconds in its first 3 days: Send PIKACHU to your Pokédex? It keeps its level. Then pick a new one. SEND or KEEP](Catch151/docs/images/v2/lv100-send.png) |
+| **At 3 days, the message** | **Keep raising, or pick new** | **Send, in the first 3 days** |
+| ![Choose your Pokémon: the ones that wait first, with their level tags, Bulbasaur LV12, Venusaur 100, Charmander LV16, a shiny Charizard 100, Blastoise 100, Pikachu LV23, Gengar 100, Dragonite 100 and Eevee LV31](Catch151/docs/images/v2/lv100-pick.png) | ![Charizard's page: a gold board for a 100, the regular form with three stars and the shiny one at 100 with SWAP](Catch151/docs/images/v2/lv100-board.png) | ![A raise: Pikachu is caught into a Poké Ball on the beach, then a new ball from the left opens and Squirtle starts at Lv 1](Catch151/docs/images/v2/lv100-raise.gif) |
+| **The ones that wait come first** | **A gold board for a 100** | **Raise a new one** |
+| ![The LV 100 CLUB, 7: Venusaur, a shiny Charizard, Blastoise, Gengar, Lapras, Snorlax and Dragonite](Catch151/docs/images/v2/lv100-club.png) | ![Gengar's champion card: GENGAR Lv.100, three stars, ATK 66, DEF 43 and SPD 83, and SWAP](Catch151/docs/images/v2/lv100-champion.png) | ![Evolve PIKACHU? Your Lv.100 RAICHU will be replaced. EVOLVE or BACK](Catch151/docs/images/v2/lv100-evolve-warning.png) |
+| **The Lv 100 Club** | **A champion's card** | **Evolving into one that waits** |
+
+How it all works: [Lv 100 Club](Catch151/docs/HOW_IT_WORKS.md) and, for the details of how it's kept, [CHAMPIONS.md](Catch151/docs/CHAMPIONS.md).
+
+## Pic Snap
 
 <p align="center"><img src="Catch151/docs/images/v2/picsnap.gif" alt="Pic Snap: Pikachu peeks over a log under the Forest's pines while the lens hunts for focus; the photo comes out as a print, GREAT SHOT! +82; then Gastly peers out of the Mansion's lit window, and its print, NICE SHOT! +72, counts down: NEXT SHOT IN 3" width="360"></p>
 
@@ -222,7 +249,7 @@ How it all works, floor by floor: [Knomi Tower](Catch151/docs/HOW_IT_WORKS.md#kn
 https://github.com/user-attachments/assets/f82808d7-1e92-4fdf-b180-c83dea43f1dd
 
 Everything you hear in Catch 151 was made for it. **All 33 songs are original**: none comes from any other game. A home
-tune that slows down at night, Knomi Tower, the legends, every minigame, evolving and saying goodbye, and two songs for
+tune that slows down at night, Knomi Tower, the legends, every minigame, evolving and a runaway's goodbye, and two songs for
 every zone of Knomi Island, one while you explore it and one for its wild battles. Reel Fishing has two: a lazy swing
 while you wait at the pier ([▶&nbsp;Reel Fishing](https://fedorsosnin.github.io/Catch151/music/#reel-fishing)), and
 [▶&nbsp;On the Line](https://fedorsosnin.github.io/Catch151/music/#on-the-line), which plays at the pace of the fish
@@ -295,10 +322,10 @@ See [How it works](Catch151/docs/HOW_IT_WORKS.md) for charts of what every actio
 | Do this | What happens |
 |---|---|
 | **Tap the Pokémon** | Pet it |
-| **Hold your finger on it** | The menu: a ring opens round it. Slide onto one and lift, or let go and tap one. Keep holding still for 3 seconds to let your Pokémon go (or bring back its goodbye, if you chose to stay together). When it's ready to evolve, the same hold offers **Evolve** too |
+| **Hold your finger on it** | The menu: a ring opens round it. Slide onto one and lift, or let go and tap one. Keep holding still for 3 seconds to **Send** it to your Pokédex and choose another (in its first 3 days, before **Swap** and **Raise** open), or to **Evolve** it when it's ready |
 | **Tap the icons along the bottom** | From left to right: play mini games, Travel to hunt, open the backpack in the middle (berries, candy and your Repels), turn the light off for bed, or give it a bath |
 | **Stats** in the ring | Its card: profile, battle stats, training, progress, and a page for each item |
-| **Tap its name on the card** (✏️) | Rename it |
+| **Tap its name**, at home or on its card (✏️) | Rename it: the keyboard opens with its name typed in |
 | **Pokédex** in the ring | Tap a Pokémon for its page, where it turns round, and tap it there to give it a pat |
 | **Medals** in the ring | The trophy room: every medal. Tap anywhere to see how to earn each one |
 | **Settings** in the ring | The clock and your time zone (or set the time, without Wi-Fi), sound and language; the next page for Wi-Fi and updates; then **About**: the version, and the GitHub and YouTube links as QR codes |
@@ -327,11 +354,11 @@ Evolving makes your Pokémon stronger. Its stats come from its species' base HP,
 
 The first time, Bulbasaur, Charmander, Squirtle and Pikachu walk toward you through the Field. Tap one to stop them and choose it.
 
-When your Pokémon is ready to evolve, a red **Evolve** button appears under it, with a grey **Not now**: tap **Evolve** to evolve, or **Not now** to keep its form. It won't ask again; whenever you change your mind, hold your finger on it for 3 seconds and tap **Evolve**. [Moves](Catch151/docs/MOVES.md) shows the level each species evolves at.
+When your Pokémon is ready to evolve, a red **Evolve** button appears under it, with a grey **Not now**: tap **Evolve** to evolve, or **Not now** to keep its form. It won't ask again; whenever you change your mind, hold your finger on it for 3 seconds and tap **Evolve**. The form it was stays in your Pokédex at the level it evolved at. [Moves](Catch151/docs/MOVES.md) shows the level each species evolves at.
 
-A fully evolved Pokémon that is at least 3 days old offers a goodbye. If you choose to stay together, it won't ask again: whenever you're ready, hold your finger on it for 3 seconds to bring the goodbye back. You can also let any Pokémon go the same way. Either way, it turns, walks off up the hill and over it, and you choose your next one, who walks in from the distance.
+No one says goodbye: every Pokémon you raise is kept in your Pokédex at its level (see the [Lv 100 Club](#new-the-lv-100-club)). In its first 3 days, hold your finger on it for 3 seconds and **Send** puts it in your Pokédex, and you choose the next one. Once one of yours is 3 days old, the Pokédex's **Swap** and **Raise** take over: **Swap** brings back one you raised, at its level, and **Raise** starts a new one at Lv 1 from any first form you've caught.
 
-Until a Pokémon has been offered its goodbye, the next one is one of the four starters again. After that, you choose from your Pokédex: any first form you've caught, so Pikachu, not Raichu, with that form's stars. A shiny you have is its own square with sparkles, and picking it gives you that shiny. If you neglect a Pokémon until it runs away, you choose the same way.
+Until one of yours has been 3 days old, the next one is one of the four starters, after the ones that wait. After that, you choose from your Pokédex: any first form you've caught, so Pikachu, not Raichu, with that form's stars. A shiny you have is its own square with sparkles, and picking it gives you that shiny. If you neglect a Pokémon until it runs away, it isn't kept: its form stays in your Pokédex with no level, and you choose the same way.
 
 Levels stop at **100**, since a Pokémon past that would be too strong to battle; one that is already older stays at 100. For the end game, raising 3, 5 and 10 different Pokémon to level 100 earns the **Level 100 ×3**, **×5** and **×10** medals.
 
@@ -343,7 +370,7 @@ Winning trains your Pokémon. Losing earns nothing and leaves it nearly out of e
 
 Every wild Pokémon you beat can be caught, even one you already have. It runs back and forth across the field trying to get away, at its own speed: a Slowpoke ambles, an Electrode darts, and the quick ones sometimes turn back halfway. Your balls sit along the bottom: tap one to choose it, then the **Throw** button above them, in the ball's colour and with its name, throws it; with only Poké Balls, the button is ready and a tap on the ball throws too. Lean the Knomi left and right to steer (on a computer, the left and right arrows choose a ball, Space or the up arrow throws it, and the arrows steer it). Rings show around the Pokémon as it runs: land the ball in the small green circle and it always holds, in the next ring three times in four, and in the outer ring one time in four. A ball that hits bounces off, drops to the ground and shakes, one, two, three, then the Pokémon joins your Pokédex or breaks free and runs away. You get three Poké Balls a catch.
 
-**Stars:** every Pokémon in your Pokédex has 1 to 3 ★, its genes kept simple, and the regular and shiny forms each have their own. Once the ball holds, a screen of its own shows the catch and its stars. A new one goes into your Pokédex; if you already have it and the new one has more stars, it replaces yours. A 3★ form gets three small gold stars under it in the Pokédex grid, and choosing a 3★ form as your next Pokémon gives it better stats.
+**Stars:** every Pokémon in your Pokédex has 1 to 3 ★, its genes kept simple, and the regular and shiny forms each have their own. Once the ball holds, a screen of its own shows the catch and its stars. A new one goes into your Pokédex; if you already have it and the new one has more stars, it replaces yours. In the Pokédex grid each Pokémon has its stars along the bottom (the better of its two forms), and choosing a 3★ form as your next Pokémon gives it better stats.
 
 About 1 wild Pokémon in 100 is **shiny**: official shiny colors with gold sparkles around it. The Pokédex keeps shiny and regular forms apart and shows both side by side once you have both, and each can be traded on its own.
 

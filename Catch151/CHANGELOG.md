@@ -6,6 +6,19 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.2.24] - 2026-11-29
+
+- **The Lv 100 Club: every Pokémon you raise is kept** (every device). Each one stays in your Pokédex at its level, one per form (a shiny is a form of its own), with its training, its stars and its nickname. While it waits it rests: it doesn't age and its needs don't drop, so it comes back full.
+- **Send, in the first 3 days:** hold your Pokémon for 3 seconds and **Send** puts it in your Pokédex, caught into a Poké Ball, and you choose the next one. The ones that wait come first, with their level tags; choosing one brings it back at its level.
+- **Swap and Raise:** once the Pokémon with you is 3 days old (Lv 73), a two-page message explains the Pokédex's two new buttons, which stay from then on. **Swap** brings back one you raised, at its level; **Raise** starts a new one at Lv 1 from a first form you've caught but never raised. The one with you is caught into a Poké Ball, and the new one comes out of another, thrown in from the side.
+- **The Pokédex shows what you've raised:** a level tag on each one (grey **LV23**, gold **100**), a sparkle when you have it shiny, and its stars along the bottom. A Pokémon at 100 gets a gold board on its page, and the **Lv 100 Club**, on the pages after the 17, has everyone you've raised to 100, each with a card of its training and **Swap**.
+- **Evolving keeps the old form** in your Pokédex at the level it evolved at. If the next form already waits there, the **Evolve** button doesn't come up by itself, and the hold's **Evolve** warns first that the one waiting will be replaced.
+- **No goodbyes:** a Pokémon no longer says goodbye, and you can't let one go; the hold's goodbye and release are gone. A Pokémon that runs away still leaves, and isn't kept: its form stays in your Pokédex with no level.
+- **Only the stars a form has are drawn:** a 1★ form shows one star, not one lit and two dim, everywhere stars appear.
+- **Tap your Pokémon's name at home to rename it:** the keyboard opens with its name already typed in, so you can see what you're changing. Delete it and type a new one, or press **OK** to keep the species name (it then still changes when it evolves).
+- **A new streak flame:** the streak's icon on the card and on the streak banner is now a pixel flame in the game's own style.
+- **Updating keeps everything:** the Knomi keeps the ones that wait apart from the save, at the end of the space for the Pokémon pictures, where an update doesn't reach; **Start Over** clears them with the save. On the web, **Export save** carries them too.
+
 ## [2.2.23] - 2026-11-28
 
 - **The button no longer starts a game behind the gamer tag's keyboard** (the Knomi): with the keyboard up over a game's card (the first game you choose, or its **EDIT**), pressing the button sent the card away unseen, and closing the keyboard dropped you straight into the game with no **Ready, GO!**. The button now does nothing while the keyboard is up. Since 2.2.19.
