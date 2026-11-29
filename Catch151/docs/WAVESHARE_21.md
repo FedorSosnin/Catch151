@@ -342,8 +342,8 @@ Console commands for testing (115200 baud on the "UART" port; none of them is sa
 | `HOLD n` | The game stops for n seconds; only the panel's refill runs. |
 | `WIFIOFF` | Wi-Fi off until the next start. |
 | `SHOT` | The panel's 480 × 480 as shown, RGB565 (the rows made as the refill makes them). |
-| `BAT` | The cell now: mV (corrected, see [Battery](#battery)), the `raw` reading, the smoothed one, the percentage, whether it charges (`chg`), whether it counts as `full`, the lift taken off while charging, the correction (`cal`, 10000 = none), the charger's 4.2 V as this board reads it (`cv`, 0 until a charge has shown it), this charge's highest minute (`top`), the reset reason (`rst`) and the time since the start. |
-| `BATCAL mV` | The cell's voltage now by a multimeter, in mV, taken with the board on USB (the cell then carries no load). The board keeps the correction that makes its reading match. `BATCAL 0` forgets it. |
+| `BAT` | The cell now: mV (corrected, see [Battery](#battery)), the `raw` reading, the smoothed one, the percentage, whether it charges (`chg`), whether it counts as `full`, the lift taken off while charging, the correction (`cal`, 10000 = none) and where it came from (`none`, `rest`, `charger` or `meter`), the charger's 4.2 V as this board reads it (`cv`, 0 until a charge has shown it), this charge's highest minute (`top`), the level the minutes sit still at and for how many minutes past the first ten (`still`), the reset reason (`rst`) and the time since the start. |
+| `BATCAL mV` | The cell's voltage now by a multimeter, in mV, taken with the board on USB (the cell then carries no load). The board keeps the correction that makes its reading match, and the charger's 4.2 V doesn't replace it. `BATCAL 0` forgets it, and the board learns its own again. |
 | `BATLOG` | The last 2 minutes, twice a second: mV and `chg`. It lasts through a restart that isn't a power cut, marked by a 0. The board also prints `bat: charging` when it changes, and `bat: start` with the reset reason. |
 
 ## Sound
@@ -494,8 +494,13 @@ soldering on the board:
     reading of 4.2 V there: while charging, the one-minute averages stop climbing and sit still, within 4 mV for
     10 minutes. Readings are then scaled to make that 4.2 V. The correction stays within 4% either way, is kept in
     NVS (`bat`, `cal`, apart from the save), and the console prints `bat: the charger's 4.2 V reads ...`.
-  - So a new board reads as it always did until its first charge reaches the top. `BATCAL` sets the correction
-    straight away from a multimeter.
+  - A board kept on USB with a full cell never charges, so it would never see that 4.2 V. Its cell then rests, and a
+    full cell rests at about 4.17 V once the charger has let go. So a board with no correction yet takes a first
+    one after half an hour still up there (the minutes within 4 mV, at a level within 3% of 4.17 V). That one is
+    within about 1%: a new cell rests a little higher, an old one lower. The next charge's 4.2 V replaces it, and
+    the console prints `bat: a full cell resting at ...`.
+  - So nobody needs a multimeter: a new board corrects itself after half an hour on USB, full, or at the end of
+    its first charge. `BATCAL` sets it at once from a multimeter, and that one stays.
 - **Charging:** told from the cell's voltage instead. When the charger starts or stops, the voltage jumps. On the
   bench board (a 2000 mAh cell, charged at about 2 A) it rose about 100 mV within half a second of plugging in, and
   fell about 115 mV on unplugging. Its own loads move it 10 mV or less. The firmware reads it twice a second. A
@@ -506,8 +511,8 @@ soldering on the board:
     jump. So a charge also ends when a one-minute average is 15 mV under the charge's highest and still falling.
     While charging the averages only climb or sit still.
   - Ended at the top, it's **full**: the bolt goes and it shows 100% for as long as the cell stays at the top
-    (4.15 V or more). Unplugged, it drops below that within a few minutes, to about 95%, and then goes down with
-    the curve.
+    (it ends under 4.14 V, so a cell resting right at 4.15 V doesn't flicker). Unplugged, it drops below that within
+    a few minutes, to about 93%, and then goes down with the curve.
   - After 30 minutes at the top (4.15 V or more), once the charger's 4.2 V has been seen, it counts as charged too.
   - A board started while plugged in (after a flash, an update or a crash) sees no jump. It goes by the slow climb
     instead: while charging, the voltage rose about 6 mV a minute (3725, 3729, 3733, 3741 mV, one minute apart).
@@ -614,8 +619,9 @@ it works.
 9. **Backlight.** Let it dim and switch off, then wake it. No flicker at any level (try 5 kHz if it flickers).
 10. **Clock.** Set Wi-Fi, let it take network time, restart without Wi-Fi: the time should still be right.
 11. **Battery.** Fix the 2 A charging first (above). Then plug in a protected cell. Each board corrects its own
-    reading at the end of its first full charge (see [Battery](#battery)). To check it, or set it at once, measure
-    the cell with a multimeter while on USB and type `BATCAL` with that many mV. `BAT`'s mV should then match the
+    reading: after half an hour on USB with a full cell, and exactly at the end of its first full charge (see
+    [Battery](#battery)). To check it, or set it at once, measure the cell with a multimeter while on USB and type
+    `BATCAL` with that many mV. `BAT`'s mV should then match the
     multimeter, and the home screen should show 100% for a full cell.
 12. **Sound.** Wire the MAX98357A, uncomment `WS21_AUDIO_I2S`, start with the gain pin open.
 13. **Soak.** 24 hours on battery, watching the `HEALTH` lines. Then measure the current at idle, dimmed and off.

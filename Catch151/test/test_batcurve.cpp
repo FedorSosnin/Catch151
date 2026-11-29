@@ -299,6 +299,7 @@ TEST(batcurve, cal_makes_the_top_4v2) {
   BatSim s;
   s.k = 0.985f;
   s.d.cal = s.d.calSaved = (uint16_t)(BAT_CAL_ONE / 0.985f + 0.5f);  // as loaded from NVS
+  s.d.calSrc = BAT_CAL_CHARGER;
   s.run(3900, 3895, 3);
   s.run(4000, 4040, 2);
   s.run(4040, 4200, 20);
@@ -385,13 +386,90 @@ TEST(batcurve, not_full_on_the_cell_at_the_top) {
   }
 }
 
-// a board reading 1.5% low, before it has learnt anything: full shows as it did (the 87% Fedor saw)
-TEST(batcurve, uncalibrated_board_reads_low) {
+// Fedor's XL: reading 1.5% low, full and resting on USB, nothing learnt: at first it shows the 87% he saw; after half
+// an hour still up there it takes a first correction from the resting cell, and shows 100%
+TEST(batcurve, uncalibrated_board_corrects_itself_on_usb) {
   BatSim s;
   s.k = 0.985f;
   int p = s.run(4160, 4160, 15);
   CHECK(!s.d.full);  // 4.10 V as read: under the top
   CHECK(p >= 86 && p <= 89);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_NONE);
+  s.run(4160, 4160, 14);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_NONE);  // (half an hour in all)
+  p = s.run(4160, 4160, 2);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_REST);
+  CHECK(s.d.calNew);
+  int want = (int)(BAT_REST_MV * BAT_CAL_ONE / (4160 * 0.985f) + 0.5f);
+  CHECK(s.d.cal >= want - 3 && s.d.cal <= want + 3);
+  CHECK(s.d.full);
+  CHECK_EQ(p, 100);
+  s.d.calNew = false;
+  CHECK_EQ(s.run(4160, 4160, 60), 100);
+  CHECK(!s.d.calNew);  // taken once
+}
+
+// the first correction from a resting cell gives way to the charger's 4.2 V at the next charge
+TEST(batcurve, cal_rest_gives_way_to_the_charger) {
+  BatSim s;
+  s.k = 0.985f;
+  s.run(4185, 4185, 35);  // a cell resting a little higher than BAT_REST_MV
+  CHECK_EQ(s.d.calSrc, BAT_CAL_REST);
+  int rest = s.d.cal;
+  s.d.calNew = false;
+  s.run(3900, 3895, 3);  // unplugged and used,
+  s.run(4000, 4040, 2);  // plugged in again
+  s.run(4040, 4200, 20);
+  s.run(4200, 4200, 15);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_CHARGER);
+  CHECK(s.d.calNew);  // (saved: a new source)
+  int want = (int)(BAT_CAL_ONE / 0.985f + 0.5f);
+  CHECK(s.d.cal >= want - 3 && s.d.cal <= want + 3);
+  CHECK(rest < want);  // the estimate was a little off, as expected
+}
+
+// a multimeter's correction (BATCAL) stays through a charge, which still ends at the charger's 4.2 V
+TEST(batcurve, cal_from_a_meter_stays) {
+  BatSim s;
+  s.k = 0.985f;
+  s.d.cal = s.d.calSaved = 10140;
+  s.d.calSrc = BAT_CAL_METER;
+  s.run(3900, 3895, 3);
+  s.run(4000, 4040, 2);
+  s.run(4040, 4200, 20);
+  s.run(4200, 4200, 15);
+  CHECK(s.d.cvMv != 0);
+  CHECK_EQ(s.d.cal, 10140);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_METER);
+  CHECK(!s.d.calNew);
+  s.run(4188, 4170, 30);
+  CHECK(!s.d.charging);
+  CHECK(s.d.full);
+  s.run(4170, 4170, 40);  // resting: no estimate over it either
+  CHECK_EQ(s.d.cal, 10140);
+}
+
+// on the cell near the top, falling under the board's load: no first correction taken from it
+TEST(batcurve, cal_rest_not_taken_on_the_cell) {
+  BatSim s;
+  s.k = 0.985f;
+  for (int m = 0; m < 60; m++) s.run(4190 - 0.7f * m, 4190 - 0.7f * (m + 1), 1);
+  CHECK_EQ(s.d.calSrc, BAT_CAL_NONE);
+  CHECK_EQ(s.d.cal, BAT_CAL_ONE);
+}
+
+// a cell resting right on the top's edge: once full, it stays 100%, it doesn't flicker between 100 and 94
+TEST(batcurve, full_doesnt_flicker_at_the_edge) {
+  BatSim s;
+  s.d.calSrc = BAT_CAL_CHARGER;  // (corrected already: no estimate)
+  s.run(BAT_FULL_MV + 1, BAT_FULL_MV + 1, 11);
+  CHECK(s.d.full);
+  int lo = 101;
+  s.run(BAT_FULL_MV - 1, BAT_FULL_MV - 1, 60, &lo);
+  CHECK_EQ(lo, 100);
+  CHECK(s.d.full);
+  s.run(BAT_FULL_MV - 1, BAT_FULL_MV - BAT_FULL_HYST - 3, 10);  // falling: on the cell
+  CHECK(!s.d.full);
 }
 
 // unplugged while the charger still holds 4.2 V (its current not yet faded): the step is seen, so not full, and the

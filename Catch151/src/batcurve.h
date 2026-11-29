@@ -103,6 +103,11 @@ struct BatMonitor {
 // over that reading, in 1/10000. rtcbat.cpp keeps it in NVS, and BATCAL on the console sets it from a multimeter
 // instead. Steps, climbs and falls are told from the readings as they come; the top and the percentage are
 // calibrated.
+// A board that stays on USB, full, never charges, so it would never see that 4.2 V (Fedor's, after a day of
+// testing). But its cell then rests, and a full cell rests at about BAT_REST_MV once the charger has let go: so a
+// board with no correction yet takes a first one from BAT_REST_MIN more minutes still, up where a full cell rests.
+// Within about 1% (a cell rests a little higher new, lower old); the next charge's 4.2 V replaces it. One set by
+// BATCAL stays: neither replaces a multimeter's.
 // The end of a charge: on USB the board runs from USB, not from the cell (docs/WAVESHARE_21.md). So once the charger
 // lets go (at 130 mA) the cell just rests, a few tens of mV under 4.2 V, and unplugging it then moves it by a load's
 // 10 to 20 mV, too little to see as a step. So a charge also ends when a minute is BAT_DROP_MV under the charge's
@@ -118,6 +123,16 @@ struct BatMonitor {
 #define BAT_FLAT_N 10                     // minutes sitting still: the charger's 4.2 V while charging, full otherwise
 #define BAT_CV_BAND 4                     // mV, the most those minutes may differ
 #define BAT_DROP_MV 15                    // charging: a minute this far under the charge's highest, and falling
+#define BAT_FULL_HYST 10                  // full ends this far under BAT_FULL_MV (so it doesn't flicker on the edge)
+#define BAT_REST_MV 4170                  // a full cell resting, once the charger has let go
+#define BAT_REST_MIN 20                   // minutes still, after BAT_FLAT_N: half an hour in all
+#define BAT_REST_CAL_MIN 9700             // the first correction from it stays within 3% either way
+#define BAT_REST_CAL_MAX 10300
+// where cal came from (kept with it): each replaces the ones before it in this list
+#define BAT_CAL_NONE 0
+#define BAT_CAL_REST 1                    // a full cell resting on USB: an estimate
+#define BAT_CAL_CHARGER 2                 // the charger's 4.2 V
+#define BAT_CAL_METER 3                   // BATCAL: a multimeter (the charger's doesn't replace it)
 
 struct BatPlugDetect {
   int16_t mv[BAT_PLUG_WIN] = {};
@@ -133,7 +148,10 @@ struct BatPlugDetect {
   int16_t cvMv = 0;                       // this charge's 4.2 V as read (0: not seen)
   uint16_t cal = BAT_CAL_ONE;             // this board's correction (above)
   uint16_t calSaved = BAT_CAL_ONE;        // the one in NVS
+  uint8_t calSrc = BAT_CAL_NONE;          // where cal came from
   bool calNew = false;                    // cal has moved from it: rtcbat.cpp saves it
+  int16_t stillMv = 0;                    // not charging: the level the minutes sit still at (0: they don't)
+  uint8_t stillMin = 0;                   // and for how many minutes more than BAT_FLAT_N
   int8_t shown = -1;                      // the percentage last given (-1: none yet)
 
   int calMv(int raw) const { return (int)((int32_t)raw * cal / BAT_CAL_ONE); }
@@ -198,11 +216,26 @@ struct BatPlugDetect {
     int a = avg[avgN - 1];
     if (!charging) {
       if (climbing()) { startCharge(BAT_LIFT_MV); return; }
-      if (full) {
-        if (calMv(a) < BAT_FULL_MV) full = false;  // on the cell, under the top: the curve again, only down
+      int f = flatMv();
+      if (f && stillMv && f - stillMv <= BAT_CV_BAND && stillMv - f <= BAT_CV_BAND) {
+        if (stillMin < 255) stillMin++;
       } else {
-        int f = flatMv();
-        if (f && calMv(f) >= BAT_FULL_MV) { full = true; shown = -1; }  // sitting still at the top: full, on USB
+        stillMv = (int16_t)f;
+        stillMin = 0;
+      }
+      if (calSrc == BAT_CAL_NONE && stillMin >= BAT_REST_MIN) {  // a full cell resting on USB: a first correction
+        int c = (BAT_REST_MV * BAT_CAL_ONE + f / 2) / f;
+        if (c >= BAT_REST_CAL_MIN && c <= BAT_REST_CAL_MAX) {
+          cal = (uint16_t)c;
+          calSrc = BAT_CAL_REST;
+          calNew = true;
+        }
+      }
+      if (full) {
+        if (calMv(a) < BAT_FULL_MV - BAT_FULL_HYST) full = false;  // on the cell, under the top: the curve, only down
+      } else if (f && calMv(f) >= BAT_FULL_MV) {
+        full = true;  // sitting still at the top: full, on USB
+        shown = -1;
       }
       return;
     }
@@ -212,8 +245,11 @@ struct BatPlugDetect {
       int c = (BAT_CV_MV * BAT_CAL_ONE + f / 2) / f;
       if (c >= BAT_CAL_MIN && c <= BAT_CAL_MAX) {
         cvMv = (int16_t)f;
-        cal = (uint16_t)c;
-        if (c - calSaved >= BAT_CAL_STEP || calSaved - c >= BAT_CAL_STEP) calNew = true;
+        if (calSrc != BAT_CAL_METER) {
+          cal = (uint16_t)c;
+          if (calSrc != BAT_CAL_CHARGER || c - calSaved >= BAT_CAL_STEP || calSaved - c >= BAT_CAL_STEP) calNew = true;
+          calSrc = BAT_CAL_CHARGER;
+        }
       }
     }
     if (avgN >= 2 && chgTop - a >= BAT_DROP_MV && a < avg[avgN - 2])
