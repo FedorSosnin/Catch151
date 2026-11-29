@@ -190,6 +190,19 @@ static bool v2DarkScene() { return gNight || gV2Dark; }
 
 // ---------- the need bars ----------
 
+// Where the canvas shows 1:1 or bigger (a computer, the web, the XL), the turned letters get soft edges. The Knomi
+// shows it at half size, and its 2x2 averaging smooths their steps by itself. (The XL had the Knomi's hard ones until
+// 2026-11-29; at full size they were jagged, with stray white dots: Fedor, "a bit too sharp in comparison to other
+// graphics".)
+#if defined(BOARD_HOST) || defined(BOARD_WS21)
+#define V2_SOFT_TEXT 1
+#endif
+#if defined(V2_SOFT_TEXT) && defined(KNOMI_RIM)
+// While set (the XL keeping a label: v2BarLabelKept), the two below don't draw: they note how much of each pixel the
+// letter (high byte) and its edge (low byte) cover, 0..16
+static uint16_t *gV2LabelCover = nullptr;
+#endif
+
 // one character of the classic font at size s, its middle at (px, py), turned so its baseline runs along
 // the unit vector (tx, ty) (its top to the left of it). Each canvas pixel takes the font pixel under its
 // centre: on the 2 px grid a letter at 45 degrees falls apart, while this way the Knomi's 2x2 averaging
@@ -201,10 +214,10 @@ static void v2GlyphTurned(uint16_t *fb, uint8_t ch, int s, float px, float py, f
     for (int x = (int)px - R; x <= (int)px + R; x++) {
       if (x < 0 || x > 465) continue;
       float dx = x + 0.5f - px, dy = y + 0.5f - py;
-#ifdef BOARD_HOST
-      // a computer and the web show the canvas 2 to 4 times bigger: each pixel takes how much of it the letter covers
-      // (16 points in it), so the turned strokes have smooth edges, not steps (Fedor: "pixelation on the 4 bars and
-      // its text"). The Knomi keeps the font pixel under the centre: its own 2x2 averaging smooths them there
+#ifdef V2_SOFT_TEXT
+      // a computer and the web show the canvas 2 to 4 times bigger, the XL 1:1: each pixel takes how much of it the
+      // letter covers (16 points in it), so the turned strokes have smooth edges, not steps (Fedor: "pixelation on the
+      // 4 bars and its text"). The Knomi keeps the font pixel under the centre: its own 2x2 averaging smooths them there
       int n = 0;
       for (int sy = 0; sy < 4; sy++)
         for (int sx = 0; sx < 4; sx++) {
@@ -212,7 +225,15 @@ static void v2GlyphTurned(uint16_t *fb, uint8_t ch, int s, float px, float py, f
           float u = (ex * tx + ey * ty) / s + 2.5f, v = (ey * tx - ex * ty) / s + 3.5f;
           if (u >= 0 && v >= 0 && u < 5 && v < 8 && (GLCD_FONT[ch * 5 + (int)u] >> (int)v & 1)) n++;
         }
-      if (n) fb[y * 466 + x] = n == 16 ? col : v2Blend(fb[y * 466 + x], col, n * 16);
+      if (!n) continue;
+#ifdef KNOMI_RIM
+      if (gV2LabelCover) {
+        uint16_t &k = gV2LabelCover[y * 466 + x];
+        if (n > (k >> 8)) k = (uint16_t)((k & 0xFF) | n << 8);
+        continue;
+      }
+#endif
+      fb[y * 466 + x] = n == 16 ? col : v2Blend(fb[y * 466 + x], col, n * 16);
 #else
       float u = (dx * tx + dy * ty) / s + 2.5f, v = (dy * tx - dx * ty) / s + 3.5f;  // back into the font
       if (u < 0 || v < 0 || u >= 5 || v >= 8) continue;
@@ -254,9 +275,17 @@ static void v2GlyphEdge(uint16_t *fb, uint8_t ch, int s, float px, float py, flo
       }
       if (best > 1e8f) continue;
       float d = sqrtf(best) * s;  // px from the letter
-#ifdef BOARD_HOST
+#ifdef V2_SOFT_TEXT
       float c = e + 0.5f - d;
       if (c <= 0) continue;
+#ifdef KNOMI_RIM
+      if (gV2LabelCover) {
+        uint16_t &k = gV2LabelCover[y * 466 + x];
+        int a = c >= 1 ? 16 : (int)(c * 16 + 0.5f);
+        if (a > (k & 0xFF)) k = (uint16_t)((k & 0xFF00) | a);
+        continue;
+      }
+#endif
       uint16_t &q = fb[y * 466 + x];
       q = c >= 1 ? col : v2Blend(q, col, (int)(c * 256));
 #else
@@ -325,6 +354,8 @@ static void v2BarLabel(uint16_t *fb, const char *lab, float midDeg, uint16_t col
 // the canvas, bit 30 for the letters' white (else the dark edge), bit 31 inside the box that lifts the label over the
 // rim's shadow (knomiLiftKeep()'s, when it has room for it); a cell where one changes the picture is marked over the
 // shadow, as knomiLiftMark() finds them. False if there's no room to keep it (then it's drawn as ever).
+// The XL's letters have soft edges (V2_SOFT_TEXT): its pixels keep how much the white (bits 18-22) and the dark edge
+// (bits 23-27) cover, 0..16, and are blended back over whatever is under them.
 struct V2LabelPx {
   uint32_t *px = nullptr;
   int n = 0;
@@ -340,10 +371,18 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
     k.n = 0;
     uint16_t *tmp = (uint16_t *)ps_malloc(466 * 466 * sizeof(uint16_t));
     if (!tmp) return false;
+#ifdef V2_SOFT_TEXT
+    const uint16_t blank = 0;  // (each pixel's two covers: none)
+    memset(tmp, 0, 466 * 466 * sizeof(uint16_t));
+    gV2LabelCover = tmp;
+    v2BarLabel(tmp, lab, mid, UI_WHITE);
+    gV2LabelCover = nullptr;
+#else
     uint16_t blank = 1;
     while (blank == UI_INK || blank == UI_WHITE) blank++;
     for (int i = 0; i < 466 * 466; i++) tmp[i] = blank;
     v2BarLabel(tmp, lab, mid, UI_WHITE);
+#endif
     int n = 0;
     for (int i = 0; i < 466 * 466; i++) n += tmp[i] != blank;
     k.px = (uint32_t *)ps_malloc(n * sizeof(uint32_t) + 4);
@@ -358,14 +397,25 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
       if (tmp[i] == blank) continue;
       int x = i % 466, y = i / 466;
       bool in = lifts && x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
+#ifdef V2_SOFT_TEXT
+      k.px[k.n++] = (uint32_t)i | (uint32_t)(tmp[i] >> 8) << 18 | (uint32_t)(tmp[i] & 0xFF) << 23 | (in ? 1u << 31 : 0);
+#else
       k.px[k.n++] = (uint32_t)i | (tmp[i] == UI_WHITE ? 1u << 30 : 0) | (in ? 1u << 31 : 0);
+#endif
     }
     free(tmp);
     strcpy(k.text, lab);
   }
   for (int i = 0; i < k.n; i++) {
     const uint32_t v = k.px[i], at = v & 0x3FFFF;
+#ifdef V2_SOFT_TEXT
+    const int wa = v >> 18 & 31, ea = v >> 23 & 31;  // the edge first, then the letter over it, as v2BarLabel draws
+    uint16_t c = fb[at];
+    if (ea) c = ea >= 16 ? UI_INK : v2Blend(c, UI_INK, ea * 16);
+    if (wa) c = wa >= 16 ? UI_WHITE : v2Blend(c, UI_WHITE, wa * 16);
+#else
     const uint16_t c = (v >> 30 & 1) ? UI_WHITE : UI_INK;
+#endif
     if ((v >> 31) && fb[at] != c) {
       uint32_t y = at / 466, x = at - y * 466, cell = (y >> 1) * KNOMI_CELLS + (x >> 1);
       gKnomiLift[cell >> 5] |= 1u << (cell & 31);
