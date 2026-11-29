@@ -2730,6 +2730,7 @@ static void v2NameKbKey(int c) {
     v2NameLayer = v2KbNext(v2NameLayer, c);
   } else if (c == V2K_BKSP) {
     if (nameLen) nameBuf[--nameLen] = 0;
+    if (!nameLen) v2NameLayer = 1;  // (the name filled in, all gone: capitals for the first letter, as an empty one opens)
   } else if (c == V2K_OK) {
     // (the species' own name, as it was filled in: no nick, so the name still follows an evolution)
     pet.rename(!pet.isEgg() && !strcasecmp(nameBuf, dexName(pet.speciesId)) ? "" : nameBuf);

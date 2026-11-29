@@ -1876,9 +1876,18 @@ static void testKeyboard() {
   char oldNick[sizeof(pet.nick)];
   strcpy(oldNick, pet.nick);
   pet.nick[0] = 0;
+  // (V2, Fedor: "with the old name prefilled so you know what happened": with no nick, its species' name is typed in
+  // already, and OK on it as it is keeps it without a nick)
   hostSerialPush("KEYBOARD");
   runTicks(300);
-  CHECK(kbOpen && hostTyping() && nameLen == 0);
+  CHECK(kbOpen && hostTyping() && !strcmp(nameBuf, dexName(pet.speciesId)));
+  hostTypeKey(HOST_KEY_ENTER);
+  runTicks(100);
+  CHECK(!kbOpen && !pet.nick[0]);
+  hostSerialPush("KEYBOARD");
+  runTicks(300);
+  while (nameLen) hostTypeKey(HOST_KEY_BACKSPACE), runTicks(5);
+  CHECK(kbOpen && nameLen == 0);
   for (const char *p = "pika chu"; *p; p++) hostTypeKey(*p);
   runTicks(100);
   CHECK(!strcmp(nameBuf, "Pika chu") && kbOpen);
@@ -1889,6 +1898,7 @@ static void testKeyboard() {
   CHECK(!kbOpen && !strcmp(pet.nick, "Pika!"));
   hostSerialPush("KEYBOARD");
   runTicks(300);
+  CHECK(kbOpen && !strcmp(nameBuf, "Pika!"));  // (a nick: it, typed in)
   hostTypeKey('X');
   hostTypeKey(HOST_KEY_ESCAPE);
   runTicks(100);
