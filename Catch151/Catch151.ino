@@ -636,6 +636,8 @@ void screenReshow() {
 #endif
 }
 
+#include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
+
 void setup() {
   Serial.setRxBufferSize(8192);  // the SD transfer arrives in 2 KB blocks
   Serial.begin(115200);
@@ -724,7 +726,8 @@ void setup() {
   pet.syncClock(e);
 #endif
 
-  audioBegin();  // ES8311 + I2S + amplificador (plays a startup jingle)
+  audioBegin();  // ES8311 + I2S + amplificador
+  v2StartupBegin();  // V2: the start-up plays from the first frame: the logo drops in and pings (startup_v2.h)
 
   lastInteract = millis();
 }
@@ -952,6 +955,7 @@ void loop() {
   if (interval > 150) interval = 150;  // no battery to protect, the pet stays alive at idle
 #endif
   if (interval && v2Sliding()) interval = V2_SLIDE_FRAME_MS;  // V2: a page sliding (slide_v2.h)
+  if (interval && v2StartupOn()) interval = SU_FRAME_MS;  // V2: the start-up (startup_v2.h)
   bool drewFrame = false;
   // a medal or streak earned away from home (in a battle, a game...) slides down once you're back
   if (now - lastCelebDraw > CELEB_HOLD_MS) pet.holdCelebration();
@@ -1343,7 +1347,12 @@ void handleSerial() {
     return;
   }
 #endif
-  if (line == "NOSAVE") {  // on-board testing: nothing reaches the NVS until reboot
+  if (line == "STARTUP") {  // V2: the start-up again (startup_v2.h); on a computer, also where the tests left it off
+    gStartupWanted = true;
+    v2StartupBegin();
+    Serial.println("startup=1");
+    Serial.println("DONE");
+  } else if (line == "NOSAVE") {  // on-board testing: nothing reaches the NVS until reboot
     pet.noSave = true;
     Serial.println("nosave=1");
     Serial.println("DONE");
@@ -1898,6 +1907,11 @@ void handleTouch() {
 #endif
   int16_t x, y;
   bool pressed = touch.getPoint(&x, &y, 1) > 0;
+  if (v2StartupTouch(pressed)) {  // V2: the start-up: a tap skips it, and nothing under it is pressed (startup_v2.h)
+    if (pressed) wakeUI();
+    wasPressed = pressed;
+    return;
+  }
   if (pressed) v2PlayInputAt = millis();  // V2: a finger on it
   if (pressed && !wasPressed) tapDownDone = false;
 
@@ -2844,6 +2858,15 @@ bool render() {
     gfx->flush();
     return true;
   }
+  if (v2StartupSplash()) {  // V2: the start-up, the whole screen until its circle opens (startup_v2.h)
+#if defined(BOARD_WS21) || defined(BOARD_HOST)
+    ws21DirectForScreen();
+#endif
+    v2StartupDraw();
+    gfx->flush();
+    return true;
+  }
+  if (v2StartupOn()) screenKeyValid = false;  // ...then the circle opening: the screen under it drawn every frame
   if (!galleryOpen && zoneScreen != ZS_ZONE && !pet.awaitingEggPick()) dexGridUnload();  // off the grids: their shinies go
   cardStillDrop();  // (a game's card kept, the game gone)
   if (staticScreen()) {
@@ -10411,6 +10434,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
 // Drawn last on every frame (from the canvas flush): the outline on the control and its
 // large copy beside the finger, in the Wi-Fi keyboard's colours.
 void pressOverlay() {
+  if (v2StartupOverlay()) return;  // V2: the start-up (startup_v2.h): round its opening circle; nothing over it
   v2SlideFrame();  // V2: a page turning slides; each paged menu's frame kept for it (slide_v2.h)
 #if defined(BOARD_HOST)
   v2HoverOverlay();  // V2 on a computer and the web: the control under the mouse lifted (hover_v2.h)

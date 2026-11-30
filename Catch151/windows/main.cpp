@@ -443,6 +443,7 @@ static const Buzz kBuzz[] = {
   {5, {40, 50, 40, 50, 140}, 0xB000},      // ...landed
   {1, {25}, 0x5000},                       // ...the weigh-in
   {1, {15}, 0x6000},                       // Pic Snap: the shutter
+  {0, {0}, 0},                             // the start-up's ping (none)
 };
 
 static int controllerIndex() {  // the first one connected, or -1
@@ -1852,6 +1853,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
   }
   std::string res = unpackResources();
   hostSetOpenUrl([](const char *u) { PostMessageW(gWnd, WM_OPEN_URL, 0, (LPARAM) new std::string(u)); });  // About's links
+  hostSetStartup(true);  // the logo dropping in first
   hostInit(res.c_str(), saveDir.c_str());
   CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);  // the sensors are COM
   startVibration();

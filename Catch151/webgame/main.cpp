@@ -35,6 +35,7 @@ EMSCRIPTEN_KEEPALIVE void webStart(void) {
   gFrame = (uint8_t *)malloc(HOST_CANVAS_SIZE * HOST_CANVAS_SIZE * 4);
   hostSetHaptic(haptic);
   hostSetOpenUrl(openUrl);
+  hostSetStartup(true);  // the logo dropping in first
   hostInit(RES_DIR, SAVE_DIR);
 }
 

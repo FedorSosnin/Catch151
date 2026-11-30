@@ -184,7 +184,7 @@ static const SfxDef *gDef = nullptr;
 static uint8_t gNote = 0;
 static int gDone = 0, gTotal = 0;
 static uint32_t gStep = 0, gAcc = 0;
-static bool gLegato = false;
+static bool gLegato = false, gRing = false;
 #define V2_ATTACK (SAMPLE_RATE * 4 / 1000)
 #define V2_DECAY (SAMPLE_RATE * 6 / 1000)
 
@@ -305,6 +305,7 @@ static void audioTask(void *) {
         uint8_t id = gQueue[tail % QUEUE_LEN];
         gDef = &SFX[id];
         gLegato = sfxLegato(id);
+        gRing = sfxRing(id);
         gTail.store(tail + 1, std::memory_order_release);
         gNote = 0;
         startNote();
@@ -313,7 +314,7 @@ static void audioTask(void *) {
       if (gStep) {
         bool first = gNote == 0, last = gNote + 1 >= gDef->len;
         int32_t amp = 5000;
-        if (gLegato && last) amp -= amp * 45 / 100 * gDone / (gTotal ? gTotal : 1);  // the held one fades to 55%
+        if (gLegato && last) amp = sfxHeldAmp(gRing, gDone, gTotal);  // the held one fades to 55%, or rings out
         s = (int16_t)((gAcc & 0x80000000u) ? amp : -amp);
         if ((!gLegato || first) && gDone < V2_ATTACK) s = (int16_t)(s * gDone / V2_ATTACK);
         else if ((!gLegato || last) && gDone > gTotal - V2_DECAY) s = (int16_t)(s * (gTotal - gDone) / V2_DECAY);
@@ -408,7 +409,7 @@ void audioBegin() {
   gStatFrom = millis();
   // core 0, under the touch task (5): the DMA holds 32 ms, so a touch read in between costs nothing
   xTaskCreatePinnedToCore(audioTask, "audio", 6144, nullptr, 4, nullptr, 0);
-  sfxPlay(SFX_HATCH);  // the start-up jingle: it sounds
+  // (no start-up jingle: the start-up's ping, as the logo lands, is the first sound: startup_v2.h)
 }
 
 void sfxPlay(uint8_t id) {
@@ -630,7 +631,7 @@ static int16_t buf[256 * 2];  // interleaved stereo (L=R)
 // stay in tune; a legato effect's notes (the tap) run into each other, the wave carried on, the ramps only where it
 // starts and ends, and its last note fading to 55% (sfx_notes.h, sfxLegato())
 static uint32_t gAcc = 0;
-static void playTone(uint16_t f, uint16_t ms, bool legato, bool first, bool last) {
+static void playTone(uint16_t f, uint16_t ms, bool legato, bool first, bool last, bool ring) {
   int total = SAMPLE_RATE * ms / 1000;
   uint32_t step = f ? (uint32_t)(((uint64_t)f << 32) / SAMPLE_RATE) : 0;
   if (!legato || first) gAcc = 0;
@@ -642,7 +643,7 @@ static void playTone(uint16_t f, uint16_t ms, bool legato, bool first, bool last
       if (step) {
         int idx = done + i;
         int32_t amp = 5000;
-        if (legato && last) amp -= amp * 45 / 100 * idx / total;
+        if (legato && last) amp = sfxHeldAmp(ring, idx, total);
         s = (int16_t)((gAcc & 0x80000000u) ? amp : -amp);
         if ((!legato || first) && idx < 64) s = (int16_t)(s * idx / 64);                     // attack
         else if ((!legato || last) && idx > total - 96) s = (int16_t)(s * (total - idx) / 96);  // decay
@@ -664,7 +665,7 @@ static void audioTask(void *) {
       // the NS4150B takes more than 8 ms to settle: if it was just turned on, the effect waits
       int32_t since = (int32_t)(millis() - gAmpOnAt);
       if (since >= 0 && since < 50) vTaskDelay(pdMS_TO_TICKS(50 - since));
-      for (uint8_t i = 0; i < d.len; i++) playTone(d.n[i].f, d.n[i].ms, sfxLegato(id), i == 0, i + 1 == d.len);
+      for (uint8_t i = 0; i < d.len; i++) playTone(d.n[i].f, d.n[i].ms, sfxLegato(id), i == 0, i + 1 == d.len, sfxRing(id));
     }
   }
 }
@@ -691,7 +692,7 @@ void audioBegin() {
   updateAmplifierPower();
   gQ = xQueueCreate(8, sizeof(uint8_t));
   xTaskCreatePinnedToCore(audioTask, "audio", 4096, nullptr, 1, nullptr, 0);
-  sfxPlay(SFX_HATCH);  // startup jingle (confirms it sounds)
+  // (no start-up jingle: the start-up's ping, as the logo lands, is the first sound: startup_v2.h)
 }
 
 bool audioBusy() { return gAmpHold && (int32_t)(gAmpHoldUntil - millis()) > 0; }

@@ -425,7 +425,7 @@ carries everything, five wires straight onto the amp (the case's `wiring/AMP-WIR
   - Cleaner still, if it's ever needed: a 1 kΩ in the pin 3 wire with 10 nF from A+ to A− at the amp.
 - Start with the board's Vol trimmer turned most of the way down, then turn it up.
 - The "USB" port then only charges: GPIO 19 and 20 are its data lines. Flash and use the console through "UART".
-- `WS21_AUDIO_PDM` is on in `pin_config.h` (2026-11-22). The hatch jingle plays at start-up, then the music.
+- `WS21_AUDIO_PDM` is on in `pin_config.h` (2026-11-22). The start-up's ping sounds as the logo lands, then the music.
   `PDMCHECK` on the console reads GPIO 19 back: a running stream flips all the time.
 
 ### Wiring: a MAX98357A from the microSD slot

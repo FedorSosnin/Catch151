@@ -13,6 +13,9 @@ extern "C" {
 
 // Starts the game. resources holds mons/ and fonts/; saveDir is created if it does not exist.
 void hostInit(const char *resources, const char *saveDir);
+// The start-up (the logo dropping in) before the game, from hostInit(): on for the apps and the web page, which call
+// this first; off unless asked, so the tests and the console tools start straight in the game.
+void hostSetStartup(bool on);
 // One pass of the game loop; call it at 50 Hz or more. Never blocks.
 void hostTick(void);
 // Saves anything pending right now: on exit or before the system suspends.

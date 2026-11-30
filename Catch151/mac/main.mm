@@ -1224,6 +1224,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     hostSetOpenUrl(macOpenUrl);  // About's links, in the browser
+    hostSetStartup(true);  // the logo dropping in first
     hostInit(NSBundle.mainBundle.resourcePath.fileSystemRepresentation, saveDir.fileSystemRepresentation);
     for (int i = 1; i < argc; i++)
       if (strcmp(argv[i], "--console") == 0) { gConsole = true; startConsole(); }

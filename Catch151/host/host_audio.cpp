@@ -133,7 +133,7 @@ static bool gHigh = true;
 // V2: each tone's frequency is kept to a fraction of a sample (a 32-bit phase that wraps), so high notes stay in
 // tune; a legato effect's notes run into each other (sfxLegato(): the tap)
 static uint32_t gStep = 0, gAcc = 0;
-static bool gLegato = false;
+static bool gLegato = false, gRing = false;
 #define V2_ATTACK (SAMPLE_RATE * 4 / 1000)  // the ramps, as long as at 16 kHz
 #define V2_DECAY (SAMPLE_RATE * 6 / 1000)
 
@@ -185,6 +185,7 @@ extern "C" void hostAudioRender(int16_t *out, int frames) {
       }
       gDef = &SFX[gQueue[tail % QUEUE_LEN]];
       gLegato = sfxLegato(gQueue[tail % QUEUE_LEN]);
+      gRing = sfxRing(gQueue[tail % QUEUE_LEN]);
       gTail.store(tail + 1, std::memory_order_release);
       gNote = 0;
       startNote();
@@ -193,7 +194,7 @@ extern "C" void hostAudioRender(int16_t *out, int frames) {
     if (gStep) {
       bool first = gNote == 0, last = gNote + 1 >= gDef->len;
       int32_t amp = 5000;
-      if (gLegato && last) amp -= amp * 45 / 100 * gDone / (gTotal ? gTotal : 1);  // the held one fades to 55%
+      if (gLegato && last) amp = sfxHeldAmp(gRing, gDone, gTotal);  // the held one fades to 55%, or rings out
       s = (int16_t)((gAcc & 0x80000000u) ? amp : -amp);
       if ((!gLegato || first) && gDone < V2_ATTACK) s = (int16_t)(s * gDone / V2_ATTACK);  // only where it starts
       else if ((!gLegato || last) && gDone > gTotal - V2_DECAY) s = (int16_t)(s * (gTotal - gDone) / V2_DECAY);  // ends

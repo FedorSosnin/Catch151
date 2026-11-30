@@ -38,6 +38,8 @@ static const Note N_FISH_LANDED[] = {{784, 60}, {988, 60}, {1175, 60}, {1568, 16
 static const Note N_FISH_SCALE[]  = {{1047, 30}, {0, 40}, {1047, 30}, {0, 40}, {1568, 140}};
 // Pic Snap's
 static const Note N_SHUTTER[] = {{3136, 10}, {0, 45}, {2349, 14}};  // the shutter: click, clack
+// the start-up's ping as the logo lands (Fedor picked "A, a fifth" in the mockup): E6, then B6 ringing out
+static const Note N_BOOT[] = {{1319, 60}, {1976, 520}};
 
 struct SfxDef { const Note *n; uint8_t len; };
 static const SfxDef SFX[SFX_COUNT] = {
@@ -46,8 +48,19 @@ static const SfxDef SFX[SFX_COUNT] = {
   {N_SHAKE1, 1}, {N_SHAKE2, 1}, {N_SHAKE3, 1},
   {N_FISH_CAST, 5}, {N_FISH_PLIP, 3}, {N_FISH_NIBBLE, 1}, {N_FISH_BITE, 4}, {N_FISH_HOOK, 4}, {N_FISH_REEL, 1},
   {N_FISH_WARN, 3}, {N_FISH_STRAIN, 3}, {N_FISH_SLACK, 4}, {N_FISH_SNAP, 4}, {N_FISH_LANDED, 4}, {N_FISH_SCALE, 5},
-  {N_SHUTTER, 3},
+  {N_SHUTTER, 3}, {N_BOOT, 2},
 };
 // an effect whose notes run into each other: no fade between them, the wave carried on, and its last note fading
-// to about half by its end (the tap)
-static inline bool sfxLegato(uint8_t id) { return id == SFX_TAP; }
+// to about half by its end (the tap), or to nothing, ringing out (sfxRing(): the start-up's ping)
+static inline bool sfxLegato(uint8_t id) { return id == SFX_TAP || id == SFX_BOOT; }
+static inline bool sfxRing(uint8_t id) { return id == SFX_BOOT; }
+// a legato effect's last note's loudness (the synths' 5000), done of its total samples in: fading to 55%, or ringing
+// out (falling off as a struck bell does: the square of what's left)
+static inline int32_t sfxHeldAmp(bool ring, int32_t done, int32_t total) {
+  if (total <= 0) return 5000;
+  if (ring) {
+    const int32_t f = 256 * (total - done) / total;
+    return 5000 * f * f / 65536;
+  }
+  return 5000 - 5000 * 45 / 100 * done / total;
+}
