@@ -110,8 +110,12 @@ trade and the next-Pokémon screens change too.
     replaced, and on EVOLVE it is: the new one is that form's, at its own level. So there's never two of a form.
 - **What comes back with it:** everything that made it yours. Its form, shiny, stars (its genes), ATK, DEF and SPD
   training, name, bond, favourite berry found, battle wins, the days you've had it, and its level.
-- **While it waits:** it rests. It doesn't age, nothing drops, it can't run away. **When it comes back:** full ("It can
-  comeback full"): fed, happy, rested and clean.
+- **While it waits:** it rests. It doesn't age, nothing drops, it can't run away. **When it comes back:** it's happy to
+  be back (joy full), and takes over food, energy and hygiene as they are, with any mess on the floor. Those bars are
+  yours, not the Pokémon's, so changing who's with you never refills them. This was "It can comeback full" at first; Fedor, after
+  2.2.24: "people can game getting energy by switching out their Pokemon and switching it back in ... the energy, the
+  hunger, and the hygiene, I think that should stay regardless of whichever Pokemon you switch to", and "Keep joy
+  refilling". RAISE and SEND keep them too, or RAISE then SWAP back would refill them (a new one starts at joy 80).
 - **The 100 tag** goes only on the form it reached 100 at ("Only on the form it reached 100 at").
 - **No nudge:** the old goodbye's gold button ("BLAZE wants to tell you...") is replaced by the message ("a whole
   message, not just the little thing that says that the Pokemon wants to go").
@@ -128,7 +132,7 @@ trade and the next-Pokémon screens change too.
   one is everything `hatch` starts over for a new one: species, shiny, genes (its stars), ATK/DEF/SPD training, nick,
   bond, weight, berry found, care mistakes, moves seen, battle wins, good-care minutes, the day it came, its age (its
   level), "keep form", and whether it's counted at 100. While it waits nothing about it changes (it rests); `keptRestore`
-  brings it back full.
+  brings it back with joy full, leaving food, energy, hygiene and the floor as they are (so do `raiseNew` and `sendToDex`'s `newEgg(true)`).
 - **SWAP** (`swapTo`), **RAISE** (`raiseNew`, a new one of a caught first form, in that form's stars' band),
   **SEND** (`sendToDex`, the first 3 days, then the pick), **evolving** (`evolve` keeps the form it was first; into a
   form that waits, that one is replaced: `evolveTarget` chooses Eevee's branch once, preferring one missing from the
@@ -177,7 +181,7 @@ save. When the branches meet, this branch's `save()`/`load()` changes go into it
 
 ## Testing
 
-- Unit tests (`test/test_pet.cpp`, with ASan): SWAP brings everything back and full; one waits without aging or dropping;
+- Unit tests (`test/test_pet.cpp`, with ASan): SWAP brings everything back, joy full, but leaves the other bars; no swap, raise or send refills food, energy or hygiene; one waits without aging or dropping;
   RAISE starts a first form at Lv 1 in its stars; before 3 days no buttons, SEND keeps it and the pick has it first,
   choosing it brings it back (never a second); a runaway leaves a caught form only; evolving keeps the form it was, and
   into a form that waits replaces it; Eevee's branch; one per form; the club; medals count once; an old save loses

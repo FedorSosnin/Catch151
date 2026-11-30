@@ -123,7 +123,7 @@ enum CatchResult : uint8_t { CR_KEPT, CR_NEW, CR_BETTER };  // yours stays (as g
 
 // A Pokemon you raised that waits in the Pokedex (the Lv 100 Club): everything that made it yours, the fields hatch()
 // starts over for a new one (Fedor: "everything that made it yours"). While it waits it rests: it doesn't age, its
-// needs don't drop, it can't run away. It comes back full
+// needs don't drop, it can't run away. It comes back happy, to the other bars as they are (they're the trainer's)
 struct KeptMon {
   int16_t dex = 0;
   bool shiny = false, berryKnown = false, counted100 = false;
@@ -339,7 +339,7 @@ public:
   void clean();
   void caress();  // touch the critter
   void eggTap();  // touch the egg: 3 touches and it hatches
-  void newEgg();   // start over with a random starter
+  void newEgg(bool keepNeeds = false);   // start over with a random starter (keepNeeds: food, energy, hygiene stay)
   void syncClock(uint32_t nowEpoch);  // applies the time elapsed while off, by the saved local time (an RTC, older saves)
   void setClock(uint32_t nowEpoch);   // sets the time without applying progression
   void noteTime(uint32_t nowEpoch);   // the clock's local time now, without saving (the loop, every 30 s)
@@ -401,7 +401,8 @@ public:
   bool canRaise(int16_t dex, bool shiny) const {  // a first form caught but never raised
     return lvOpen && !isEgg() && !ceremony && eggChoice(dex, shiny) && keptFind(dex, shiny) < 0 && !withYou(dex, shiny);
   }
-  // SWAP: the one with you goes to the Pokedex at its level, the one that waits comes back at its own, full
+  // SWAP: the one with you goes to the Pokedex at its level, the one that waits comes back at its own, happy (food,
+  // energy and hygiene stay)
   bool swapTo(int16_t dex, bool shiny);
   // RAISE: the one with you goes to the Pokedex, and a new one of this form starts at Lv 1 (its stars' band)
   bool raiseNew(int16_t dex, bool shiny);
@@ -596,7 +597,7 @@ private:
   KeptMon keptNow() const;     // the one with you, as it would wait
   void keptPut(const KeptMon &k);  // in its place by form; one of the same form is replaced
   void keptRemove(int i);
-  void keptRestore(const KeptMon &k);  // the one with you becomes k, full
+  void keptRestore(const KeptMon &k);  // the one with you becomes k, happy (food, energy, hygiene stay as they are)
   void keptLoad();
   void keptWrite();            // now (and the load's rule covers a cut between it and the save: the one with you wins)
   bool keptStoreRead(uint8_t *recs, int &n);  // the records: the boards' flash, the computers' save

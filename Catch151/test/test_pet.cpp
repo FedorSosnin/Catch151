@@ -2321,7 +2321,7 @@ TEST(tower, challenges_are_kept_and_new_only_once) {
 // Pokedex's SWAP and RAISE open when one of yours is 3 days old; before that, holding sends it to the Pokedex
 static void lvLevelTo(Pet &p, uint16_t lv) { p.ageMinutes = (uint32_t)(lv - 1) * MINUTES_PER_LEVEL; }
 
-TEST(club, swap_brings_back_everything_and_full) {
+TEST(club, swap_brings_back_everything_but_the_bars) {
   Pet p;
   makePet(p, 25);  // SPARKY, a PIKACHU raised to 100
   p.rename("SPARKY");
@@ -2358,7 +2358,9 @@ TEST(club, swap_brings_back_everything_and_full) {
   CHECK(p.geneAtk == ga && p.geneDef == gd && p.geneSpe == gs);
   CHECK(p.bond == 77 && p.weight == 31 && p.battleWins == 412 && p.movesSeen == 4 && p.careMistakes == 2 && p.berryKnown);
   CHECK_EQ(p.metDay, (uint32_t)20001);
-  CHECK_MSG(p.fullness == 100 && p.joy == 100 && p.energy == 100 && p.hygiene == 100 && p.poops == 0, "back full");
+  CHECK_MSG(p.fullness == 30 && p.energy == 10 && p.hygiene == 5 && p.poops == 3,
+            "food, energy, hygiene and the floor stay as they were (they're yours, not the Pokemon's)");
+  CHECK_MSG(p.joy == 100, "it's happy to be back (Fedor: \"Keep joy refilling\")");
   CHECK_MSG(p.keptCount() == 1 && p.formLevel(4, false) == 23, "CHARMANDER waits at 23");
   CHECK_MSG(p.lv100Count == counted && p.counted100, "counted once");
   // and it all survives a restart
@@ -2384,9 +2386,55 @@ TEST(club, a_waiting_one_rests) {
   p.awayMinutes(3000);  // ...and two days away
   CHECK_EQ(p.formLevel(7, false), lv);
   CHECK(p.level() > 40);
+  setStats(p, 41, 52, 63, 74);
   p.swapTo(7, false);
   CHECK_EQ(p.level(), lv);
-  CHECK_MSG(p.fullness == 100 && p.hygiene == 100, "it comes back full");
+  CHECK_MSG(p.fullness == 41 && p.energy == 63 && p.hygiene == 74, "it takes over the bars as they are");
+  CHECK_MSG(p.joy == 100, "happy to be back");
+}
+
+// Fedor: "people can game getting energy by switching out their Pokemon and switching it back in": no way of changing
+// who's with you refills food, energy or hygiene, there and back, nor after a restart (joy does: "Keep joy refilling")
+TEST(club, swapping_never_refills_the_bars) {
+  Pet p;
+  makePet(p, 25);
+  lvLevelTo(p, 100);
+  advance(p, 1);
+  CHECK(p.lvOpen);
+  p.catchWild(4);
+  setStats(p, 12, 34, 3, 21);
+  p.poops = 2;
+  CHECK(p.raiseNew(4, false));  // a new one...
+  CHECK_MSG(p.fullness == 12 && p.energy == 3 && p.hygiene == 21 && p.poops == 2, "RAISE keeps them");
+  CHECK_MSG(p.joy == 80, "a new one's joy");
+  CHECK(p.swapTo(25, false));   // ...and straight back
+  CHECK_MSG(p.fullness == 12 && p.energy == 3 && p.hygiene == 21 && p.poops == 2, "SWAP keeps them");
+  CHECK_MSG(p.joy == 100, "and it's happy to be back");
+  CHECK(p.swapTo(4, false));
+  CHECK(p.swapTo(25, false));
+  CHECK_MSG(p.fullness == 12 && p.energy == 3 && p.hygiene == 21 && p.poops == 2, "again and again");
+  p.flushSave();
+  Pet again;
+  again.begin();
+  CHECK_MSG(again.energy == 3 && again.fullness == 12 && again.hygiene == 21, "and after a restart");
+}
+
+TEST(club, send_keeps_the_bars_for_the_one_picked) {
+  for (int back = 0; back < 2; back++) {  // the one sent picked straight back, or a starter
+    Pet p;
+    makePet(p, 4);
+    lvLevelTo(p, 23);
+    CHECK(!p.lvOpen);
+    setStats(p, 15, 25, 5, 35);
+    p.poops = 1;
+    CHECK(p.sendToDex());
+    CHECK(p.awaitingEggPick());
+    CHECK(p.choosePick(back ? 4 : 7, false));
+    CHECK_EQ(p.speciesId, (int16_t)(back ? 4 : 7));
+    CHECK_MSG(p.fullness == 15 && p.energy == 5 && p.hygiene == 35 && p.poops == 1,
+              back ? "the one sent, picked back: as it left" : "a new one: the bars as they were");
+    CHECK_MSG(p.joy == (back ? 100 : 80), back ? "happy to be back" : "a new one's joy");
+  }
 }
 
 TEST(club, raise_starts_a_first_form_at_lv1_in_its_stars) {

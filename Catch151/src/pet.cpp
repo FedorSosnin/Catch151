@@ -30,7 +30,7 @@ void Pet::begin() {
   }
 }
 
-void Pet::newEgg() {
+void Pet::newEgg(bool keepNeeds) {
   ceremony = CER_NONE;
   neglectTicks = 0;
   weight = 0;
@@ -54,11 +54,13 @@ void Pet::newEgg() {
   eggShiny = false;
   eggStars = 0;  // picking a form sets its band; a drawn egg rolls 90-110
   eggTaps = 0;
-  fullness = 80;
   joy = 80;
-  energy = 80;
-  hygiene = 100;
-  poops = 0;
+  if (!keepNeeds) {  // (a Send keeps the others: the one you pick takes them over, as a swap)
+    fullness = 80;
+    energy = 80;
+    hygiene = 100;
+    poops = 0;
+  }
   ageMinutes = 0;
   careMistakes = 0;
   mistakeCooldown = 0;
@@ -1837,7 +1839,9 @@ KeptMon Pet::keptNow() const {
   k.nick[sizeof(k.nick) - 1] = 0;
   return k;
 }
-// it comes back as it was, full (Fedor: "It can comeback full")
+// it comes back as it was, happy to be back (joy full). Food, energy, hygiene and the mess on the floor stay as they
+// are: they're yours, not the Pokemon's, so a swap can't refill them (Fedor: "the energy, the hunger, and the hygiene
+// ... should stay regardless of whichever Pokemon you switch to"; "Keep joy refilling")
 void Pet::keptRestore(const KeptMon &k) {
   ceremony = CER_NONE;
   starterPick = eggPick = false;
@@ -1866,8 +1870,7 @@ void Pet::keptRestore(const KeptMon &k) {
   metDay = k.metDay;
   strncpy(nick, k.nick, sizeof(nick) - 1);
   nick[sizeof(nick) - 1] = 0;
-  fullness = joy = energy = hygiene = 100;
-  poops = 0;
+  joy = 100;
   sleeping = false;
   neglectTicks = 0;
   mistakeCooldown = 0;
@@ -1942,7 +1945,7 @@ bool Pet::swapTo(int16_t dex, bool sh) {
   keptWrite();         // (written with the one coming back still in it: see keptLoad())
   keptRemove(keptFind(dex, sh));
   keptDirty = true;
-  keptRestore(back);   // ...and this one is back, full
+  keptRestore(back);   // ...and this one is back, happy, with the other bars as they were
   sfxPlay(SFX_HATCH);
   save();
   return true;
@@ -1957,9 +1960,8 @@ bool Pet::raiseNew(int16_t dex, bool sh) {
   eggShiny = sh;
   eggStars = starsOf(dex, sh);  // that form's stars' band, as a pick's
   starterPick = eggPick = false;
-  fullness = joy = energy = 80;
-  hygiene = 100;
-  poops = weight = 0;
+  weight = 0;
+  joy = 80;  // (a new one's joy; food, energy, hygiene and the floor stay as they are, as a swap's)
   ageMinutes = 0;
   careMistakes = mistakeCooldown = neglectTicks = 0;
   sleeping = false;
@@ -1971,7 +1973,7 @@ bool Pet::sendToDex() {
   if (!canSend()) return false;
   keptPut(keptNow());
   keptWrite();
-  newEgg();  // the pick, with the kept ones first (it saves)
+  newEgg(true);  // the pick, with the kept ones first, food, energy and hygiene as they are (it saves)
   return true;
 }
 

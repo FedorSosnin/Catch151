@@ -145,7 +145,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <p align="center"><img src="Catch151/docs/images/v2/lv100-swap.gif" width="360" alt="A swap: Pikachu, Lv 73, is caught into a Poké Ball, which rests a moment and goes off into the Pokédex; then a ball thrown in from the left opens, and BLAZE, a shiny Charizard, is back at Lv 100: BLAZE is back! PIKACHU is in your Pokédex, at Lv.73."></p>
 
-No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny is a form of its own), at its level, with its training, its stars and its nickname. While it waits in your Pokédex it rests: it doesn't age and its needs don't drop, so it comes back full.
+No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny is a form of its own), at its level, with its training, its stars and its nickname. While it waits in your Pokédex it rests: it doesn't age. It comes back happy, but food, energy and hygiene stay yours: whoever you swap to takes them over as they are, so a swap never refills them.
 
 **The first 3 days:** hold your Pokémon for 3 seconds and **Send** puts it in your Pokédex, caught into a Poké Ball, and you choose the next one. The ones that wait come first, with their level tags, and choosing one brings it back at its level.
 
