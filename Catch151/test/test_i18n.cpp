@@ -137,6 +137,7 @@ static const ExpectedFmt EXPECTED[] = {
   { S_SC_SAVED_MIN_FMT, "%u" }, { S_SC_SAVED_H_FMT, "%u" }, { S_SC_SAVED_D_FMT, "%u" }, { S_SC_REPLACE_FMT, "%s,%s" },
   { S_SC_REPLACE_LOST_FMT, "%s" }, { S_SC_NOT_WORD_FMT, "%s" }, { S_SC_HERE_FMT, "%s" }, { S_SC_MOVED_FMT, "%s,%s" },
   { S_SC_MOVED_ELSEWHERE_FMT, "%s" },
+  { S_DN_GOT_FMT, "%s" },  // Dungeon Crawler: a find picked up (dungeon_v2.h)
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

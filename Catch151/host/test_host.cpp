@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cstring>
 #include "U8g2lib.h"
 #include "buddy_net.h"
 #include "audio.h"
@@ -521,6 +522,30 @@ static void testAudio() {
     }
   }
   CHECK(!anySound(256));     // and it ends
+  sfxPlay(SFX_BOOT);         // V2: the start-up's ping: E6, then B6 ringing out to nothing (sfxRing())
+  {
+    const Note *n = SFX[SFX_BOOT].n;
+    const int a = HOST_AUDIO_RATE * n[0].ms / 1000, b = HOST_AUDIO_RATE * n[1].ms / 1000;
+    std::vector<int16_t> pcm((size_t)(a + b));
+    hostAudioRender(pcm.data(), (int)pcm.size());
+    int z = 0;
+    for (int k = 1; k < a; k++) z += (pcm[k - 1] < 0) != (pcm[k] < 0);
+    CHECK(fabsf(z * (float)HOST_AUDIO_RATE / (2.0f * a) - n[0].f) < n[0].f * 0.04f);
+    const int c = HOST_AUDIO_RATE / 10;  // B6's first 100 ms: its pitch
+    z = 0;
+    for (int k = a + 1; k < a + c; k++) z += (pcm[k - 1] < 0) != (pcm[k] < 0);
+    CHECK(fabsf(z * (float)HOST_AUDIO_RATE / (2.0f * c) - n[1].f) < n[1].f * 0.04f);
+    auto peak = [&](int from, int len) {
+      int m = 0;
+      for (int k = from; k < from + len; k++) m = std::max(m, abs((int)pcm[k]));
+      return m;
+    };
+    const int w = HOST_AUDIO_RATE / 50;  // 20 ms
+    CHECK(peak(a, w) > 4000);               // struck loud
+    CHECK(peak(a + b / 2, w) < peak(a, w) / 3);  // halfway, ringing down
+    CHECK(peak(a + b - w, w) < 200);        // and all but gone at its end
+  }
+  CHECK(!anySound(256));
   sfxPlay(SFX_COUNT);        // out of range
   CHECK(!anySound(256));
   audioSetEnabled(false);
@@ -2150,6 +2175,57 @@ static void testXlFrames() {
 
 // Pic Snap's lens with fewer pictures than steps (picsnap_v2.h psLaySlot()): each step shows the picture made nearest
 // it. 2.2.23 fixed six pictures (made at 0, 1, 2, 3, 4 and 6), where step 4 showed the one made at 3
+// V2: the start-up (startup_v2.h). Off unless the app asks for it (hostSetStartup()), so every test here started in the
+// game; the console's STARTUP plays it. The logo falls onto black and rests in the middle; a tap skips it and presses
+// nothing under it; left alone, it opens onto the game by itself.
+static void testStartup() {
+  extern bool gStartupWanted, gamesMenuOpen, galleryOpen, cardOpen, clockOpen, kbOpen, battleOpen, v2RadialOpen;
+  extern uint8_t choiceKind;
+  CHECK(!hostStartupPlaying());
+  auto runGame = [](uint32_t ms) {  // by the game's clock: a tick takes longer than runTicks() counts (ASan most of all)
+    const uint32_t t0 = millis();
+    while (millis() - t0 < ms) {
+      hostTick();
+      usleep(2000);
+    }
+  };
+  std::vector<uint8_t> rgba(HOST_CANVAS_SIZE * HOST_CANVAS_SIZE * 4);
+  auto px = [&](int x, int y) {
+    const uint8_t *p = &rgba[(y * HOST_CANVAS_SIZE + x) * 4];
+    return (uint32_t)((p[0] << 16) | (p[1] << 8) | p[2]);
+  };
+  hostSerialPush("STARTUP");
+  runGame(300);
+  CHECK(gStartupWanted && hostStartupPlaying());
+  runGame(1400);  // landed, the gleam gone: the logo resting in the middle, on black
+  CHECK(hostStartupPlaying());
+  hostFrameRGBA(rgba.data());
+  CHECK(px(12, 233) == 0 && px(454, 233) == 0 && px(233, 12) == 0 && px(233, 454) == 0);
+  const uint32_t red = px(104 + 43 * 3 + 1, 158 + 3 * 3 + 1);  // the icon's red top (3 px a logo pixel)
+  CHECK((red >> 16) > 200 && ((red >> 8) & 255) < 130 && (red & 255) < 120);
+  const uint32_t cream = px(104 + 1 * 3 + 1, 158 + 40 * 3 + 1);  // CATCH's C
+  CHECK((cream >> 16) > 200 && ((cream >> 8) & 255) > 180);
+  // a tap skips it, and nothing under it opens (on the home this is the Game Boy: the games)
+  const bool was[] = { gamesMenuOpen, galleryOpen, cardOpen, clockOpen, kbOpen, battleOpen, v2RadialOpen };
+  const uint8_t wasChoice = choiceKind;
+  hostPointer(90, 335, true);
+  runGame(150);
+  CHECK(!hostStartupPlaying());
+  hostPointer(90, 335, false);
+  runGame(500);
+  const bool now[] = { gamesMenuOpen, galleryOpen, cardOpen, clockOpen, kbOpen, battleOpen, v2RadialOpen };
+  CHECK(memcmp(was, now, sizeof(was)) == 0 && choiceKind == wasChoice);
+  hostFrameRGBA(rgba.data());
+  CHECK(px(233, 12) != 0 || px(12, 233) != 0);  // the game's own picture again
+  // left alone: over in about two and a half seconds
+  hostSerialPush("STARTUP");
+  runGame(2000);
+  CHECK(hostStartupPlaying());
+  runGame(1000);
+  CHECK(!hostStartupPlaying());
+  gStartupWanted = false;
+}
+
 static void testSnapLens() {
   extern int snapLensShown(int lays, int step), snapLensMade(int lays, int slot);
   for (int lays = 1; lays <= PS_LENS_STEPS; lays++)
@@ -2178,6 +2254,7 @@ int main() {
   testFishKinds();
   testDexPage();
   testSnapLens();
+  testStartup();
   testXlFrames();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;

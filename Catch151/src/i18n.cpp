@@ -52,7 +52,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "P\240gina %d de %d",
     "Viajar",
     "RELOJ", "Hora por Wi-Fi", "Hora autom\240tica", "ZONA HORARIA",
-    "Inclina o arrastra a tu Pokemon para atrapar las bayas que caen. Si fallas 3, se acaba!", "Inclina, usa las flechas o arrastra a tu Pokemon para atrapar las bayas que caen. Si fallas 3, se acaba!", "Toca el nombre del Pokemon de la sombra. Cu\240ntos de los 10 aciertas?", "Toca donde sea para saltar los obst\240culos. Corre todo lo que puedas!", "Toca los bordes de la pantalla para andar. Come bayas, choca con Pokemon salvajes para luchar y busca la escalera!", "Toca los bordes de la pantalla o usa las flechas para andar. Come bayas, choca con Pokemon salvajes para luchar y busca la escalera!", "Inclina o arrastra a tu Pokemon para surfear. Esquiva las rocas y sigue el ritmo de Pikachu!", "Inclina, usa las flechas o arrastra a tu Pokemon para surfear. Esquiva las rocas y sigue a Pikachu!", "PikaSurf",
+    "Inclina o arrastra a tu Pokemon para atrapar las bayas que caen. Si fallas 3, se acaba!", "Inclina, usa las flechas o arrastra a tu Pokemon para atrapar las bayas que caen. Si fallas 3, se acaba!", "Toca el nombre del Pokemon de la sombra. Cu\240ntos de los 10 aciertas?", "Toca donde sea para saltar los obst\240culos. Corre todo lo que puedas!", "Toca los bordes para andar. Choca con Pokemon salvajes para luchar y busca la escalera! Toca la bolsa para usar las bayas y objetos que recojas.", "Toca los bordes o usa las flechas para andar. Choca con Pokemon salvajes para luchar y busca la escalera! Toca la bolsa o Espacio para usar lo que recojas.", "Inclina o arrastra a tu Pokemon para surfear. Esquiva las rocas y sigue el ritmo de Pikachu!", "Inclina, usa las flechas o arrastra a tu Pokemon para surfear. Esquiva las rocas y sigue a Pikachu!", "PikaSurf",
     "Conseguida!", "A\243n no", "Listos, YA!", "Perdiste!", "Esperando a que %s termine...", "%s se estrell\242!",
     "Inclina o arrastra a tu Pokemon para pasar la pelota sobre la red. Si se te escapa, punto para tu amigo!", "Inclina, usa las flechas o arrastra a tu Pokemon para pasar la pelota sobre la red. Si se te escapa, punto para tu amigo!", "Toca el nombre del Pokemon de la sombra antes que tu amigo. 10 rondas!", "Inclina o arrastra a tu Pokemon para esquivar las rocas. Gana quien aguante m\240s!", "Inclina, usa las flechas o arrastra a tu Pokemon para esquivar las rocas. Gana quien aguante m\240s!", "Auto-actualizar",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -202,6 +202,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Sin conexi\242n. Int\202ntalo m\240s tarde.",
     "Esa partida es de una versi\242n m\240s nueva. Actualiza el juego primero.",
     "Algo sali\242 mal. Int\202ntalo m\240s tarde.", "OK", "Tu Pokemon",
+    "Tienes %s!", "Bolsa llena!", "Toca uno para usarlo", "Tu bolsa est\240 vac\241a", "Golpes m\240s fuertes!", "Sigue la flecha!", "Nadie se acerca!", "Ahora no!", "Toca la bolsa!", "Cura tus PS", "3 golpes el doble", "Muestra la escalera", "Aleja a los Pokemon", "2 casillas por toque", "CARAMELO", "A toda velocidad!",
   },
   // ---------------- EN ----------------
   {
@@ -248,7 +249,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "Page %d of %d",
     "Travel",
     "CLOCK", "Set by Wi-Fi", "Set automatically", "TIME ZONE",
-    "Tilt or drag your Pokemon to catch the falling berries. Miss 3 and it's over!", "Tilt, use the arrow keys, or drag your Pokemon to catch the falling berries. Miss 3 and it's over!", "Tap the name of the Pokemon in the shadow. How many of the 10 can you get right?", "Tap anywhere to jump over obstacles. Run as far as you can!", "Tap the edges of the screen to walk. Eat berries, walk into wild Pokemon to battle, and find the stairs!", "Tap the edges of the screen or use the arrow keys to walk. Eat berries, walk into wild Pokemon to battle, and find the stairs!", "Tilt or drag your Pokemon to surf left and right. Dodge the rocks and keep up with Pikachu!", "Tilt, use the arrow keys, or drag your Pokemon to surf. Dodge the rocks and keep up with Pikachu!", "PikaSurf",
+    "Tilt or drag your Pokemon to catch the falling berries. Miss 3 and it's over!", "Tilt, use the arrow keys, or drag your Pokemon to catch the falling berries. Miss 3 and it's over!", "Tap the name of the Pokemon in the shadow. How many of the 10 can you get right?", "Tap anywhere to jump over obstacles. Run as far as you can!", "Tap the edges to walk. Walk into wild Pokemon to battle and find the stairs! Tap the bag to use the berries and items you pick up.", "Tap the edges or use the arrow keys to walk. Walk into wild Pokemon to battle and find the stairs! Tap the bag or press Space to use what you pick up.", "Tilt or drag your Pokemon to surf left and right. Dodge the rocks and keep up with Pikachu!", "Tilt, use the arrow keys, or drag your Pokemon to surf. Dodge the rocks and keep up with Pikachu!", "PikaSurf",
     "Earned!", "Not yet", "Ready, GO!", "You lose!", "Waiting for %s to finish...", "%s crashed!",
     "Tilt or drag your Pokemon to hit the ball over the net. Miss it and your buddy scores!", "Tilt, use the arrow keys, or drag your Pokemon to hit the ball over the net. Miss it and your buddy scores!", "Tap the name of the Pokemon in the shadow before your buddy does. 10 rounds!", "Tilt or drag your Pokemon to dodge the rocks. Whoever lasts longer wins!", "Tilt, use the arrow keys, or drag your Pokemon to dodge the rocks. Whoever lasts longer wins!", "Auto-update",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -395,6 +396,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Too many tries. Try again later.", "No connection. Try again later.",
     "That game is from a newer version. Update the game first.", "Something went wrong. Try again later.", "OK",
     "Your Pokemon",
+    "Got %s!", "Bag full!", "Tap one to use it", "Your bag is empty", "Stronger hits!", "Follow the arrow!", "Nobody comes near!", "Not now!", "Tap the bag!", "Heals your HP", "3 hits twice as hard", "Shows the way down", "Keeps Pokemon away", "2 tiles per tap", "CANDY", "Speed burst!",
   },
   // ---------------- FR ----------------
   {
@@ -441,7 +443,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "Page %d sur %d",
     "Voyager",
     "HORLOGE", "R\202gl\202e par le Wi-Fi", "R\202gl\202e automatiquement", "FUSEAU HORAIRE",
-    "Penche ou fais glisser ton Pokemon pour attraper les baies qui tombent. 3 rat\202es et c'est fini!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour attraper les baies. 3 rat\202es et c'est fini!", "Touche le nom du Pokemon dans l'ombre. Combien en trouveras-tu sur 10?", "Touche l'\202cran pour sauter les obstacles. Cours le plus loin possible!", "Touche les bords de l'\202cran pour avancer. Mange des baies, fonce sur les Pokemon sauvages et trouve l'escalier!", "Touche les bords de l'\202cran ou les fl\212ches pour avancer. Mange des baies, fonce sur les Pokemon sauvages et trouve l'escalier!", "Penche ou fais glisser ton Pokemon pour surfer. Esquive les rochers et suis Pikachu!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour surfer. Esquive les rochers et suis Pikachu!", "PikaSurf",
+    "Penche ou fais glisser ton Pokemon pour attraper les baies qui tombent. 3 rat\202es et c'est fini!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour attraper les baies. 3 rat\202es et c'est fini!", "Touche le nom du Pokemon dans l'ombre. Combien en trouveras-tu sur 10?", "Touche l'\202cran pour sauter les obstacles. Cours le plus loin possible!", "Touche les bords pour avancer. Fonce sur les Pokemon sauvages et trouve l'escalier! Touche le sac pour utiliser les baies et objets ramass\202s.", "Touche les bords ou les fl\212ches pour avancer. Fonce sur les Pokemon sauvages et trouve l'escalier! Touche le sac ou Espace pour utiliser tes trouvailles.", "Penche ou fais glisser ton Pokemon pour surfer. Esquive les rochers et suis Pikachu!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour surfer. Esquive les rochers et suis Pikachu!", "PikaSurf",
     "Obtenue!", "Pas encore", "C'est parti!", "Perdu!", "On attend que %s finisse...", "%s s'est \202cras\202!",
     "Penche ou fais glisser ton Pokemon pour renvoyer la balle par-dessus le filet. Rat\202e, et ton copain marque!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour renvoyer la balle. Rat\202e, et ton copain marque!", "Touche le nom du Pokemon dans l'ombre avant ton copain. 10 manches!", "Penche ou fais glisser ton Pokemon pour \202viter les rochers. Le dernier en piste gagne!", "Penche, utilise les fl\212ches ou fais glisser ton Pokemon pour \202viter les rochers. Le dernier en piste gagne!", "Mise \205 jour auto",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -592,6 +594,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pas de connexion. R\202essaie plus tard.",
     "Cette partie vient d'une version plus r\202cente. Mets d'abord le jeu \205 jour.",
     "Un probl\212me est survenu. R\202essaie plus tard.", "OK", "Ton Pokemon",
+    "Trouv\202: %s!", "Sac plein!", "Touche pour l'utiliser", "Ton sac est vide", "Coups plus forts!", "Suis la fl\212che!", "Personne n'approche!", "Pas maintenant!", "Touche le sac!", "Soigne tes PV", "3 coups 2x plus forts", "Montre l'escalier", "Eloigne les Pokemon", "2 cases par pas", "BONBON", "A toute vitesse!",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -643,7 +646,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "Seite %d von %d",
     "Reisen",
     "UHR", "Per WLAN gestellt", "Automatisch gestellt", "ZEITZONE",
-    "Neige oder zieh dein Pokemon, um die fallenden Beeren zu fangen. 3 verpasst und es ist vorbei!", "Neigen, Pfeiltasten oder dein Pokemon ziehen: Fang die fallenden Beeren. 3 verpasst und es ist vorbei!", "Tippe auf den Namen des Pokemon im Schatten. Wie viele von 10 schaffst du?", "Tippe irgendwo, um \201ber Hindernisse zu springen. Lauf, so weit du kannst!", "Tippe an den Bildschirmrand, um zu laufen. Iss Beeren, lauf in wilde Pokemon zum K\204mpfen und finde die Treppe!", "Tippe an den Bildschirmrand oder nimm die Pfeiltasten. Iss Beeren, lauf in wilde Pokemon zum K\204mpfen und finde die Treppe!", "Neige oder zieh dein Pokemon zum Surfen. Weich den Felsen aus und bleib an Pikachu dran!", "Neigen, Pfeiltasten oder dein Pokemon ziehen zum Surfen. Weich den Felsen aus und bleib an Pikachu dran!", "PikaSurf",
+    "Neige oder zieh dein Pokemon, um die fallenden Beeren zu fangen. 3 verpasst und es ist vorbei!", "Neigen, Pfeiltasten oder dein Pokemon ziehen: Fang die fallenden Beeren. 3 verpasst und es ist vorbei!", "Tippe auf den Namen des Pokemon im Schatten. Wie viele von 10 schaffst du?", "Tippe irgendwo, um \201ber Hindernisse zu springen. Lauf, so weit du kannst!", "Tippe an den Rand, um zu laufen. Lauf in wilde Pokemon zum K\204mpfen und finde die Treppe! Tippe auf die Tasche, um gefundene Beeren und Items zu benutzen.", "Tippe an den Rand oder nimm die Pfeiltasten. Lauf in wilde Pokemon zum K\204mpfen und finde die Treppe! Tippe auf die Tasche oder dr\201cke Leertaste, um Funde zu benutzen.", "Neige oder zieh dein Pokemon zum Surfen. Weich den Felsen aus und bleib an Pikachu dran!", "Neigen, Pfeiltasten oder dein Pokemon ziehen zum Surfen. Weich den Felsen aus und bleib an Pikachu dran!", "PikaSurf",
     "Geschafft!", "Noch nicht", "Bereit, LOS!", "Verloren!", "Warte, bis %s fertig ist...", "%s ist gecrasht!",
     "Neige oder zieh dein Pokemon, um den Ball \201bers Netz zu spielen. Verpasst du ihn, punktet dein Kumpel!", "Neigen, Pfeiltasten oder dein Pokemon ziehen: Spiel den Ball \201bers Netz. Verpasst du ihn, punktet dein Kumpel!", "Tippe vor deinem Kumpel auf den Namen des Pokemon im Schatten. 10 Runden!", "Neige oder zieh dein Pokemon, um den Felsen auszuweichen. Wer l\204nger durchh\204lt, gewinnt!", "Neigen, Pfeiltasten oder dein Pokemon ziehen: Weich den Felsen aus. Wer l\204nger durchh\204lt, gewinnt!", "Auto-Update",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -792,6 +795,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Zu viele Versuche. Versuch es sp\204ter.", "Keine Verbindung. Versuch es sp\204ter.",
     "Das Spiel ist von einer neueren Version. Aktualisiere zuerst das Spiel.",
     "Etwas ging schief. Versuch es sp\204ter.", "OK", "Dein Pokemon",
+    "%s gefunden!", "Tasche voll!", "Tippe zum Benutzen", "Deine Tasche ist leer", "St\204rkere Treffer!", "Folge dem Pfeil!", "Keiner kommt nah!", "Jetzt nicht!", "Tippe auf die Tasche!", "Heilt deine KP", "3 Treffer doppelt", "Zeigt die Treppe", "H\204lt Pokemon fern", "2 Felder pro Tipp", "BONBON", "Turbo!",
   },
   // ---------------- IT ----------------
   {
@@ -838,7 +842,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "Pagina %d di %d",
     "Viaggia",
     "OROLOGIO", "Impostata dal Wi-Fi", "Impostata in automatico", "FUSO ORARIO",
-    "Inclina o trascina il tuo Pokemon per prendere le bacche che cadono. 3 mancate ed \212 finita!", "Inclina, usa le frecce o trascina il tuo Pokemon per prendere le bacche che cadono. 3 mancate ed \212 finita!", "Tocca il nome del Pokemon nell'ombra. Quanti ne indovini su 10?", "Tocca dove vuoi per saltare gli ostacoli. Corri pi\227 lontano che puoi!", "Tocca i bordi dello schermo per muoverti. Mangia bacche, vai contro i Pokemon selvatici per lottare e trova le scale!", "Tocca i bordi dello schermo o usa le frecce per muoverti. Mangia bacche, vai contro i Pokemon selvatici per lottare e trova le scale!", "Inclina o trascina il tuo Pokemon per surfare. Schiva gli scogli e stai dietro a Pikachu!", "Inclina, usa le frecce o trascina il tuo Pokemon per surfare. Schiva gli scogli e stai dietro a Pikachu!", "PikaSurf",
+    "Inclina o trascina il tuo Pokemon per prendere le bacche che cadono. 3 mancate ed \212 finita!", "Inclina, usa le frecce o trascina il tuo Pokemon per prendere le bacche che cadono. 3 mancate ed \212 finita!", "Tocca il nome del Pokemon nell'ombra. Quanti ne indovini su 10?", "Tocca dove vuoi per saltare gli ostacoli. Corri pi\227 lontano che puoi!", "Tocca i bordi per muoverti. Vai contro i Pokemon selvatici per lottare e trova le scale! Tocca la borsa per usare le bacche e gli strumenti raccolti.", "Tocca i bordi o usa le frecce per muoverti. Vai contro i Pokemon selvatici per lottare e trova le scale! Tocca la borsa o premi Spazio per usare quello che trovi.", "Inclina o trascina il tuo Pokemon per surfare. Schiva gli scogli e stai dietro a Pikachu!", "Inclina, usa le frecce o trascina il tuo Pokemon per surfare. Schiva gli scogli e stai dietro a Pikachu!", "PikaSurf",
     "Ottenuta!", "Non ancora", "Pronti, VIA!", "Hai perso!", "Aspetta che %s finisca...", "%s si \212 schiantato!",
     "Inclina o trascina il tuo Pokemon per mandare la palla oltre la rete. Se la manchi, il tuo amico segna!", "Inclina, usa le frecce o trascina il tuo Pokemon per mandare la palla oltre la rete. Se la manchi, il tuo amico segna!", "Tocca il nome del Pokemon nell'ombra prima del tuo amico. 10 round!", "Inclina o trascina il tuo Pokemon per schivare gli scogli. Vince chi resiste di pi\227!", "Inclina, usa le frecce o trascina il tuo Pokemon per schivare gli scogli. Vince chi resiste di pi\227!", "Auto-aggiorna",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -987,6 +991,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Troppi tentativi. Riprova pi\227 tardi.", "Nessuna connessione. Riprova pi\227 tardi.",
     "Quella partita \212 di una versione pi\227 nuova. Prima aggiorna il gioco.",
     "Qualcosa \212 andato storto. Riprova pi\227 tardi.", "OK", "Il tuo Pokemon",
+    "Hai trovato %s!", "Borsa piena!", "Toccane uno per usarlo", "La borsa \212 vuota", "Colpi pi\243 forti!", "Segui la freccia!", "Nessuno si avvicina!", "Non ora!", "Tocca la borsa!", "Cura i tuoi PS", "3 colpi il doppio", "Mostra le scale", "Tiene via i Pokemon", "2 caselle a tocco", "CARAMELLA", "A tutta velocit\205!",
   },
   // ---------------- PT ----------------
   {
@@ -1033,7 +1038,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "POKEDEX", "P\240gina %d de %d",
     "Viajar",
     "RELOGIO", "Acertada pelo Wi-Fi", "Acertada automaticamente", "FUSO HORARIO",
-    "Inclina ou arrasta o teu Pokemon para apanhar as bagas que caem. Falhas 3 e acaba!", "Inclina, usa as setas ou arrasta o teu Pokemon para apanhar as bagas que caem. Falhas 3 e acaba!", "Toca no nome do Pokemon da sombra. Quantos acertas em 10?", "Toca em qualquer lado para saltar os obst\240culos. Corre o mais longe que puderes!", "Toca nos lados para andar. Come bagas, vai contra Pokemon selvagens para lutar e encontra as escadas!", "Toca nos lados ou usa as setas para andar. Come bagas, vai contra Pokemon selvagens para lutar e encontra as escadas!", "Inclina ou arrasta o teu Pokemon para surfar. Desvia-te das rochas e acompanha o Pikachu!", "Inclina, usa as setas ou arrasta o teu Pokemon para surfar. Desvia-te das rochas e acompanha o Pikachu!", "PikaSurf",
+    "Inclina ou arrasta o teu Pokemon para apanhar as bagas que caem. Falhas 3 e acaba!", "Inclina, usa as setas ou arrasta o teu Pokemon para apanhar as bagas que caem. Falhas 3 e acaba!", "Toca no nome do Pokemon da sombra. Quantos acertas em 10?", "Toca em qualquer lado para saltar os obst\240culos. Corre o mais longe que puderes!", "Toca nos lados para andar. Vai contra Pokemon selvagens para lutar e encontra as escadas! Toca no saco para usar as bagas e objetos que apanhares.", "Toca nos lados ou usa as setas para andar. Vai contra Pokemon selvagens para lutar e encontra as escadas! Toca no saco ou carrega em Espa\207o para usar o que apanhares.", "Inclina ou arrasta o teu Pokemon para surfar. Desvia-te das rochas e acompanha o Pikachu!", "Inclina, usa as setas ou arrasta o teu Pokemon para surfar. Desvia-te das rochas e acompanha o Pikachu!", "PikaSurf",
     "Conseguida!", "Ainda falta", "Prontos, J\240!", "Perdeste!", "A esperar que %s acabe...", "%s bateu!",
     "Inclina ou arrasta o teu Pokemon para passar a bola por cima da rede. Se falhares, o teu amigo marca!", "Inclina, usa as setas ou arrasta o teu Pokemon para passar a bola por cima da rede. Se falhares, o teu amigo marca!", "Toca no nome do Pokemon da sombra antes do teu amigo. 10 rondas!", "Inclina ou arrasta o teu Pokemon para te desviares das rochas. Ganha quem aguentar mais!", "Inclina, usa as setas ou arrasta o teu Pokemon para te desviares das rochas. Ganha quem aguentar mais!", "Auto-atualizar",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -1182,6 +1187,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Esse \202 o c\242digo deste jogo: ele j\240 est\240 aqui.", "Tentativas demais. Tente mais tarde.",
     "Sem conexao. Tente mais tarde.", "Esse jogo \202 de uma versao mais nova. Atualize o jogo primeiro.",
     "Algo deu errado. Tente mais tarde.", "OK", "Seu Pokemon",
+    "Apanhaste %s!", "Saco cheio!", "Toca num para usar", "O saco est\240 vazio", "Golpes mais fortes!", "Segue a seta!", "Nenhum se aproxima!", "Agora nao!", "Toca no saco!", "Cura os teus PS", "3 golpes a dobrar", "Mostra as escadas", "Afasta os Pokemon", "2 casas por toque", "DOCE", "A toda a velocidade!",
   },
   // ---------------- JA ----------------
   {
@@ -1251,7 +1257,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ずかん", "ページ %d/%d",
     "たび",
     "とけい", "Wi-Fiで あわせたよ", "じどうで あわせたよ", "タイムゾーン",
-    "かたむけるか ポケモンを ドラッグして おちてくる きのみを キャッチ! 3かい おとすと おわり!", "かたむけるか やじるしキー または ポケモンを ドラッグして おちてくる きのみを キャッチ! 3かい おとすと おわり!", "かげの ポケモンの なまえを タッチ! 10もんで なんもん あてられるかな?", "どこでも タッチで ジャンプ! しょうがいぶつを とびこえて どこまでも はしろう!", "がめんの はしを タッチして あるこう! きのみを たべて やせいの ポケモンに ぶつかって たたかい かいだんを さがそう!", "がめんの はしか やじるしキーで あるこう! きのみを たべて やせいの ポケモンに ぶつかって たたかい かいだんを さがそう!", "かたむけるか ポケモンを ドラッグして なみのりしよう! いわを よけて ピカチュウに ついていこう!", "かたむけるか やじるしキー または ポケモンを ドラッグして なみのり! いわを よけて ピカチュウに ついていこう!", "PikaSurf",
+    "かたむけるか ポケモンを ドラッグして おちてくる きのみを キャッチ! 3かい おとすと おわり!", "かたむけるか やじるしキー または ポケモンを ドラッグして おちてくる きのみを キャッチ! 3かい おとすと おわり!", "かげの ポケモンの なまえを タッチ! 10もんで なんもん あてられるかな?", "どこでも タッチで ジャンプ! しょうがいぶつを とびこえて どこまでも はしろう!", "がめんの はしを タッチして あるこう! やせいの ポケモンに ぶつかって たたかい かいだんを さがそう! ひろった きのみや どうぐは バッグに タッチして つかおう!", "がめんの はしか やじるしキーで あるこう! やせいの ポケモンに ぶつかって たたかい かいだんを さがそう! ひろった きのみや どうぐは バッグに タッチか スペースキーで つかおう!", "かたむけるか ポケモンを ドラッグして なみのりしよう! いわを よけて ピカチュウに ついていこう!", "かたむけるか やじるしキー または ポケモンを ドラッグして なみのり! いわを よけて ピカチュウに ついていこう!", "PikaSurf",
     "ゲット!", "まだだよ", "よーい ドン!", "まけ!", "%sが おわるのを まってるよ...", "%sが ぶつかった!",
     "かたむけるか ポケモンを ドラッグして ボールを ネットの むこうへ! とりのがすと ともだちの ポイント!", "かたむけるか やじるしキー または ポケモンを ドラッグして ボールを かえそう! とりのがすと ともだちの ポイント!", "ともだちより はやく かげの ポケモンの なまえを タッチ! 10もん!", "かたむけるか ポケモンを ドラッグして いわを よけよう! ながく のこった ほうの かち!", "かたむけるか やじるしキー または ポケモンを ドラッグして いわを よけよう! ながく のこった ほうの かち!", "じどう こうしん",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -1393,6 +1399,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "あたらしい ポケモンを えらぶか、コードで ゲームを よみこもう。", "その コードは つかえなかったよ。3つの ことばを たしかめてね。", "それは この ゲームの コードだよ。もう ここに あるよ。",
     "試しすぎです。あとでもう一度。", "接続できません。あとでもう一度。", "その ゲームは あたらしい バージョンの ものだよ。さきに ゲームを アップデートしてね。", "うまくいきませんでした。あとでもう一度。",
     "OK", "あなたのポケモン",
+    "%sを ゲット!", "バッグが いっぱい!", "タッチして つかおう", "バッグは からっぽ", "こうげきが つよくなった!", "やじるしの ほうへ!", "だれも よってこない!", "いまは つかえない!", "バッグに タッチ!", "HPを かいふく", "3かい こうげき 2ばい", "かいだんを おしえる", "ポケモンを よせつけない", "1かいで 2マス すすむ", "アメ", "スピード アップ!",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1444,7 +1451,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "도감", "%d/%d 페이지",
     "여행",
     "시계", "Wi-Fi로 맞췄어요", "자동으로 맞췄어요", "시간대",
-    "기울이거나 포켓몬을 끌어서 떨어지는 나무열매를 받아요! 3번 놓치면 끝!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 떨어지는 나무열매를 받아요! 3번 놓치면 끝!", "그림자 속 포켓몬의 이름을 눌러요. 10문제 중 몇 개나 맞힐까?", "아무 데나 눌러서 장애물을 뛰어넘어요. 최대한 멀리 달려요!", "화면 가장자리를 눌러서 걸어요. 나무열매를 먹고, 야생 포켓몬에 부딪혀 싸우고, 계단을 찾아요!", "화면 가장자리나 화살표 키로 걸어요. 나무열매를 먹고, 야생 포켓몬에 부딪혀 싸우고, 계단을 찾아요!", "기울이거나 포켓몬을 끌어서 파도를 타요! 바위를 피하고 피카츄를 따라가요!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 파도를 타요! 바위를 피하고 피카츄를 따라가요!", "PikaSurf",
+    "기울이거나 포켓몬을 끌어서 떨어지는 나무열매를 받아요! 3번 놓치면 끝!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 떨어지는 나무열매를 받아요! 3번 놓치면 끝!", "그림자 속 포켓몬의 이름을 눌러요. 10문제 중 몇 개나 맞힐까?", "아무 데나 눌러서 장애물을 뛰어넘어요. 최대한 멀리 달려요!", "화면 가장자리를 눌러서 걸어요. 야생 포켓몬에 부딪혀 싸우고, 계단을 찾아요! 주운 나무열매와 도구는 가방을 눌러서 사용해요.", "화면 가장자리나 화살표 키로 걸어요. 야생 포켓몬에 부딪혀 싸우고, 계단을 찾아요! 주운 나무열매와 도구는 가방을 누르거나 스페이스 키로 사용해요.", "기울이거나 포켓몬을 끌어서 파도를 타요! 바위를 피하고 피카츄를 따라가요!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 파도를 타요! 바위를 피하고 피카츄를 따라가요!", "PikaSurf",
     "획득!", "아직이에요", "준비, 시작!", "졌어요!", "%s 끝나길 기다리는 중...", "%s 부딪혔어요!",
     "기울이거나 포켓몬을 끌어서 공을 네트 너머로 넘겨요! 놓치면 친구가 점수를 얻어요!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 공을 네트 너머로 넘겨요! 놓치면 친구가 점수를 얻어요!", "친구보다 먼저 그림자 속 포켓몬의 이름을 눌러요. 10라운드!", "기울이거나 포켓몬을 끌어서 바위를 피해요! 더 오래 버티는 쪽이 이겨요!", "기울이거나 화살표 키, 또는 포켓몬을 끌어서 바위를 피해요! 더 오래 버티는 쪽이 이겨요!", "자동 업데이트",
     // V2: the menus' START OVER button, and the warning under Start over?
@@ -1585,6 +1592,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%s은 %s에서 불러왔어요.", "%s은 다른 기기에서 불러왔어요.", "새 포켓몬을 고르거나, 코드로 게임을 불러와요.", "그 코드는 안 됐어요. 단어 3개를 확인해 보세요.",
     "이 게임의 코드예요. 이미 여기 있어요.", "시도가 너무 많아요. 나중에 다시 해 보세요.", "연결 안 됨. 나중에 다시 해 보세요.",
     "그 게임은 더 새 버전이에요. 먼저 게임을 업데이트하세요.", "문제가 생겼어요. 나중에 다시 해 보세요.", "OK", "내 포켓몬",
+    "%s 획득!", "가방이 꽉 찼어요!", "눌러서 사용해요", "가방이 비었어요", "공격이 세졌어요!", "화살표를 따라가요!", "아무도 안 다가와요!", "지금은 못 써요!", "가방을 눌러요!", "HP를 회복해요", "3번 공격이 2배", "계단을 알려줘요", "포켓몬이 못 다가와요", "한 번에 2칸 이동", "사탕", "스피드 업!",
   },
 };
 

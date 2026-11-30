@@ -1279,6 +1279,7 @@ int main(int argc, char **argv) {
     // cloud save: the real app's server; a test copy only its own (POKEMACGOCHI_CLOUD_URL), or none at all
     NSString *cloudUrl = NSProcessInfo.processInfo.environment[@"POKEMACGOCHI_CLOUD_URL"];
     hostSetCloud(cloudUrl.length ? cloudUrl.UTF8String : gOwnSave ? HOST_CLOUD_URL : NULL, "Mac");
+    hostSetStartup(true);  // the logo dropping in first
     hostInit(NSBundle.mainBundle.resourcePath.fileSystemRepresentation, saveDir.fileSystemRepresentation);
     for (int i = 1; i < argc; i++)
       if (strcmp(argv[i], "--console") == 0) { gConsole = true; startConsole(); }

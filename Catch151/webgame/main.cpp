@@ -67,6 +67,7 @@ EMSCRIPTEN_KEEPALIVE void webStart(void) {
   char *param = jsCloudParam();
   hostSetCloud(jsCloudLocal() ? (param[0] ? param : NULL) : HOST_CLOUD_URL, "Web");
   free(param);
+  hostSetStartup(true);  // the logo dropping in first
   hostInit(RES_DIR, SAVE_DIR);
 }
 

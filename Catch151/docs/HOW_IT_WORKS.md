@@ -2,6 +2,14 @@
 
 Everything your Pokémon needs, what each action does, and how to fill the Pokédex.
 
+## Starting up
+
+Each time the game starts (the Knomi or the XL powering up or restarting, the app opening, the web page loading), the
+logo drops in from the top of a black screen and lands with a ping. A gleam runs across it and a little star twinkles
+on the 1, then a circle opens onto the game. It takes about two and a half seconds; tap the screen to skip it. The Knomi
+has no speaker, so it plays without the ping; the web game plays it without the ping too, because a browser keeps the
+sound off until the first tap. Waking the screen from sleep doesn't play it.
+
 ## The symbols
 
 | Symbol | Meaning | What it does |

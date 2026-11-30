@@ -56,6 +56,7 @@ static void v2SayDex() {
 // in the order render() draws the screens: the first open one is the one showing
 static uint8_t v2MusicPick(uint32_t now) {
   if (v2MusicForced >= 0) return (uint8_t)v2MusicForced;
+  if (v2StartupSplash()) return MUS_NONE;  // the start-up: its ping alone; the music comes in as the circle opens
   if (pet.awaitingStarter() || pet.awaitingEggPick()) return MUS_HELLO;
   if (sdOpen || quizOpen) return MUS_QUIZ;
   if (vbOpen) return MUS_VOLLEY;

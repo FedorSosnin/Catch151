@@ -11,6 +11,7 @@ void hostGameSetup();
 void hostGameLoop();
 void hostGameSave();
 void hostGameWake();
+bool hostStartupPlaying();  // the start-up (startup_v2.h) on the screen, for the tests
 
 // host_buddy.cpp: where the buddy radio listens and sends. By default BUDDY_PORT and the broadcast
 // address of every network the machine is on; tests point it at loopback, or switch it off.

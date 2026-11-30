@@ -31,6 +31,7 @@ enum Sfx : uint8_t {
   SFX_FISH_LANDED,  // landed: a fanfare
   SFX_FISH_SCALE,   // the weigh-in: tick, tick, ding
   SFX_SHUTTER,      // Pic Snap: a photo taken, the camera's click-clack
+  SFX_BOOT,         // the start-up: the ping as the logo lands (startup_v2.h)
   SFX_COUNT
 };
 

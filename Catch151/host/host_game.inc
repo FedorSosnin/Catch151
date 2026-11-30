@@ -3,6 +3,8 @@
 #include "host_internal.h"
 
 void hostGameSetup() { setup(); }
+extern "C" void hostSetStartup(bool on) { gStartupWanted = on; }  // (startup_v2.h; host.h is C)
+bool hostStartupPlaying() { return v2StartupOn(); }
 void hostGameLoop() { loop(); }
 
 void hostGameSave() {
