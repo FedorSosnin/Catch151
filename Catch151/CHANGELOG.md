@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.2.25] - 2026-11-29
+
+- **Swapping no longer refills the needs** (every device). Food, energy and hygiene now belong to you, not to the Pokémon: whoever you **Swap** to, **Raise** or pick after a **Send** takes them over as they are, along with any mess on the floor. Until now a swap brought the one that waited back full, so swapping out and straight back in topped up every bar. Joy still refills: one that comes back is happy to be back, and a new one starts at 80 as before.
+
 ## [2.2.24] - 2026-11-29
 
 - **The Lv 100 Club: every Pokémon you raise is kept** (every device). Each one stays in your Pokédex at its level, one per form (a shiny is a form of its own), with its training, its stars and its nickname. While it waits it rests: it doesn't age and its needs don't drop, so it comes back full.
