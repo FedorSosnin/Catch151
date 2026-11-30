@@ -2524,6 +2524,42 @@ static void v2Key(const V2Key &k, const char *lab, uint16_t col, uint16_t ink, i
   printT(lab);
   classicFontEnd(cjk);
 }
+// V2: typed text only gets smaller when there's no room, and then a little at a time (Fedor: "anywhere we type, the
+// text should only get smaller if there is no room. It should get smaller in a dynamic way. Not just snap into tiny
+// text. If I only need one more letter, it should get slightly smaller"). It snapped from size 4 to 2. Now the classic
+// 5x7 font is drawn at any scale: a line's font column u spans [x + round(u s), x + round((u + 1) s)), and its rows
+// the same, so each letter more takes the line down by just what it needs. (At a whole size it is the font as
+// print() draws it, pixel for pixel; between sizes a few columns come out a pixel narrower than the rest.)
+#define V2_TYPED_X 100  // the typed line in the keyboard's panel: from here...
+#define V2_TYPED_W 266  // ...this wide
+#define V2_TYPED_MAX 64
+static void v2TextAt(const char *s, int x, int y, float sc, uint16_t col) {
+  for (int k = 0; s[k]; k++) {
+    const uint8_t *g = GLCD_FONT + (uint8_t)s[k] * 5;
+    for (int i = 0; i < 5; i++) {
+      const int u = k * 6 + i, x0 = x + (int)lroundf(u * sc), x1 = x + (int)lroundf((u + 1) * sc);
+      const uint8_t bits = g[i];
+      for (int j = 0; j < 8;) {  // each column's runs of ink, a rectangle each
+        if (!((bits >> j) & 1)) {
+          j++;
+          continue;
+        }
+        int e = j;
+        while (e < 8 && ((bits >> e) & 1)) e++;
+        const int y0 = y + (int)lroundf(j * sc), y1 = y + (int)lroundf(e * sc);
+        gfx->fillRect(x0, y0, x1 - x0, y1 - y0, col);
+        j = e;
+      }
+    }
+  }
+}
+// the scale for n characters on the typed line: size 4 while they fit, else just what fits, never under 2
+static float v2TypedScale(int n) {
+  if (n <= 0) return 4;
+  float sc = (float)V2_TYPED_W / (6 * n - 1);  // (the last letter's gap isn't needed)
+  return sc > 4 ? 4 : sc < 2 ? 2 : sc;
+}
+
 // the whole keyboard: its title, what's been typed (the end of it, if it's long), the keys of layer L; hot:
 // the key under the finger, lit, and big over the text (the finger hides the real one); ready: OK is green
 // slots: a box a character, that many (the gamer tag's four), in place of the line of text
@@ -2553,15 +2589,14 @@ static void v2Keyboard(int L, const char *title, const char *typed, int hot, boo
     }
   } else {
     v2Panel(84, 58, 382, 104, 8);
-    const char *show = len > 15 ? typed + len - 15 : typed;  // 15 letters at size 3 fill the panel
-    char line[20];
+    // what's typed and the cursor: size 4 while it fits, then a little smaller with each letter (v2TypedScale()), down
+    // to size 2; past that its end shows, the start gone off to the left
+    const int most = (V2_TYPED_W / 2 + 1) / 6 - 1;  // the letters that fit at size 2, the cursor besides
+    const char *show = (int)len > most ? typed + len - most : typed;
+    char line[V2_TYPED_MAX + 2];
     snprintf(line, sizeof(line), "%s_", show);
-    gfx->setTextColor(UI_INK);
-    setSize(4);
-    int ts = textW(line, 4) <= 266 ? 4 : 2;  // (an even size: on the Knomi each font pixel lands whole; 3 spread over a pixel and a half, Fedor: crisp as the battles)
-    setSize(ts);
-    setCur(100, ts == 4 ? 66 : 74);
-    printT(line);
+    const float sc = v2TypedScale((int)strlen(line));
+    v2TextAt(line, V2_TYPED_X, 80 - (int)lroundf(3.5f * sc), sc, UI_INK);  // (its middle where size 4's was)
   }
   classicFontEnd(cjk);
   V2Key k[40];
