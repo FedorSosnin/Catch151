@@ -2198,9 +2198,9 @@ static void testStartup() {
   CHECK(hostStartupPlaying());
   hostFrameRGBA(rgba.data());
   CHECK(px(12, 233) == 0 && px(454, 233) == 0 && px(233, 12) == 0 && px(233, 454) == 0);
-  const uint32_t red = px(60 + 43 * 4 + 2, 132 + 3 * 4 + 2);  // the icon's red top
+  const uint32_t red = px(104 + 43 * 3 + 1, 158 + 3 * 3 + 1);  // the icon's red top (3 px a logo pixel)
   CHECK((red >> 16) > 200 && ((red >> 8) & 255) < 130 && (red & 255) < 120);
-  const uint32_t cream = px(60 + 1 * 4 + 2, 132 + 40 * 4 + 2);  // CATCH's C
+  const uint32_t cream = px(104 + 1 * 3 + 1, 158 + 40 * 3 + 1);  // CATCH's C
   CHECK((cream >> 16) > 200 && ((cream >> 8) & 255) > 180);
   // a tap skips it, and nothing under it opens (on the home this is the Game Boy: the games)
   const bool was[] = { gamesMenuOpen, galleryOpen, cardOpen, clockOpen, kbOpen, battleOpen, v2RadialOpen };

@@ -5,7 +5,7 @@
 //
 // It plays each time the game starts: a board powering up or restarting, the app opening, the web page loading. A tap
 // skips it (and goes no further). Drawn from the game's logo (brand_logo.h), its icon stacked over CATCH 151, a logo
-// pixel 4 x 4 screen pixels on even ones (crisp on the Knomi). Until the circle opens it is the whole frame
+// pixel 3 x 3 screen pixels (Fedor: "Lets go down in size to 3x"). Until the circle opens it is the whole frame
 // (v2StartupDraw(), from render()); while it opens the game draws its own frame and the start-up is put round it at
 // the flush (v2StartupOverlay(), from pressOverlay()). The computers' tests and the console tools start without it
 // (gStartupWanted): the console's STARTUP plays it.
@@ -30,9 +30,9 @@
 #define SU_H 50
 #define SU_ICON_X 28
 #define SU_TEXT_Y 35
-#define SU_S 4                                         // screen pixels a logo pixel
-#define SU_X0 SNAP2((LCD_WIDTH - SU_W * SU_S) / 2)     // 60
-#define SU_Y SNAP2((LCD_HEIGHT - SU_H * SU_S) / 2)     // 132: where it lands
+#define SU_S 3                                         // screen pixels a logo pixel
+#define SU_X0 SNAP2((LCD_WIDTH - SU_W * SU_S) / 2)     // 104
+#define SU_Y SNAP2((LCD_HEIGHT - SU_H * SU_S) / 2)     // 158: where it lands
 #define SU_TW_X 83                                     // the twinkle: just off the last 1's top right corner
 #define SU_TW_Y 34
 
@@ -76,7 +76,7 @@ static inline uint8_t suPx(int i, int j) {
 }
 
 // the logo's top at t (false: not on the screen yet). It falls from above the screen, speeding up, then hops 12 px
-// and 4 px. On even rows, so its pixels stay whole on the Knomi.
+// and 4 px.
 static bool suLogoY(uint32_t t, int *y) {
   if (t < SU_BLANK) return false;
   const int from = -SU_H * SU_S;
