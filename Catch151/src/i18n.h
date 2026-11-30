@@ -168,6 +168,11 @@ enum StrId : STRID_BASE {
   S_LV_SWAP_Q_FMT, S_LV_BACK_AT_FMT, S_LV_RAISE_Q_FMT, S_LV_STARTS, S_LV_GOES_FMT, S_LV_IS_BACK_FMT, S_LV_MEET_FMT, S_LV_IN_DEX_FMT,
   S_LV_HOW, S_LV_DAYS_FMT, S_LV_NOW, S_LV_RAISE_WHAT, S_LV_SWAP_WHAT, S_LV_KEEPS, S_LV_NEXT,
   S_LV_CLUB, S_LV_KEEP_FMT, S_LV_KEEP_REST, S_LV_PICK_NEW, S_LV_EVOLVE_Q_FMT, S_LV_REPLACED_FMT, S_LV_REPLACED, S_LV_EVOLVE_BTN,
+  // Dungeon Crawler's finds (dungeon_v2.h): picked up, the bag full; the open bag's hint, or it empty; what each did as
+  // it was used (the Oran Berry's is the old "Berry! +HP"); one that would do nothing now; after the first one picked up, where
+  // the bag is; what each does (under "Got ...!"); the Candy's name, and what it did as it was used
+  S_DN_GOT_FMT, S_DN_FULL, S_DN_BAG_HINT, S_DN_BAG_EMPTY, S_DN_POWER, S_DN_WAY, S_DN_REPEL, S_DN_NOT_NOW, S_DN_TAP_HINT,
+  S_DN_DO_ORAN, S_DN_DO_RAZZ, S_DN_DO_PINAP, S_DN_DO_REPEL, S_DN_DO_CANDY, S_CANDY, S_DN_FAST,
   STR_COUNT
 };
 

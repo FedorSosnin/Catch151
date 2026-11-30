@@ -2361,3 +2361,4 @@ static void v2DrawPoops(int n, bool party) {
 #include "leaderboard_v2.h"  // the leaderboard on the Game Boy: a page a game, left of the cartridges
 #include "slide_v2.h"    // a menu's pages slide as they turn
 #include "music_v2.h"    // the music each screen wants (a computer and the web)
+#include "dungeon_v2.h"  // Dungeon Crawler's finds: on the floor, in the bag, what they do

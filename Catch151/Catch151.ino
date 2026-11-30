@@ -377,6 +377,13 @@ uint16_t surfTheir10 = 0;  // their time in tenths of a second, as they last sai
 #define SURF_DUEL_GONE_MS 10000UL  // nothing from them this long: they've gone
 bool dungeonOpen = false, dnBot = false, dnNewHi = false, dnHeld = false;
 DnState dn;
+// the finds (dungeon_v2.h): the bag open, its slot picked with the keys or the button (-1 none); the last one used and
+// when (its rings, its line); the last one picked up and when (its panel); a line of its own (the bag full, one used)
+// and when; after the first find of a game, when "Tap the bag!" comes
+bool dnBagOpen = false, dnTaught = false;
+int8_t dnBagSel = -1, dnUsedKind = -1, dnGotKind = -1;
+uint32_t dnUseT = 0, dnGotT = 0, dnMsgT = 0, dnHintT = 0;
+char dnMsg[48];
 
 // buddy: another PokeKnomiGochi on the same wifi
 enum BuddySession : uint8_t { BS_IDLE, BS_INVITING, BS_INVITED, BS_SYNC, BS_BATTLE, BS_TRADE, BS_PLAY };
@@ -1426,6 +1433,62 @@ void handleSerial() {
     startDungeon();
     dnBot = true;
     Serial.println("DONE");
+  } else if (line.startsWith("DNSET ") && dungeonOpen && pet.noSave) {  // the dungeon's finds, set up for a look:
+    // "DNSET BAG k [k k]" fills the bag; "DNSET PUT k dx dy" lays one dx, dy from you; "DNSET MON dex dx dy" a rival
+    // there (0 dex: off them all); "DNSET CLEAR" the finds lying and the rivals gone; "DNSET HP n" your HP;
+    // "DNSET STAIRS dx dy" the stairs there; "DNSET AT x y" you there; "DNSET ROOM w h" floor round you;
+    // "DNSET REPEL n", "DNSET POWER n", "DNSET WAY 0|1", "DNSET FAST 0|1"
+    int a[4] = { -1, -1, -1, -1 };
+    char w[12] = "";
+    sscanf(line.c_str() + 6, "%11s %d %d %d %d", w, &a[0], &a[1], &a[2], &a[3]);
+    String what = w;
+    auto inside = [](int x, int y) { return x > 0 && y > 0 && x < DN_W - 1 && y < DN_H - 1; };
+    auto dig = [&](int x, int y) { if (inside(x, y) && dn.map[y][x] == DN_WALL) dn.map[y][x] = DN_FLOOR; };
+    if (what == "BAG") {
+      dn.bagN = 0;
+      for (int i = 0; i < 3 && a[i] >= 0 && a[i] < DN_KINDS; i++) dn.bag[dn.bagN++] = a[i];
+    } else if (what == "PUT" && a[0] >= 0 && a[0] < DN_KINDS && inside(dn.x + a[1], dn.y + a[2])) {
+      for (auto &f : dn.find)
+        if (!f.on) {
+          f = { (int8_t)(dn.x + a[1]), (int8_t)(dn.y + a[2]), true, (uint8_t)a[0] };
+          dig(f.x, f.y);
+          break;
+        }
+    } else if (what == "MON" && (a[0] <= 0 || (a[0] <= DEX_COUNT && inside(dn.x + a[1], dn.y + a[2])))) {
+      if (a[0] <= 0) for (auto &m : dn.mon) m.on = false;
+      else
+        for (auto &m : dn.mon)
+          if (!m.on) {
+            m.f = btlMakeWild(a[0], dnFoeLevel(dn.me.level, dn.floor), btlWildGene(3));
+            m.x = dn.x + a[1];
+            m.y = dn.y + a[2];
+            m.on = true;
+            dig(m.x, m.y);
+            break;
+          }
+    } else if (what == "CLEAR") {
+      for (auto &f : dn.find) f.on = false;
+      for (auto &m : dn.mon) m.on = false;
+    } else if (what == "HP" && a[0] > 0) {
+      dn.me.hp = a[0] > dn.me.maxHp ? dn.me.maxHp : a[0];
+    } else if (what == "STAIRS" && inside(dn.x + a[0], dn.y + a[1]) && (a[0] || a[1])) {
+      dn.map[dn.stairsY][dn.stairsX] = DN_FLOOR;
+      dn.stairsX = dn.x + a[0];
+      dn.stairsY = dn.y + a[1];
+      dn.map[dn.stairsY][dn.stairsX] = DN_STAIRS;
+    } else if (what == "AT" && a[0] > 0 && a[1] > 0 && a[0] < DN_W - 1 && a[1] < DN_H - 1) {  // you, at x y
+      dn.x = a[0];
+      dn.y = a[1];
+      dig(dn.x, dn.y);
+    } else if (what == "ROOM" && a[0] >= 0 && a[1] >= 0) {  // floor a[0] either side of you and a[1] above and below
+      for (int y = dn.y - a[1]; y <= dn.y + a[1]; y++)
+        for (int x = dn.x - a[0]; x <= dn.x + a[0]; x++) dig(x, y);
+    } else if (what == "REPEL") dn.repel = a[0] < 0 ? 0 : a[0];
+    else if (what == "POWER") dn.power = a[0] < 0 ? 0 : a[0];
+    else if (what == "WAY") dn.way = a[0] > 0;
+    else if (what == "FAST") dn.fast = a[0] > 0;
+    wakeUI();
+    Serial.println("DONE");
   } else if (line == "TOPSCORE" && pet.noSave) {  // V2: as if the relay said a best of yours is the first (testing)
     if (pet.topScore()) wakeUI();
     Serial.println("DONE");
@@ -1930,8 +1993,10 @@ void handleTouch() {
       (battleOpen || quizOpen || gamesMenuOpen || gameOpen || runOpen || surfOpen || dungeonOpen || zoneScreen || sdOpen || vbOpen ||
        fishOpen || pinOpen || bmOpen || psOpen)) {
     if (pressed) { tXl = x; tYl = y; }  // tXl: aim with the finger where there is no accelerometer
-    // in the dungeon, keeping the finger down keeps walking
-    if (dungeonOpen && !introUp() && pressed && wasPressed && !swallowGesture && !dnOverT && millis() - tStart > 350 &&
+    // in the dungeon, keeping the finger down keeps walking (not on the bag or your Pokemon, nor with the bag open:
+    // a slow press there is a tap)
+    if (dungeonOpen && !introUp() && pressed && wasPressed && !swallowGesture && !dnOverT && !dnBagOpen && !dungeonOnBag(tX0, tY0) &&
+        millis() - tStart > 350 &&
         millis() - dnHoldT > 230 && abs(tXl - tX0) < 40 && abs(tYl - tY0) < 40) {
       dnHoldT = millis();
       dnHeld = true;
@@ -4136,6 +4201,10 @@ void knomiButtonTap() {
 #if defined(BOARD_HOST)
   if (v2KeyThrow()) return;  // V2 on a computer: Space throws on the catch (master_v2.h)
 #endif
+  if (dungeonOpen) {  // Dungeon Crawler: the bag
+    dungeonButton();
+    return;
+  }
   if (buddyMenuOpen || partyOpen || playMenuOpen || tradeOpen || sdOpen || vbOpen || gameOpen || runOpen || surfOpen || dungeonOpen || quizOpen || gamesMenuOpen || zoneScreen || galleryOpen || cardOpen || kbOpen || clockOpen || choiceKind || confirmUntil) return;
   startBattle();
 }
@@ -5296,13 +5365,23 @@ void startDungeon() {
   dungeonOpen = true;
   dnBot = dnNewHi = dnHeld = false;
   dnOverT = dnStepT = dnHurtT = dnHitT = 0;
+  dnBagOpen = dnTaught = false;
+  dnBagSel = dnUsedKind = dnGotKind = -1;
+  dnUseT = dnGotT = dnMsgT = dnHintT = 0;
   dnCamX = dn.x;
   dnCamY = dn.y;
   uint8_t fit = pmdFitScale(pmd, PMD_IDLE, 76, 76);
   dnScale = fit > 3 ? 3 : fit;
 }
 
-void closeDungeon() { dungeonOpen = false; dnBot = false; introCard = -1; }
+void closeDungeon() { dungeonOpen = false; dnBot = false; dnBagOpen = false; introCard = -1; }
+
+// a line of the dungeon's own under it for a while (a find picked up, the bag full, one used)
+static void dnSay(const char *s) {
+  strlcpy(dnMsg, s, sizeof(dnMsg));
+  dnMsgT = millis();
+  dnHintT = 0;
+}
 
 void dungeonAfterStep() {
   uint32_t now = millis();
@@ -5312,7 +5391,16 @@ void dungeonAfterStep() {
     else dnHurtT = now;
     if (dn.hits[i].dmg) sfxPlay(SFX_PLAY);
   }
-  if (dn.ate) sfxPlay(SFX_TAP);
+  if (dn.got >= 0) {  // in the bag: its panel says what it does; the first of a game, where the bag is, after
+    dnGotKind = dn.got;
+    dnGotT = now;
+    dnHintT = dnTaught ? 0 : now + 900;
+    dnTaught = true;
+    sfxPlay(SFX_TAP);
+  } else if (dn.full >= 0) {
+    dnSay(T(S_DN_FULL));
+    sfxPlay(SFX_DENY);
+  }
   if (dn.descended) {
     sfxPlay(SFX_LEVEL);
     dnCamX = dn.x;  // new floor: no camera trip across the whole map
@@ -5328,7 +5416,49 @@ void dungeonAfterStep() {
   }
 }
 
-// walk toward where it is touched, relative to the screen center
+// uses what's in the bag at slot (dungeon.h dnUse()): its rings and its line, or a buzz if it would do nothing now.
+// The bag closes once one's used.
+void dungeonUse(uint8_t slot) {
+  if (slot >= dn.bagN) return;
+  uint8_t k = dn.bag[slot];
+  if (dnUse(dn, slot) != DN_USED) {
+    dnSay(T(S_DN_NOT_NOW));
+    sfxPlay(SFX_DENY);
+    return;
+  }
+  static const StrId SAID[DN_KINDS] = { S_DN_BERRY, S_DN_POWER, S_DN_WAY, S_DN_REPEL, S_DN_FAST };
+  dnSay(T(SAID[k]));
+  dnUsedKind = k;
+  dnUseT = millis();
+  dnGotT = 0;  // (its panel, if it was still up)
+  dnBagOpen = false;
+  dnBagSel = -1;
+  sfxPlay(k == DN_ORAN ? SFX_TAP : SFX_LEVEL);
+}
+
+// the Knomi's button (Space on a computer): opens the bag on its first slot; again, uses the one picked
+void dungeonButton() {
+  if (introUp() || dnOverT || dn.dead) return;
+  if (!dnBagOpen) {
+    dnBagOpen = true;
+    dnBagSel = 0;
+    sfxPlay(SFX_TAP);
+  } else if (dnBagSel >= 0 && dnBagSel < dn.bagN) {
+    dungeonUse(dnBagSel);
+  } else {
+    dnBagOpen = false;
+    sfxPlay(SFX_TAP);
+  }
+}
+
+// a touch on the bag, down on the right, or on your Pokemon: it opens the bag
+bool dungeonOnBag(int16_t x, int16_t y) {
+  int dx = x - CX, dy = y - CY;
+  return dx * dx + dy * dy < 40 * 40 || v2DnOnBagBtn(x, y);
+}
+
+// walk toward where it is touched, relative to the screen center; on the bag or your Pokemon, the bag. While it's
+// open a tap on one of its slots uses that one, and anywhere else closes it.
 void dungeonTap(int16_t x, int16_t y) {
   if (dnOverT) {
     if (millis() - dnOverT > 800) {
@@ -5338,7 +5468,26 @@ void dungeonTap(int16_t x, int16_t y) {
     return;
   }
   int dx = x - CX, dy = y - CY;
-  if (dx * dx + dy * dy < 36 * 36) return;
+  if (dnBagOpen) {
+    if (dnHeld) return;  // (a finger held still walks, not this)
+    int slot = v2DnSlotAt(x, y);
+    if (slot >= 0) {
+      if (slot < dn.bagN) dungeonUse(slot);
+      return;
+    }
+    if (slot == -2) return;  // the panel, between its slots
+    dnBagOpen = false;
+    dnBagSel = -1;
+    sfxPlay(SFX_TAP);
+    return;
+  }
+  if (dungeonOnBag(x, y)) {
+    if (dnHeld || dn.dead) return;
+    dnBagOpen = true;
+    dnBagSel = -1;
+    sfxPlay(SFX_TAP);
+    return;
+  }
   bool horiz = abs(dx) >= abs(dy);
   if (dnStep(dn, horiz ? (dx > 0 ? 1 : -1) : 0, horiz ? 0 : (dy > 0 ? 1 : -1))) dungeonAfterStep();
 }
@@ -5358,9 +5507,11 @@ void renderDungeon() {
   uint32_t now = millis();
 
   bool paused = introPaused();  // under its card nobody moves
-  if (dnBot && !paused && !dn.dead && now - dnStepT > 200) {
+  if (dnBot && !paused && !dn.dead && now - dnStepT > 200 && now - dnUseT > 200) {
     int8_t dx, dy;
-    if (dnBotDir(dn, dx, dy) && dnStep(dn, dx, dy)) dungeonAfterStep();
+    int use = dnBotUse(dn);
+    if (use >= 0) dungeonUse(use);  // (it uses the finds too: the Pinap Berry at once, the others when it needs them)
+    else if (dnBotDir(dn, dx, dy) && dnStep(dn, dx, dy)) dungeonAfterStep();
   }
 #ifdef BOARD_HOST
   {  // the arrow keys walk: a step on the press, then on as the finger does while it's held
@@ -5368,7 +5519,12 @@ void renderDungeon() {
     static uint32_t keyT = 0;
     int8_t kx, ky;
     bool key = hostArrowDir(&kx, &ky);
-    if (key && !paused && !dn.dead && !dnOverT && (!keyWas || now - keyT > 230)) {
+    if (key && dnBagOpen && !keyWas) {  // the bag open: left and right pick a slot, up and down close it
+      wakeUI();
+      if (ky) dnBagOpen = false;
+      else dnBagSel = dnBagSel < 0 ? 0 : (dnBagSel + kx + DN_BAG) % DN_BAG;
+      sfxPlay(SFX_TAP);
+    } else if (key && !dnBagOpen && !paused && !dn.dead && !dnOverT && (!keyWas || now - keyT > 230)) {
       keyT = now;
       wakeUI();
       if (dnStep(dn, kx, ky)) dungeonAfterStep();
@@ -5389,14 +5545,9 @@ void renderDungeon() {
     for (int tx = tx0 < 0 ? 0 : tx0; tx < DN_W && ox + tx * DN_TILE < 466; tx++)
       dnDrawTile(tx, ty, ox + tx * DN_TILE, oy + ty * DN_TILE);
 
-  // the berries: one of the food menu's three, picked by where it lies, so it doesn't change as you walk
-  static const char *const *const BERRY[3] = { SPR_HOME_FOOD, SPR_BERRY_ORAN, SPR_BERRY_PINAP };
-  for (auto &b : dn.berry) {
-    if (!b.on) continue;
-    int bx = ox + b.x * DN_TILE + DN_TILE / 2, by = oy + b.y * DN_TILE + DN_TILE / 2;
-    uint8_t kind = (uint8_t)((b.x * 31 + b.y * 17 + dn.floor * 7) % 3);
-    drawMap(BERRY[kind], HOME_ICON_N, bx - 3 * HOME_ICON_N / 2, by - 3 * HOME_ICON_N / 2, 3, false);
-  }
+  // the finds (dungeon_v2.h): each its berry or item
+  for (auto &f : dn.find)
+    if (f.on) v2DnFind(f.kind, ox + f.x * DN_TILE + DN_TILE / 2, oy + f.y * DN_TILE + DN_TILE / 2, 3);
 
   for (auto &m : dn.mon) {
     if (!m.on) continue;
@@ -5418,18 +5569,27 @@ void renderDungeon() {
   gPmdForceScale = dnScale;
   drawPmdAct(act, ox + dn.x * DN_TILE + DN_TILE / 2, oy + dn.y * DN_TILE + DN_TILE - 4, now, true, false, 3);
   gPmdForceScale = 0;
+  if (dnUsedKind >= 0) v2DnUseRings(dnUsedKind, now - dnUseT);  // one just used
+  if (dn.way && !dnOverT) v2DnWay(ox + dn.stairsX * DN_TILE + DN_TILE / 2, oy + dn.stairsY * DN_TILE + DN_TILE / 2);
 
   char b[48];
   v2DnHud(dn.floor, dn.me.hp, dn.me.maxHp);  // V2: the floor and the HP in one panel at the top
+  if (!dnOverT) v2DnEffects(dn.repel, dn.power, dn.fast);  // a Repel's steps, a Razz Berry's hits, a Candy's speed
+  if (dnGotT && !dnOverT) v2DnGot(dnGotKind, now - dnGotT);  // one just picked up: what it does
+  if (dnBagOpen && !dnOverT) v2DnBag(dn.bag, dn.bagN, dnBagSel);
+  else if (!dnOverT) v2DnBagBtn(dn.bagN);
 
-  // the latest thing that happened, while it can be read
+  // the latest thing that happened, while it can be read: a line of the finds', the bag's hint, a hit
   b[0] = 0;
-  if (now - dnStepT < 1400) {
-    if (dn.ate) strlcpy(b, T(S_DN_BERRY), sizeof(b));
-    else if (dn.hitCount) {
-      const DnHit &h = dn.hits[dn.hitCount - 1];
-      snprintf(b, sizeof(b), "%s: %s!", (h.mine || h.mon < 0 ? v2MyName(dn.me.dex) : dexName(dn.mon[h.mon].f.dex)), MOVE_TBL[h.move].name);
-    }
+  if (dnMsgT && now - dnMsgT < 1400 && dnMsgT >= dnStepT) {
+    strlcpy(b, dnMsg, sizeof(b));
+  } else if (dnHintT && now >= dnHintT && now - dnHintT < 2600) {
+    strlcpy(b, T(S_DN_TAP_HINT), sizeof(b));
+  } else if (now - dnStepT < 1400 && dn.hitCount) {
+    const DnHit &h = dn.hits[dn.hitCount - 1];
+    snprintf(b, sizeof(b), "%s: %s!", (h.mine || h.mon < 0 ? v2MyName(dn.me.dex) : dexName(dn.mon[h.mon].f.dex)), MOVE_TBL[h.move].name);
+  } else if (dnBagOpen) {
+    strlcpy(b, T(dn.bagN ? S_DN_BAG_HINT : S_DN_BAG_EMPTY), sizeof(b));
   }
   setSize(2);
   if (b[0]) {
