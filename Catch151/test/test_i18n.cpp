@@ -133,6 +133,7 @@ static const ExpectedFmt EXPECTED[] = {
   { S_LV_RAISE_Q_FMT, "%s" }, { S_LV_GOES_FMT, "%s,%u" }, { S_LV_IS_BACK_FMT, "%s" }, { S_LV_MEET_FMT, "%s" },
   { S_LV_IN_DEX_FMT, "%s,%u" }, { S_LV_DAYS_FMT, "%s" }, { S_LV_KEEP_FMT, "%s" }, { S_LV_EVOLVE_Q_FMT, "%s" },
   { S_LV_REPLACED_FMT, "%u,%s" },
+  { S_DN_GOT_FMT, "%s" },  // Dungeon Crawler: a find picked up (dungeon_v2.h)
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 
