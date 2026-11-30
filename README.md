@@ -13,7 +13,11 @@
   <a href="Catch151/relay/README.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcatch151-relay.fedor-dd0.workers.dev%2Fstats&query=%24.online&label=live%20players&color=2ea043&cacheSeconds=300" alt="Live players right now"></a>
 </p>
 
-**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play nine mini games by tapping and tilting, the newest Pic Snap, a camera on Knomi Island, then BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
+**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), take your game to any device with a three-word [save code](#new-save-codes), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play nine mini games by tapping and tilting, the newest Pic Snap, a camera on Knomi Island, then BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
+
+<p align="center"><img src="Catch151/docs/images/v2/save-codes.gif" width="704" alt="Save codes: the old device's Save Code page shows HEAD LUCK CONE; on the new device, LOAD A GAME and the code typed in; BLAZE Lv.41 is here, with a new code; the old device says BLAZE was loaded on another device and goes back to the four starters, while BLAZE the Charizard walks on the new one"></p>
+
+<p align="center"><b>New in 2.3.0: <a href="#new-save-codes">save codes</a>.</b> Every game has a code of three words. Type it on another Knomi, Mac, PC or browser and your game is there, every Pokémon with it. It's your cloud save too.</p>
 
 | | |
 |:--:|:--:|
@@ -53,6 +57,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 ### See it move
 
+<p align="center"><img src="Catch151/docs/images/v2/startup.gif" width="360" alt="The start-up: the Catch 151 logo, its icon over its name, drops onto a black screen and bounces, a gleam runs across it and a star twinkles on the 1, then a circle opens onto Pikachu at home"><br><b>It starts with its logo</b>, which lands with a ping</p>
+
 | | |
 |:--:|:--:|
 | ![Pikachu walking toward you through the Forest by day while the grass, flowers and pines slide by](Catch151/docs/images/v2/walk-forest.gif) | ![Squirtle walking along the Beach at dusk](Catch151/docs/images/v2/walk-beach.gif) |
@@ -73,8 +79,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **Choose your starter** | **Throw, drop, one, two, three** | **Evolution** |
 | ![A hold on Pikachu opens a ring of Settings, Medals, Stats and the Pokédex; sliding to Medals opens the trophy room](Catch151/docs/images/v2/radial.gif) | ![The backpack's band slides up out of the bag, its tail pointing into it, and berries drop onto Pikachu, who hops](Catch151/docs/images/v2/feed.gif) | ![Charizard's Pokédex entry, the Pokémon turning round](Catch151/docs/images/v2/pokedex-spin.gif) |
 | **Hold it for a menu** | **Berries from the backpack** | **Every entry turns round** |
-| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: Squirtle exploring the cave, meeting wild Pokémon](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over logs and rocks in the forest](Catch151/docs/images/v2/pokerun.gif) |
-| **PikaSurf** | **Dungeon Crawler** | **Rock Hopper** |
+| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: Charmander steps onto a Candy and a Repel, Got CANDY! and Got REPEL!, opens the bag, sprays the Repel so nobody comes near, eats the Candy and dashes two tiles a tap](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over logs and rocks in the forest](Catch151/docs/images/v2/pokerun.gif) |
+| **PikaSurf** | **Dungeon Crawler's finds** | **Rock Hopper** |
 
 ### Screens
 
@@ -115,6 +121,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Fill the Pokédex.** All 151, with their shiny forms, each caught with 1 to 3 stars. Every entry turns round to show its Pokémon from all sides. **[View the Pokédex](https://fedorsosnin.github.io/Catch151/sprites/)**: all of them, regular and shiny, in every view.
 
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Take your game anywhere.** New: **[save codes](#new-save-codes)**. Every game has a code of three words: type it on another Knomi, Mac, PC or browser and your game is there, every Pokémon with it. It's your cloud save too.
+
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Keep every one you raise.** New: the **[Lv 100 Club](#new-the-lv-100-club)**. Every Pokémon you raise stays in your Pokédex at its level, resting until you want it back. Swap back to any of them, raise a new one from any form you've caught, and the ones you take to 100 join the club.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Travel Knomi Island.** Five zones on a round island that's alive: foam runs round the coast, the pines sway and the Mansion's windows light up and go dark. See what's still missing in each, then follow the pier out to Knomi Tower.
@@ -140,6 +148,18 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Hold it for a menu.** Hold your finger on your Pokémon for a ring of Stats, Medals, Settings and the Pokédex, and on a computer or the web, Sound.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Everywhere, in 8 languages.** The Knomi, Mac, Windows and the web, in English, Spanish, French, German, Italian, Portuguese, Japanese and Korean. Updates install themselves, and your Pokémon is kept.
+
+## New: Save codes
+
+<p align="center"><img src="Catch151/docs/images/v2/save-code.png" width="360" alt="The Save Code page in Settings: the code PUTT KEEP RULE, Type it on any device to load this game, the buttons NEW CODE and LOAD A GAME, and Saved just now"></p>
+
+Every game has a code of three words. Hold your Pokémon, open **Settings** and turn to the **Save Code** page: there it is, with when the game was last saved.
+
+**Move your game:** on the other device (a Knomi, a Mac, a PC or a browser), tap **LOAD A GAME**, on that same page or under the four starters on a new one, and type the code. Your game opens there, with every Pokémon waiting in your Pokédex. The device that had it goes back to the four starters, and the game gets a new code.
+
+**It's your cloud save too:** the game keeps itself saved online by itself, about once an hour while it changes and whenever it closes or sleeps. If a device is lost or erased, its code brings the game back on another. The Knomi needs Wi-Fi for it.
+
+**Keep it to yourself:** anyone who has your code can load your game. **NEW CODE** gives you a fresh one whenever you want, and the old one stops working. Nothing about you is stored, no name, email or address, and a game that no device has is deleted after a year untouched.
 
 ## New: The Lv 100 Club
 
@@ -624,7 +644,7 @@ Everything is in the [`Catch151`](Catch151) folder:
 | <img src="Catch151/docs/images/v2/web-desktop.webp" alt="Catch 151 for Web in a computer's browser, with the CRT screen: Charmeleon in the Field on a sunny morning, the controls above and the buttons below" width="520"> | <img src="Catch151/docs/images/v2/web-phone.webp" alt="Catch 151 for Web on a phone, with the CRT screen: the same Charmeleon, with Enable tilt and Vibration among the buttons" width="175"> |
 | **On a computer** | **On a phone** |
 
-- **Saves:** it saves in the browser by itself. Clearing the browser's data erases it, so use **Export save** now and then for a backup file, and **Import save** to bring a Pokémon back or move it to another browser. Coming from V1, your Pokémon comes along by itself, and V1's save stays as it was.
+- **Saves:** it saves in the browser by itself, and online with its [save code](#new-save-codes), which also moves it to another browser or device. Clearing the browser's data erases the browser's copy, so keep your code, or use **Export save** now and then for a backup file, and **Import save** to bring a Pokémon back or move it to another browser. Coming from V1, your Pokémon comes along by itself, and V1's save stays as it was.
 - **One tab at a time:** a second tab offers **Play here**, which moves the game over after the first one saves.
 - **Controls:** tap, hold and swipe the screen, as on the Knomi (see [How to play](#how-to-play)). On a phone, tilt it to aim the ball and to steer in PikaSurf and Berry Drop; where the browser asks first, **Enable tilt** turns it on. On Android it also buzzes along with the sounds; **Vibration** turns that off (iPhone browsers can't vibrate). On a computer, the mouse is a finger that presses when you click, the left and right arrows tilt, all four arrows walk in Dungeon Crawler, Space is the Knomi's button (in Dungeon Crawler it opens your bag; in Reel Fishing it casts, strikes and reels; in Pinball the left and right arrows raise the flippers and Space both), and on a catch the left and right arrows choose a ball and Space or the up arrow throws it. When a keyboard is open, for a nickname or your gamer tag, you can type on your own: Enter is OK and Escape closes it.
 - **Size and CRT:** it opens Large, with the CRT screen on. **Size** makes it Small or Medium, like the Mac app, and on a small screen it shrinks to fit. **CRT** turns the effect off for the Knomi's own look; a browser without WebGL 2 shows that look by itself.

@@ -64,7 +64,7 @@ Your Pokémon fights with two moves: on the right the strongest of its own type,
 
 ## Your save
 
-Your Pokémon is saved in this browser automatically. Clearing the browser's data erases it, so use **Export save** now and then for a backup file. **Import save** brings it back, or moves your Pokémon to another browser or computer. The game plays in one tab at a time, and a new version arrives by itself the next time you open it.
+Your Pokémon is saved in this browser automatically, and online with its **save code**: three words on the Save Code page in Settings. Type them with **LOAD A GAME** on another browser, phone, Mac, PC or Knomi and your game moves there, every Pokémon with it; it's also how you get it back if the browser's data is cleared. **Export save** still makes a backup file, and **Import save** brings one back. The game plays in one tab at a time, and a new version arrives by itself the next time you open it.
 
 ## Buddies
 

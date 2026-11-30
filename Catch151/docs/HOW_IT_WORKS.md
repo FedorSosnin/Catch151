@@ -4,11 +4,26 @@ Everything your Pokémon needs, what each action does, and how to fill the Poké
 
 ## Starting up
 
-Each time the game starts (the Knomi or the XL powering up or restarting, the app opening, the web page loading), the
-logo drops in from the top of a black screen and lands with a ping. A gleam runs across it and a little star twinkles
+Each time the game starts (the Knomi powering up or restarting, the app opening, the web page loading), the logo drops in from the top of a black screen and lands with a ping. A gleam runs across it and a little star twinkles
 on the 1, then a circle opens onto the game. It takes about two and a half seconds; tap the screen to skip it. The Knomi
 has no speaker, so it plays without the ping; the web game plays it without the ping too, because a browser keeps the
 sound off until the first tap. Waking the screen from sleep doesn't play it.
+
+## Save codes
+
+Every game has a code of three words, on the **Save Code** page in **Settings** (hold your Pokémon). It's your cloud
+save and your way to another device at once:
+
+- **Moving your game:** on the other device, tap **LOAD A GAME** (on that page, or under the four starters on a new
+  one) and type the code; each word is checked as you finish it. Your game opens there with every Pokémon in your
+  Pokédex. The device that had it goes back to the four starters and says where the game went, and the game gets a
+  new code.
+- **Saving:** the game keeps itself saved online by itself, about once an hour while it changes, soon after a swap,
+  an evolution or a catch, and whenever it closes, sleeps or turns its screen off.
+- **NEW CODE** gives a fresh code whenever you want; the old one stops working. Keep your code to yourself: anyone
+  who has it can load your game.
+- Nothing about you is kept: no name, email or address. A game that no device has is deleted after a year untouched.
+  The Knomi needs Wi-Fi for it.
 
 ## The symbols
 

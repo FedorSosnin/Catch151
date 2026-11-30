@@ -1,8 +1,8 @@
 {
-  "version": "2.2.25",
+  "version": "2.3.0",
   "board": "xl",
-  "firmware_size": 2211072,
-  "firmware_sha256": "ea4759ae3e60d4fd4d699b11fe098baad76a6333ef21a7a418caede5eb349b1e",
+  "firmware_size": 2280224,
+  "firmware_sha256": "54aeea84982adb9f30ec625d309171b85459a9852a2808fca30136c7a9b49206",
   "sprites_size": 2512731,
   "sprites_sha256": "69edf32ff6ca1278e3eca562dbd0bbd75f77f6ffd0c56d65693aa115b5b809c3"
 }
