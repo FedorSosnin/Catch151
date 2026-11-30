@@ -52,6 +52,23 @@ inline void ws21SetRotation(int deg) {
   gWs21RotC = lroundf(cosf(a) * 65536);
   gWs21RotS = lroundf(sinf(a) * 65536);
 }
+// Plain rows, while an update writes the flash (ota_update.cpp otaWritingFlash()): the refill can't run then, and the
+// panel sends its last two bands over and over. So each panel row is made whole from its frame row (no black corners,
+// the border's rows from the frame's first and last), the rim isn't shaded, and the picture is upright: a screen drawn
+// alike on every row is then alike on every band, and a band sent again in another's place looks the same
+// (Catch151.ino drawUpdateProgress()). ws21PlainScreen(false) puts the turn back.
+inline volatile bool gWs21Plain = false;
+inline void ws21PlainScreen(bool on) {
+  static int16_t was = 0;
+  if (on == gWs21Plain) return;
+  if (on) {
+    was = gWs21RotDeg;
+    ws21SetRotation(0);
+  } else {
+    ws21SetRotation(was);
+  }
+  gWs21Plain = on;
+}
 // the canvas point shown at a canvas-sized point (x, y) of the panel's middle (both 0..465)
 inline void ws21Unturn(int32_t x, int32_t y, int32_t *u, int32_t *v) {
   int64_t X2 = 2 * x + 1 - LCD_WIDTH, Y2 = 2 * y + 1 - LCD_HEIGHT;  // twice the distance from the centre
@@ -230,13 +247,16 @@ inline void ws21Drop(const void *p, size_t bytes) {  // (p and bytes on 32-byte 
 // Upside down (flip: the frame drawn upright, the board turned over), panel row y shows frame row 465 - y, right to
 // left. The circle and the rim are the same either way up, so only the copy changes.
 static IRAM_ATTR void ws21PanelRows(const uint16_t *rows, int first, uint16_t *out, int py0, int n, bool flip = false) {
+  const bool plain = gWs21Plain;
   for (int r = 0; r < n; r++, out += PANEL_SIZE) {
-    const int y = py0 + r - WS21_BORDER;
-    if (y < 0 || y >= LCD_HEIGHT) {
+    int y = py0 + r - WS21_BORDER;
+    if (plain) {
+      y = y < 0 ? 0 : y >= LCD_HEIGHT ? LCD_HEIGHT - 1 : y;  // (gWs21Plain: whole rows, the border's from the edge rows)
+    } else if (y < 0 || y >= LCD_HEIGHT) {
       memset(out, 0, PANEL_SIZE * 2);
       continue;
     }
-    const int x0 = gKnomiRim ? gKnomiRimX0[y] : 0, x1 = gKnomiRim ? gKnomiRimX1[y] : LCD_WIDTH;
+    const int x0 = !plain && gKnomiRim ? gKnomiRimX0[y] : 0, x1 = !plain && gKnomiRim ? gKnomiRimX1[y] : LCD_WIDTH;
     memset(out, 0, (size_t)(WS21_BORDER + x0) * 2);
     if (!flip) {
       memcpy(out + WS21_BORDER + x0, rows + (y - first) * LCD_WIDTH + x0, (size_t)(x1 - x0) * 2);
@@ -405,6 +425,11 @@ static IRAM_ATTR bool ws21Fill(esp_lcd_panel_handle_t, void *bb, int pos, int le
   const uint16_t *f = w.frm[w.show];
   const bool flip = w.flip[w.show];
   const int py0 = pos / PANEL_SIZE, n = len / (PANEL_SIZE * 2);
+  if (gWs21Plain) {  // (the update's writing: whole rows from the frame itself, no read-ahead)
+    ws21PanelRows(f, 0, (uint16_t *)bb, py0, n, flip);
+    w.fillN++;
+    return false;
+  }
   if (ws21PrefetchReady(f, py0, flip)) {
     ws21PanelRows((const uint16_t *)(p.stage + p.off), p.c0, (uint16_t *)bb, py0, n, flip);
     p.hits++;
@@ -754,7 +779,7 @@ public:
     }
     const int64_t t2 = esp_timer_get_time();
     if (!direct) ws21Drop(f, WS21_FRAME_ALLOC);  // (written by the DMA: no old lines of it to read below)
-    shadeRim(f);
+    if (!gWs21Plain) shadeRim(f);  // (plain: alike on every row, ws21PlainScreen())
     panel->present(f, gWs21RotDeg == 180);  // (made sideways, it's the turned picture: not 180)
     if (direct) handOut();  // the next frame is drawn into another
     const int64_t t3 = esp_timer_get_time();

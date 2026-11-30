@@ -1149,6 +1149,15 @@ void handleSerial() {
     otaCheck(FW_VERSION);
     Serial.printf("ota: state=%u new=%s\n", otaState(), otaNewVersion());
     Serial.println("DONE");
+#ifdef BOARD_WS21
+  } else if (line == "OTAWIPETEST") {  // the XL: an update's screen while it writes the flash, without an update
+    // (ota_update.cpp otaWipeTest(): the running app copied over the other slot; the slot that boots stays as it is)
+    Serial.println(otaWipeTest(drawUpdateProgress) ? "wipetest=ok" : "wipetest=failed");
+    ws21PlainScreen(false);  // (the game's own screen back, turned as it was)
+    extern bool screenKeyValid;
+    screenKeyValid = false;
+    Serial.println("DONE");
+#endif
   } else if (line == "OTASIGTEST") {  // the boards: the update signature check against a signed message (ota_update.cpp)
     Serial.printf("OTASIGTEST %s\n", otaSignatureSelfTest() ? "ok" : "FAILED");
     Serial.println("DONE");
@@ -7231,6 +7240,25 @@ void checkUpdate() {
 // the screen while installing: the loop is held until it restarts
 void drawUpdateProgress(uint8_t pct) {
   static int8_t shown = -1;
+#ifdef BOARD_WS21
+  // The XL, writing what it downloaded into flash (ota_update.cpp otaWritingFlash()): its screen can't be refilled
+  // then and sends its last two bands over and over (Fedor's video, 2026-11-30: the update's screen torn into copies
+  // of itself). So it's drawn alike on every row, the whole screen filling green from the left as it writes, and the
+  // panel's rows made whole (ws21PlainScreen()): a band sent again is the same as any other. pct: how much is written
+  if (otaWritingFlash() != gWs21Plain) {
+    shown = -1;
+    ws21PlainScreen(otaWritingFlash());
+  }
+  if (gWs21Plain) {
+    if (pct == shown) return;
+    shown = pct;
+    const int x = SNAP2(LCD_WIDTH * pct / 100);
+    if (x > 0) gfx->fillRect(0, 0, x, LCD_HEIGHT, UI_BAR_OK);
+    if (x < LCD_WIDTH) gfx->fillRect(x, 0, LCD_WIDTH - x, LCD_HEIGHT, UI_BG_DAY);
+    gfx->flush();
+    return;
+  }
+#endif
   if (pct == shown) return;
   shown = pct;
   gfx->fillScreen(UI_BG_DAY);  // to the edge: no black ring
@@ -7251,6 +7279,9 @@ void startUpdate(bool byItself) {
   pet.flushSave();  // the save is never touched by an update, but nothing is left pending either
   if (!byItself) wakeUI();
   if (!otaInstall(drawUpdateProgress)) {  // on success it restarts and doesn't come back
+#ifdef BOARD_WS21
+    ws21PlainScreen(false);  // (a write that failed: the game's own screen back, turned as it was)
+#endif
     if (!byItself) sfxPlay(SFX_DENY);
     screenKeyValid = false;
   }
