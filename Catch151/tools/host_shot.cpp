@@ -6,17 +6,58 @@
 //               REC n ms prefix (n frames ms apart, prefix-000.ppm on: a moving picture) |
 //               TYPE text (typed on a computer's keyboard, as hostTypeKey()) | KEY n (one key: 8 Backspace, 13 Enter, 27 Escape) |
 //               ARROW L|R|U|D (an arrow key pressed and let go) | SPACE (the Space bar: the Knomi's button)
+//               PAUSE (closing: cloud save's last upload)
 // Run it with POKEMACGOCHI_BUDDY_PORT set to a test port, as every test copy is, so it never meets a real Knomi.
+// Cloud save (src/cloud.h): with POKEMACGOCHI_CLOUD_URL (a test server: relay/SAVES.md, wrangler dev), its requests go
+// through curl, one at a time, waited for; HOST_SHOT_PLATFORM names the device ("Mac" by default). When the game asks
+// to restart (it took the account's save), the run saves and ends: run the next script on the same save folder.
 #include "host.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <string>
 #include <vector>
+
+// cloud save's one request, sent with curl and waited for (a test server on this machine answers at once)
+static void cloudPump() {
+  const char *m, *u, *a, *b;
+  if (!hostCloudRequest(&m, &u, &a, &b)) return;
+  char req[] = "/tmp/host_shot_reqXXXXXX", res[] = "/tmp/host_shot_resXXXXXX";
+  int fq = mkstemp(req), fr = mkstemp(res);
+  if (fq < 0 || fr < 0) { hostCloudDone(0, "", 0); return; }
+  write(fq, b, strlen(b));
+  close(fq);
+  close(fr);
+  std::string cmd = std::string("curl -s -m 10 -o '") + res + "' -w '%{http_code}' -X '" + m + "' -H 'Authorization: " + a + "'";
+  if (*b) cmd += std::string(" -H 'Content-Type: application/json' --data-binary @'") + req + "'";
+  cmd += std::string(" '") + u + "'";
+  int status = 0;
+  if (FILE *p = popen(cmd.c_str(), "r")) {
+    if (fscanf(p, "%d", &status) != 1) status = 0;
+    pclose(p);
+  }
+  std::string body;
+  if (FILE *f = fopen(res, "rb")) {
+    char buf[4096];
+    for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) body.append(buf, n);
+    fclose(f);
+  }
+  unlink(req);
+  unlink(res);
+  printf("cloud %s %s -> %d\n", m, u, status);
+  hostCloudDone(status, body.data(), (int)body.size());
+}
 
 static void run(int ms) {
   for (int t = 0; t < ms; t += 16) {
     hostTick();
+    cloudPump();
+    if (hostRestartRequested()) {  // it took the account's save: saved, and this run ends (the next one starts on it)
+      hostFlushSave();
+      printf("restart\n");
+      exit(0);
+    }
     usleep(16000);
   }
 }
@@ -32,6 +73,8 @@ static void shot(std::vector<uint8_t> &px, const char *path) {
 
 int main(int argc, char **argv) {
   if (argc < 4) { fprintf(stderr, "usage: host_shot <resources> <save dir> <script>\n"); return 1; }
+  const char *platform = getenv("HOST_SHOT_PLATFORM");
+  hostSetCloud(getenv("POKEMACGOCHI_CLOUD_URL"), platform ? platform : "Mac");
   hostInit(argv[1], argv[2]);
   run(800);
   FILE *f = fopen(argv[3], "r");
@@ -44,6 +87,7 @@ int main(int argc, char **argv) {
     char path[400];
     if (sscanf(line, "WAIT %d", &a) == 1) run(a);
     else if (!strncmp(line, "SER ", 4)) { hostSerialPush(line + 4); run(120); }
+    else if (!strcmp(line, "PAUSE")) { hostCloudPause(); run(200); }
     else if (!strncmp(line, "TYPE ", 5)) {
       for (const char *p = line + 5; *p; p++) { hostTypeKey((unsigned char)*p); run(40); }
       run(200);

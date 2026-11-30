@@ -44,11 +44,14 @@ enum BuddyType : uint8_t {
                                    // of its game's ten (the high score's medal)
   BM_BOARD,                        // the leaderboard's best three of a game, for the Games menu's leaderboard pages
                                    // (2.2.15): asked of the relay alone, never of a buddy; answered by the relay alone
+  BM_CLOUD,                        // cloud save (cloud.h): from the relay alone, to a device holding the Pokemon that
+                                   // another device is waiting for: send it now (relay/src/board.js cloudNudge())
   BM_END
 };
 static_assert(BM_FISH == 17, "relay/src/index.js reads BM_FISH as 17");
 static_assert(BM_SCORE == 18, "relay/src/index.js reads BM_SCORE as 18");
 static_assert(BM_BOARD == 19, "relay/src/board.js reads BM_BOARD as 19");
+static_assert(BM_CLOUD == 20, "relay/src/board.js sends BM_CLOUD as 20");
 #define BUDDY_RELAY_ID 0xFFFFFFFFu  // the relay, when it answers a BM_SCORE (relay/src/board.js RELAY_ID)
 // A device's own key for the leaderboard (2.2.23): 8 bytes, on a board from its chip's unique id (the same after any
 // erase), on a computer random and kept with its id (buddy_net.cpp, host_buddy.cpp), sent in a BM_SCORE's and a
@@ -105,7 +108,7 @@ inline bool buddyParse(const uint8_t *buf, size_t len, BuddyMsg &m) {
   if (len != sizeof(BuddyMsg)) return false;
   memcpy(&m, buf, sizeof(BuddyMsg));
   if (memcmp(m.magic, "PKG1", 4) != 0 || m.ver != BUDDY_VER) return false;
-  if (m.type < BM_HELLO || m.type >= BM_END || m.type == BM_FISH || ((m.type == BM_SCORE || m.type == BM_BOARD) && m.from != BUDDY_RELAY_ID) || m.from == 0) return false;
+  if (m.type < BM_HELLO || m.type >= BM_END || m.type == BM_FISH || ((m.type == BM_SCORE || m.type == BM_BOARD || m.type == BM_CLOUD) && m.from != BUDDY_RELAY_ID) || m.from == 0) return false;
   if (m.type == BM_HELLO || m.type == BM_FIGHTER || m.type == BM_OFFER || m.type == BM_CONFIRM) {
     if (!buddyDexOk(m.dex)) return false;
   }

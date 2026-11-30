@@ -1,4 +1,5 @@
 #include "buddy_net.h"
+#include "cloud.h"  // cloudPushId()
 
 #ifdef BOARD_KNOMI_V2
 #include <WiFi.h>
@@ -136,9 +137,10 @@ static bool relayHandshake(NetworkClientSecure *c) {
     key[o++] = i + 2 < 16 ? B64[v & 63] : '=';
     key[o] = 0;
   }
-  c->printf("GET " BUDDY_RELAY_PATH " HTTP/1.1\r\nHost: " BUDDY_RELAY_HOST "\r\nUpgrade: websocket\r\n"
+  const char *push = cloudPushId();  // cloud save's push id: the relay can ask this Knomi for its save (cloud.h)
+  c->printf("GET " BUDDY_RELAY_PATH "%s%s HTTP/1.1\r\nHost: " BUDDY_RELAY_HOST "\r\nUpgrade: websocket\r\n"
             "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n"
-            "User-Agent: Catch151/2\r\n\r\n", key);  // /2: steps aside for Wi-Fi updates (1.31 on)
+            "User-Agent: Catch151/2\r\n\r\n", push[0] ? "?p=" : "", push, key);  // /2: steps aside for Wi-Fi updates (1.31 on)
   c->setTimeout(4000);
   String status = c->readStringUntil('\n');
   if (!status.startsWith("HTTP/1.1 101")) {

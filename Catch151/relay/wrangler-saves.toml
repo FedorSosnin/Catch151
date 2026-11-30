@@ -1,0 +1,56 @@
+# The save codes' server (src/saves.js, SAVES.md) on Cloudflare Workers, free plan: one D1 database, apart from the
+# buddy relay so a deploy of one never touches the other.
+#
+# The first time, for each database (catch151-saves, and catch151-saves-test for [env.test]):
+#   wrangler d1 create catch151-saves          (prints the database_id to put below)
+#   wrangler d1 execute catch151-saves --remote --file schema.sql -c wrangler-saves.toml
+# (A database made for the first version, accounts: migrate-accounts.sql first, once.)
+# Deploy: cd relay && wrangler deploy -c wrangler-saves.toml   (the test pair: add --env test)
+# Local:  wrangler dev -c wrangler-saves.toml --var ALLOW_LOCAL:1   (a local D1: apply schema.sql with --local first)
+name = "catch151-saves"
+main = "src/saves.js"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "catch151-saves"
+database_id = "6011cba8-8102-4058-b970-155a02144e79"  # (wrangler d1 create catch151-saves, 2026-11-21)
+
+# The relay's lobby (pokeknomigochi-relay's Lobby class, as catch151-relay reaches it): a code typed on another device
+# asks the device playing that game, through its relay connection, to send its last minutes at once (nudge(),
+# SAVES.md). Deploy the relay first (its /nudge), then this. The test pair has none: its loads complete at once
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+script_name = "pokeknomigochi-relay"
+
+# daily, at a quiet hour: deletes old counters and backups, and games no device has that were untouched for a year
+[triggers]
+crons = ["17 4 * * *"]
+
+# "1" lets http://localhost:<port> and http://127.0.0.1:<port> pages call it (CORS): the test Worker and wrangler dev
+[vars]
+ALLOW_LOCAL = "0"
+
+[observability]
+enabled = false  # nothing about players is logged
+
+# The test pair, for test copies of the game (POKEMACGOCHI_CLOUD_URL): its own Worker and its own database.
+# (Bindings and vars aren't inherited by an environment, so each is set again here.)
+[env.test]
+name = "catch151-saves-test"
+
+[[env.test.d1_databases]]
+binding = "DB"
+database_name = "catch151-saves-test"
+database_id = "b06faaa2-7f6f-4187-902f-c4d83cbd145c"  # (wrangler d1 create catch151-saves-test, 2026-11-21)
+
+[env.test.triggers]
+crons = ["17 4 * * *"]
+
+[env.test.vars]
+ALLOW_LOCAL = "1"
+NEW_GAMES = "200"  # new games a day from one address (20 on the live one): test copies make many
+
+[env.test.observability]
+enabled = false  # nothing about players is logged

@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <Preferences.h>
+#include <string>
 #include "savename.h"  // the save's storage name
 #include "gamertag.h"  // the gamer tag's length and checks
 
@@ -66,6 +67,10 @@
 #define DAY_MIN_LIVED 720                  // 12 h lived since the last day began
 #define AWAY_CAP_MIN (14UL * 24 * 60)      // the most time away applied at once: 2 weeks
 #define CLOCK_SANE_UTC 1767225600UL        // 2026-01-01: an earlier UTC time can't be the network's
+// The save's version ("sver"), up by one whenever a key changes meaning: a copy refuses a save code's game or an
+// import from a newer one (it would drop the keys it doesn't know), and asks to be updated first. 2: the text carries
+// the kept list ("kept") and its game's id ("kpid"); 1 didn't (the cloud-saves test copies only)
+#define SAVE_VERSION 2
 
 // milliseconds left until `deadline` (0 if already passed, or if deadline==0:
 // "timer inactive"). All game timers (dialogs,
@@ -483,6 +488,9 @@ public:
   int16_t eggChoiceAt(int idx, bool &shinyForm) const;  // the idx-th of those by dex number, regular first; 0 if none
   uint16_t eggChoiceCount() const;
   void factoryReset() { prefs.clear(); saveForgetOld(); keptStoreClear(); }  // V2: and the save from before the rename, and the kept ones
+  // the save gone as START OVER takes it, but this device's own settings kept (its language and sound live in the
+  // save's namespace): this game was loaded on another device (save codes, cloud.h)
+  void gameGone() { clearKeepingDevice(); saveForgetOld(); keptStoreClear(); }
   void dbgOpen() { lvOpen = pickOk = true; }  // test: as if a Pokemon of yours got to 3 days old (no message)
   void dbgRunawayReady() { fullness = joy = energy = hygiene = 0; neglectTicks = RUNAWAY_TICKS; }  // test
   // with MINUTES_PER_LEVEL=60 the level is hours of age; "stay together" keeps a Pokemon as long as
@@ -533,6 +541,16 @@ public:
   // last real time persisted; used to reseed an RTC that lost the time
   uint32_t savedEpoch() { return prefs.getUInt("seen", 0); }
   void flushSave();
+  // The save as text (src/textprefs.h): every key save() writes, in "key hex" lines, plus the kept list and its id.
+  // Save codes send this ("" if there was no memory to make it)
+  std::string exportText();
+  // ...and a text save in place of this one: checked whole first, then written over the stored save (the NVS or the
+  // save file), so it's the one the next start loads. The game restarts after it (ESP.restart(); a computer
+  // relaunches): nothing running keeps a value from the old one
+  enum ImportResult : uint8_t { IMPORT_OK, IMPORT_BAD, IMPORT_NEWER, IMPORT_FAILED };  // FAILED: nothing written
+  ImportResult importText(const char *s, size_t len);
+  uint32_t gameId() const { return keptId; }  // this game's own id ("kpid": new with each game, the same on every device)
+  void clearKeepingDevice();  // the save's namespace cleared, but for this device's language and sound
 
 private:
   void exerciseReward(uint8_t score, bool costsFood = true);
@@ -583,6 +601,8 @@ private:
   void setStars(int16_t dex, bool shinyForm, uint8_t stars);
   void save();
   void load();
+  template <class S> void saveTo(S &p);    // every key, into the NVS or a TextPrefs
+  template <class S> void loadFrom(S &p);  // ...and back
   static uint8_t clamp100(int v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
 
   // the Lv 100 Club's list: KEPT_MAX of them once one is kept, in dex order (regular first), one per form

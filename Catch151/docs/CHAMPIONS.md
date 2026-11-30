@@ -174,10 +174,9 @@ with you winning. A cut anywhere loses nobody (`club.a_cut_before_the_save_loses
 The Mac, Windows and the web keep the same bytes, head and all, as one more entry of the save file ("kept").
 
 Backups: the boards' flashing scripts back up the NVS only; the kept list is in the flash at 0xFE8000 (32 KB), which an
-app-only flash doesn't touch. The unmerged cloud-saves work (branch cloud-saves) uploads only the keys `Pet::save()` writes, so "kept" and "kpid" would
-be missing on every device. Its plan (its relay/SAVES.md): `exportText()` adds both through `keptStoreRead()`,
-`importText()` writes them back through `keptStoreWrite()`, and its SAVE_VERSION goes up so an older copy refuses such a
-save. When the branches meet, this branch's `save()`/`load()` changes go into its `saveTo()`/`loadFrom()` templates.
+app-only flash doesn't touch. Save codes (`relay/SAVES.md`, the branch save-codes) carry the list and `kpid` with the save: `Pet::exportText()` adds
+both (the list as it is in memory, never the one with you), and `Pet::importText()` writes the list under that id first,
+then the save. `SAVE_VERSION` 2 says a save has them.
 
 ## Testing
 

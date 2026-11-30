@@ -142,11 +142,15 @@ static const int16_t V2_MANSION_RISE[4] = { 20, 226, 446, 330 };   // added to t
 #define V2_FEED_SEAT_R 34
 
 // Settings' pages: the time with the sound and the language, the Knomi's Wi-Fi and updates, and About (about_v2.h)
+// and cloud save (cloud_v2.h) before About
 #if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
-#define V2_CLOCK_PAGES 3
+#define V2_CLOCK_PAGES 4
+#define V2_WIFI_PAGE 1
 #else
-#define V2_CLOCK_PAGES 2  // (a computer's Wi-Fi and updates are its own business)
+#define V2_CLOCK_PAGES 3
+#define V2_WIFI_PAGE 255  // (a computer's Wi-Fi and updates are its own business: no such page)
 #endif
+#define V2_CLOUD_PAGE (V2_CLOCK_PAGES - 2)
 #define V2_ABOUT_PAGE (V2_CLOCK_PAGES - 1)
 // the first page's panel's bottom, START OVER under it (menus_v2.h): its box, which is also its tap. Without the sound
 // rows (not the Knomi: the Sound page, sound_v2.h), both higher

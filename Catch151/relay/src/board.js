@@ -105,6 +105,18 @@ export function topReply(to, game, score) {
 // (a BM_BOARD from it, to the relay alone: kind = one game, or BOARD_ALL) when its Games menu opens; the relay answers
 // each game in a BM_BOARD of its own (src/buddy.h boardFrom() reads it)
 export const BM_BOARD = 19;  // src/buddy.h
+export const BM_CLOUD = 20;  // src/buddy.h: cloud save's instant hand-over (index.js nudge)
+
+// Cloud save (SAVES.md): another device is waiting for the Pokemon, so the one holding it should send its latest now.
+// From the relay alone, to whichever connections carry that device's push id; it says nothing more than "now"
+export function cloudNudge() {
+  const b = new ArrayBuffer(65), v = new DataView(b);
+  [0x50, 0x4b, 0x47, 0x31].forEach((c, i) => v.setUint8(i, c));  // "PKG1"
+  v.setUint8(4, 1);  // BUDDY_VER
+  v.setUint8(5, BM_CLOUD);
+  v.setUint32(6, RELAY_ID, true);
+  return b;
+}
 export const BOARD_ALL = 0xff;
 export const BOARD_TOP = 3;   // the best three a game
 export const BOARD_GAMES = [0, 2, 3, 4, FISH_GAME, 6, 7, 8];  // the games with a board, as the Games menu numbers them

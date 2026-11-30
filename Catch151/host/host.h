@@ -106,6 +106,23 @@ bool hostAutoUpdate(void);
 void hostSetAutoUpdate(bool on);
 bool hostQuietForUpdate(void);
 
+// Cloud save (src/cloud.h, relay/SAVES.md): one Pokemon on all your devices. Before hostInit(), the front end names
+// the server (HOST_CLOUD_URL; a test copy its own with POKEMACGOCHI_CLOUD_URL, or NULL: none, and no cloud save at
+// all) and the platform ("Mac", "Windows", "Web"), the first word of the device's name on the account. Then, every
+// tick: when hostCloudRequest() gives a request, send it (HTTPS, the body as application/json when there is one, the
+// Authorization header as given) and pass the answer to hostCloudDone() on the game's thread: the HTTP status, 0 when
+// nothing came back, and the body. One at a time: the next comes after hostCloudDone().
+// hostCloudPause(): the app is closing, the computer is going to sleep or the tab is hidden. The game may then have
+// an upload to send (poll hostCloudRequest() right after): on closing, send it and wait for it, a few seconds at most.
+#define HOST_CLOUD_URL "https://catch151-saves.fedor-dd0.workers.dev"
+void hostSetCloud(const char *baseUrl, const char *platform);
+bool hostCloudRequest(const char **method, const char **url, const char **auth, const char **body);
+void hostCloudDone(int status, const char *body, int len);
+void hostCloudPause(void);
+// ...and the push id the relay's address carries ("?p=" or "&p=" and it; "" for none), so the relay can ask this copy
+// for its save the moment another device wants the Pokemon
+const char *hostCloudPushId(void);
+
 // Audio: 16-bit mono PCM at HOST_AUDIO_RATE. Always fills frames samples (silence if nothing is playing). V2 plays
 // at 48 kHz, so the high square waves keep their upper harmonics clean (the tap); the Waveshare stays at 16 kHz.
 #define HOST_AUDIO_RATE 48000

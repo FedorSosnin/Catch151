@@ -59,6 +59,8 @@ Knowing a device's id is no longer enough to send scores under it, or a new tag 
 
 The fish and the board need the `Lobby` class's code, which runs in `pokeknomigochi-relay`: deploy both (`wrangler deploy`, then `wrangler deploy -c wrangler-catch151.toml`) before a release whose copies send them.
 
+- **Save codes' instant hand-over:** a device adds its push id to the relay's address (`?p=`, 16 hex), and the save codes' Worker (`catch151-saves`, [SAVES.md](SAVES.md)) reaches the lobby through its own `LOBBY` binding to ask the device playing a game to send its last minutes now, when that game's code is typed on another device: a `BM_CLOUD` message (type 20) from the relay alone, to the connections with that push id. Only that Worker reaches `/nudge`; this Worker passes on `/ws`, and `/admin/` with its key, alone, and the relay never passes a `BM_CLOUD` from a device on. The saves themselves are the other Worker's, in its own database: nothing about them is here.
+
 Deploy with [Wrangler](https://developers.cloudflare.com/workers/wrangler/): `cd relay && wrangler deploy`.
 
 **Two addresses, one lobby (since 2.2.0, the rename to Catch 151):** `pokeknomigochi-relay` (`wrangler.toml`) holds the

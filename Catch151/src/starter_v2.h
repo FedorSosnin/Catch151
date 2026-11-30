@@ -145,6 +145,9 @@ static int v2StarterAt(int16_t x, int16_t y) {
 }
 static int v2StarterBtnAt(int16_t x, int16_t y) { return v2AskBtnAt(v2StarterQ, x, y); }
 
+static void v2CloudStartBtn();  // LOAD A GAME under them (cloud_v2.h, further down)
+static bool v2CloudStartBtnAt(int16_t x, int16_t y);
+static void v2CloudLoadTapped();
 static void v2StarterScreen() {
   v2StarterLoad();
   uint32_t now = millis();
@@ -208,10 +211,16 @@ static void v2StarterScreen() {
     v2Sign(b, 36);
   }
   v2SmallPanel(T(S_TAP_ONE), cut > 0 ? 98 : 76);
+  v2CloudStartBtn();  // a game from another device instead (its save code)
   if (v2StarterAsked >= 0) v2AskDraw(v2StarterQ, dexName(V2_STARTERS[v2StarterAsked]));
 }
 
 static void v2StarterTap(int16_t x, int16_t y) {
+  if (v2CloudStartBtnAt(x, y)) {  // LOAD A GAME: the code keyboard
+    sfxPlay(SFX_TAP);
+    v2CloudLoadTapped();
+    return;
+  }
   int bt = v2StarterBtnAt(x, y);
   if (bt == 1) {  // YES: it's yours
     sfxPlay(SFX_TAP);

@@ -99,6 +99,7 @@ enum {
   WM_UPDATE_READY,       // the new .exe is checked and beside this one (lParam: std::wstring*, its path, or empty: failed)
   WM_TEST,               // --console: a test event (lParam: std::string*)
   WM_NET_TIME,           // the time server's answer (lParam: seconds since 1970 UTC, 0: none)
+  WM_CLOUD_DONE,         // cloud save's answer (wParam: the HTTP status, 0: none; lParam: std::string*, the body)
   WM_OPEN_URL,           // a link from the game, About's (lParam: std::string*): in the browser
 };
 enum { TIMER_TICK = 1, TIMER_PING, TIMER_UPDATE };
@@ -311,7 +312,10 @@ static HINTERNET relayOpen() {
   std::string url = HOST_RELAY_URL;
   size_t hostAt = url.find("://") + 3, pathAt = url.find('/', hostAt);
   std::wstring host = wide(url.substr(hostAt, pathAt - hostAt));
-  std::wstring path = wide(url.substr(pathAt) + (ok && dots == 3 ? "?v4=" + v4 : ""));
+  std::string query = ok && dots == 3 ? "?v4=" + v4 : "";
+  const char *push = hostCloudPushId();  // cloud save: the relay can ask this copy for its save
+  if (push[0]) query += (query.empty() ? "?p=" : "&p=") + std::string(push);
+  std::wstring path = wide(url.substr(pathAt) + query);
   HINTERNET c = WinHttpConnect(httpSession(), host.c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0);
   HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path.c_str(), NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                        WINHTTP_FLAG_SECURE)
@@ -1373,8 +1377,10 @@ static void toggleWindow() {
   }
 }
 
+static void cloudLastUpload();
 static void quit() {
   hostFlushSave();
+  cloudLastUpload();  // cloud save: the minutes played
   removeTrayIcon();
   ExitProcess(0);  // the audio and relay threads go with it
 }
@@ -1495,6 +1501,71 @@ static void fetchNetTime() {
 }
 
 
+// ---- cloud save (src/cloud.h, host.h): one request at a time, on a thread of its own; the answer to the game's
+// thread. Going to sleep, logging off or quitting, its last upload is sent and waited for, 3 s at most ----
+static int httpSend(const std::string &method, const std::string &url, const std::string &auth, const std::string &body,
+                    std::string &out, int timeoutMs) {
+  out.clear();
+  std::wstring wurl = wide(url);
+  URL_COMPONENTS u = {sizeof(u)};
+  wchar_t host[256] = L"", path[2048] = L"", extra[1024] = L"";
+  u.lpszHostName = host;
+  u.dwHostNameLength = 256;
+  u.lpszUrlPath = path;
+  u.dwUrlPathLength = 2048;
+  u.lpszExtraInfo = extra;
+  u.dwExtraInfoLength = 1024;
+  if (!WinHttpCrackUrl(wurl.c_str(), 0, 0, &u)) return 0;
+  std::wstring fullPath = std::wstring(path[0] ? path : L"/") + extra;
+  HINTERNET c = WinHttpConnect(httpSession(), host, u.nPort, 0);
+  HINTERNET r = c ? WinHttpOpenRequest(c, wide(method).c_str(), fullPath.c_str(), NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                       u.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0)
+                  : NULL;
+  int status = 0;
+  if (r) {
+    WinHttpSetTimeouts(r, timeoutMs, timeoutMs, timeoutMs, timeoutMs);
+    std::wstring hdr = L"Authorization: " + wide(auth) + L"\r\n";
+    if (!body.empty()) hdr += L"Content-Type: application/json\r\n";
+    DWORD code = 0, len = sizeof(code);
+    if (WinHttpSendRequest(r, hdr.c_str(), (DWORD)-1L, body.empty() ? WINHTTP_NO_REQUEST_DATA : (LPVOID)body.data(),
+                           (DWORD)body.size(), (DWORD)body.size(), 0) &&
+        WinHttpReceiveResponse(r, NULL) &&
+        WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
+                            &code, &len, WINHTTP_NO_HEADER_INDEX)) {
+      status = (int)code;
+      for (DWORD avail = 0; WinHttpQueryDataAvailable(r, &avail) && avail;) {
+        size_t at = out.size();
+        out.resize(at + avail);
+        DWORD got = 0;
+        if (!WinHttpReadData(r, &out[at], avail, &got)) break;
+        out.resize(at + got);
+      }
+    }
+    WinHttpCloseHandle(r);
+  }
+  if (c) WinHttpCloseHandle(c);
+  return status;
+}
+static void cloudPump() {
+  const char *m, *u, *a, *b;
+  if (!hostCloudRequest(&m, &u, &a, &b)) return;
+  std::string method = m, url = u, auth = a, body = b;
+  std::thread([method, url, auth, body] {
+    std::string *out = new std::string();
+    int status = httpSend(method, url, auth, body, *out, 20000);
+    PostMessageW(gWnd, WM_CLOUD_DONE, (WPARAM)status, (LPARAM)out);
+  }).detach();
+}
+static void cloudLastUpload() {
+  hostCloudPause();
+  const char *m, *u, *a, *b;
+  if (!hostCloudRequest(&m, &u, &a, &b)) return;
+  std::string out;
+  int status = httpSend(m, u, a, b, out, 3000);
+  hostCloudDone(status, out.data(), (int)out.size());
+  hostFlushSave();  // what the answer changed (its gen, or that the Pokemon went elsewhere), kept before it goes
+}
+
 // ---- the game loop and the window's messages ----
 static DWORD gLastTick = 0;  // timeGetTime(): to the millisecond with timeBeginPeriod(1)
 static void tick() {
@@ -1506,6 +1577,7 @@ static void tick() {
   hostTick();
   PERF_ADD(gPerfGame, t1);
   if (hostNetTimeWanted()) fetchNetTime();
+  cloudPump();
   bool dirty = hostFrameDirty();
   PERF_AT(t2);
   if (dirty) hostFrameRGBA(gCanvas), gCrtStale = true;
@@ -1750,6 +1822,12 @@ static LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_NET_TIME:
       hostNetTime((uint32_t)lp);
       return 0;
+    case WM_CLOUD_DONE: {
+      std::string *body = (std::string *)lp;
+      hostCloudDone((int)wp, body->data(), (int)body->size());
+      delete body;
+      return 0;
+    }
     case WM_UPDATE_READY: {
       std::wstring *path = (std::wstring *)lp;
       if (!path->empty() && (*path)[0] != L'!') swapInUpdate(*path);
@@ -1764,10 +1842,14 @@ static LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     }
     case WM_POWERBROADCAST:
-      if (wp == PBT_APMSUSPEND) hostFlushSave();  // the PC is going to sleep
+      if (wp == PBT_APMSUSPEND) {  // the PC is going to sleep
+        hostFlushSave();
+        cloudLastUpload();
+      }
       return TRUE;
     case WM_QUERYENDSESSION:
       hostFlushSave();
+      cloudLastUpload();
       return TRUE;
     case WM_ENDSESSION:
       if (wp) hostFlushSave();
@@ -1852,6 +1934,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
   }
   std::string res = unpackResources();
   hostSetOpenUrl([](const char *u) { PostMessageW(gWnd, WM_OPEN_URL, 0, (LPARAM) new std::string(u)); });  // About's links
+  // cloud save: the real app's server; a test copy only its own (POKEMACGOCHI_CLOUD_URL), or none at all
+  const char *cloudUrl = getenv("POKEMACGOCHI_CLOUD_URL");
+  hostSetCloud(cloudUrl && *cloudUrl ? cloudUrl : gOwnSave ? HOST_CLOUD_URL : NULL, "Windows");
   hostInit(res.c_str(), saveDir.c_str());
   CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);  // the sensors are COM
   startVibration();

@@ -133,6 +133,10 @@ static const ExpectedFmt EXPECTED[] = {
   { S_LV_RAISE_Q_FMT, "%s" }, { S_LV_GOES_FMT, "%s,%u" }, { S_LV_IS_BACK_FMT, "%s" }, { S_LV_MEET_FMT, "%s" },
   { S_LV_IN_DEX_FMT, "%s,%u" }, { S_LV_DAYS_FMT, "%s" }, { S_LV_KEEP_FMT, "%s" }, { S_LV_EVOLVE_Q_FMT, "%s" },
   { S_LV_REPLACED_FMT, "%u,%s" },
+  // save codes (cloud_v2.h)
+  { S_SC_SAVED_MIN_FMT, "%u" }, { S_SC_SAVED_H_FMT, "%u" }, { S_SC_SAVED_D_FMT, "%u" }, { S_SC_REPLACE_FMT, "%s,%s" },
+  { S_SC_REPLACE_LOST_FMT, "%s" }, { S_SC_NOT_WORD_FMT, "%s" }, { S_SC_HERE_FMT, "%s" }, { S_SC_MOVED_FMT, "%s,%s" },
+  { S_SC_MOVED_ELSEWHERE_FMT, "%s" },
 };
 static const int NUM_EXPECTED = (int)(sizeof(EXPECTED) / sizeof(EXPECTED[0]));
 

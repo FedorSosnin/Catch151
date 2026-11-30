@@ -2701,21 +2701,120 @@ static void v2TagKbTap(int16_t x, int16_t y) {
   if (c >= 0) v2TagKbKey(c);
 }
 
+// ----- a save code (cloud_v2.h): the same keyboard, in capitals, for three words of four letters (LAKE MOON FISH).
+// Only letters count; they show with a space between the words, each word checked against the list as it's finished
+// (savecode_words.h: a word that isn't one says so under the keys). OK sends it once all three are words; the X leaves
+#include "savecode_words.h"  // (the list: each word is checked as it's finished)
+static bool v2CodeKbOn = false;
+static char v2CodeBuf[CLOUD_CODE_LETTERS + 1] = "";
+static uint8_t v2CodeLayer = 1;
+bool v2CodeKbUp() { return v2CodeKbOn; }
+bool v2CodeKbOpen() {
+  v2CodeBuf[0] = 0;
+  v2CodeLayer = 1;
+  v2KbZoomX = -1;
+  v2TagKbOn = false;
+  v2CodeKbOn = true;
+  kbOpen = true;
+  return true;
+}
+static void v2CodeKbClose() {
+  kbOpen = false;
+  v2CodeKbOn = false;
+  v2KbZoomX = -1;
+}
+// the first finished word that isn't one of the list's (-1: none)
+static int v2CodeBadWord() {
+  size_t n = strlen(v2CodeBuf);
+  for (size_t w = 0; w + 4 <= n; w += 4)
+    if (!saveWordKnown(v2CodeBuf + w)) return (int)(w / 4);
+  return -1;
+}
+static bool v2CodeReady() { return strlen(v2CodeBuf) == CLOUD_CODE_LETTERS && v2CodeBadWord() < 0; }
+static void v2CodeKb() {
+  char shown[CLOUD_CODE_MAX + 1];
+  size_t n = strlen(v2CodeBuf), k = 0;
+  for (size_t i = 0; i < n; i++) {
+    if (i && i % 4 == 0) shown[k++] = ' ';
+    shown[k++] = v2CodeBuf[i];
+  }
+  shown[k] = 0;
+  v2Keyboard(v2CodeLayer, T(S_SC_KB), shown, -1, v2CodeReady());
+  if (v2KbZoomX >= 0) return;  // (the zoomed keys reach down there)
+  char b[64], w[5] = "";
+  int bad = v2CodeBadWord();
+  if (bad >= 0) {
+    memcpy(w, v2CodeBuf + bad * 4, 4);
+    w[4] = 0;
+    snprintf(b, sizeof(b), T(S_SC_NOT_WORD_FMT), w);
+  }
+  const char *s = bad >= 0 ? b : T(S_SC_KB_WHY);
+  gfx->setTextColor(bad >= 0 ? C565(0xff, 0x9a, 0x8a) : C565(0xff, 0xf3, 0xdc));
+  setSize(2);
+  setCur(centerX(s, 2), 362);
+  printT(s);
+}
+static void v2CodeKbKey(int c) {
+  size_t n = strlen(v2CodeBuf);
+  if (c == V2K_SHIFT || c == V2K_LAYER) {
+    sfxPlay(SFX_TAP);
+    v2CodeLayer = v2KbNext(v2CodeLayer, c);
+  } else if (c == V2K_BKSP) {
+    sfxPlay(SFX_TAP);
+    if (n) v2CodeBuf[n - 1] = 0;
+  } else if (c == V2K_OK) {
+    if (!v2CodeReady()) {
+      sfxPlay(SFX_DENY);
+      return;
+    }
+    sfxPlay(SFX_TAP);
+    v2CodeKbClose();
+    cloudEnterCode(v2CodeBuf);
+  } else {
+    if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+    // a letter after a word that isn't one waits: that word is fixed first
+    if (c < 'A' || c > 'Z' || n >= CLOUD_CODE_LETTERS || (n % 4 == 0 && v2CodeBadWord() >= 0)) {
+      sfxPlay(SFX_DENY);
+      return;
+    }
+    sfxPlay(SFX_TAP);
+    v2CodeBuf[n] = (char)c;
+    v2CodeBuf[n + 1] = 0;
+    if ((n + 1) % 4 == 0 && !saveWordKnown(v2CodeBuf + n - 3)) sfxPlay(SFX_DENY);  // (said under the keys too)
+  }
+}
+static void v2CodeKbTap(int16_t x, int16_t y) {
+  if (v2KbZoomX < 0 && closeHit(x, y)) {  // the X: no code
+    sfxPlay(SFX_TAP);
+    v2CodeKbClose();
+    cloudClose();
+    return;
+  }
+  int c = v2KbTapZ(v2CodeLayer, x, y);
+  if (c >= 0) v2CodeKbKey(c);
+}
+
 // the nickname's keyboard: it starts in capitals for an empty name, and turns small after the first letter
 static uint8_t v2NameLayer = 0;
-static int v2KbLayerNow() { return v2TagKbOn ? v2TagLayer : v2NameLayer; }  // the open keyboard's layer
+static int v2KbLayerNow() { return v2CodeKbOn ? v2CodeLayer : v2TagKbOn ? v2TagLayer : v2NameLayer; }  // the open keyboard's layer
 // what the open keyboard shows, for redrawing it only when that changes (screenKey())
 uint32_t v2KbScreenKey() {
-  uint32_t h = (v2TagKbOn ? 7u : 3u) + v2KbLayerNow() * 131u + (v2TagRudeShown() ? 977u : 0u) + (v2TagGiven ? 5003u : 0u);
+  uint32_t h = (v2CodeKbOn ? 11u : v2TagKbOn ? 7u : 3u) + v2KbLayerNow() * 131u + (v2TagRudeShown() ? 977u : 0u) + (v2TagGiven ? 5003u : 0u);
   for (const char *p = v2TagBuf; *p; p++) h = h * 31 + (uint8_t)*p;
+  for (const char *p = v2CodeBuf; *p; p++) h = h * 37 + (uint8_t)*p;
   return h;
 }
 static void v2NameKbOpen() {
   v2NameLayer = nameLen ? 0 : 1;
   v2KbZoomX = -1;
   v2TagKbOn = false;
+  v2CodeKbOn = false;
 }
 static void v2NameKb() {
+  if (v2CodeKbOn) {
+    v2CodeKb();
+    return;
+  }
   if (v2TagKbOn) {
     v2TagKb();
     return;
@@ -2743,6 +2842,10 @@ static void v2NameKbKey(int c) {
   screenKeyValid = false;  // (the layer isn't in the screen's key)
 }
 static void v2NameKbTap(int16_t x, int16_t y) {
+  if (v2CodeKbOn) {
+    v2CodeKbTap(x, y);
+    return;
+  }
   if (v2TagKbOn) {
     v2TagKbTap(x, y);
     return;
@@ -2768,14 +2871,18 @@ void v2KbTyped() {
     if (k == HOST_KEY_ESCAPE) {
       sfxPlay(SFX_TAP);
       if (v2KbZoomX >= 0) v2KbZoomX = -1;
-      else if (v2TagKbOn) v2TagKbClose();
+      else if (v2CodeKbOn) {
+        v2CodeKbClose();
+        cloudClose();
+      } else if (v2TagKbOn) v2TagKbClose();
       else kbOpen = false;
       screenKeyValid = false;
       continue;
     }
     if (c >= 'a' && c <= 'z' && v2KbLayerNow() == 1) c -= 'a' - 'A';
     if (c != V2K_BKSP && c != V2K_OK && (c < 32 || c > 126)) continue;
-    if (v2TagKbOn) v2TagKbKey(c);
+    if (v2CodeKbOn) v2CodeKbKey(c);
+    else if (v2TagKbOn) v2TagKbKey(c);
     else v2NameKbKey(c);
     screenKeyValid = false;
   }

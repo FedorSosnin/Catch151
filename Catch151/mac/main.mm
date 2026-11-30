@@ -122,6 +122,49 @@ static void fetchNetTime() {
   }] resume];
 }
 
+// ---- cloud save (src/cloud.h, host.h): the game asks for one request at a time; NSURLSession sends it and the
+// answer goes back on the main thread. Closing or sleeping, its last upload is sent and waited for, 3 s at most ----
+static NSMutableURLRequest *cloudRequest(const char *method, const char *url, const char *auth, const char *body) {
+  NSMutableURLRequest *r = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@(url)]
+                                                   cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                               timeoutInterval:20];
+  r.HTTPMethod = @(method);
+  [r setValue:@(auth) forHTTPHeaderField:@"Authorization"];
+  if (body && *body) {
+    r.HTTPBody = [NSData dataWithBytes:body length:strlen(body)];
+    [r setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+  }
+  return r;
+}
+static void cloudPump() {
+  const char *m, *u, *a, *b;
+  if (!hostCloudRequest(&m, &u, &a, &b)) return;
+  [[NSURLSession.sharedSession dataTaskWithRequest:cloudRequest(m, u, a, b)
+                                 completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    int status = e ? 0 : (int)httpStatus(r);
+    NSData *body = d ?: [NSData data];
+    dispatch_async(dispatch_get_main_queue(), ^{ hostCloudDone(status, (const char *)body.bytes, (int)body.length); });
+  }] resume];
+}
+static void cloudLastUpload() {
+  hostCloudPause();
+  const char *m, *u, *a, *b;
+  if (!hostCloudRequest(&m, &u, &a, &b)) return;
+  NSMutableURLRequest *req = cloudRequest(m, u, a, b);
+  req.timeoutInterval = 3;
+  dispatch_semaphore_t done = dispatch_semaphore_create(0);
+  __block int status = 0;
+  __block NSData *body = nil;
+  [[NSURLSession.sharedSession dataTaskWithRequest:req completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    status = e ? 0 : (int)httpStatus(r);
+    body = d;
+    dispatch_semaphore_signal(done);
+  }] resume];
+  if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 3500 * NSEC_PER_MSEC))) status = 0, body = nil;
+  hostCloudDone(status, (const char *)body.bytes, (int)body.length);
+  hostFlushSave();  // what the answer changed (its gen, or that the Pokemon went elsewhere), kept before it goes
+}
+
 // ---- the buddy relay (relay/): Knomis and Macs meet on the Wi-Fi by themselves; the relay adds
 // the browsers, which can't. One WebSocket, retried with a growing pause when it drops. ----
 static NSURLSessionWebSocketTask *gRelay = nil;
@@ -172,6 +215,8 @@ static void relayConnect(void) {
     v4 = [v4 stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     bool ok = [v4 rangeOfString:@"^[0-9]{1,3}(\\.[0-9]{1,3}){3}$" options:NSRegularExpressionSearch].location != NSNotFound;
     NSString *url = ok ? [NSString stringWithFormat:@"%s?v4=%@", HOST_RELAY_URL, v4] : @HOST_RELAY_URL;
+    const char *push = hostCloudPushId();  // cloud save: the relay can ask this copy for its save
+    if (push[0]) url = [url stringByAppendingFormat:@"%sp=%s", ok ? "&" : "?", push];
     dispatch_async(dispatch_get_main_queue(), ^{
       if (gRelay) return;
       gRelay = [NSURLSession.sharedSession webSocketTaskWithURL:[NSURL URLWithString:url]];
@@ -1112,6 +1157,7 @@ static NSRect initialFrame(bool ownSave) {
 - (void)tick:(NSTimer *)t {
   hostTick();
   if (hostNetTimeWanted()) fetchNetTime();
+  cloudPump();
   if (hostFrameDirty()) [_view showFrame];
   if (gAutoPending && !gUpdating && hostAutoUpdate() && hostQuietForUpdate()) {
     gAutoPending = false;
@@ -1126,11 +1172,17 @@ static NSRect initialFrame(bool ownSave) {
   }
 }
 
-- (void)willSleep:(NSNotification *)note { hostFlushSave(); }
+- (void)willSleep:(NSNotification *)note {
+  hostFlushSave();
+  cloudLastUpload();  // cloud save: the minutes played, before the lid closes
+}
 - (void)windowDidResignKey:(NSNotification *)note { [_view releaseKeys]; }
 - (void)windowDidMove:(NSNotification *)note { [_view saveWindowPlace]; }
 - (void)windowDidChangeBackingProperties:(NSNotification *)note { updateShadow(_window); }  // a screen with other pixels
-- (void)applicationWillTerminate:(NSNotification *)note { hostFlushSave(); }
+- (void)applicationWillTerminate:(NSNotification *)note {
+  hostFlushSave();
+  cloudLastUpload();
+}
 @end
 
 // Testing: "MOUSE down|drag|up|right x y", "KEY down|up code" and "HOVER on|off", in canvas coordinates, enter through the
@@ -1224,6 +1276,9 @@ int main(int argc, char **argv) {
       return 0;
     }
     hostSetOpenUrl(macOpenUrl);  // About's links, in the browser
+    // cloud save: the real app's server; a test copy only its own (POKEMACGOCHI_CLOUD_URL), or none at all
+    NSString *cloudUrl = NSProcessInfo.processInfo.environment[@"POKEMACGOCHI_CLOUD_URL"];
+    hostSetCloud(cloudUrl.length ? cloudUrl.UTF8String : gOwnSave ? HOST_CLOUD_URL : NULL, "Mac");
     hostInit(NSBundle.mainBundle.resourcePath.fileSystemRepresentation, saveDir.fileSystemRepresentation);
     for (int i = 1; i < argc; i++)
       if (strcmp(argv[i], "--console") == 0) { gConsole = true; startConsole(); }

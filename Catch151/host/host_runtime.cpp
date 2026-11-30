@@ -121,6 +121,7 @@ TwoWire Wire;
 HostEsp ESP;
 static bool gRestart = false;
 void HostEsp::restart() { gRestart = true; }
+void hostRequestRestart() { gRestart = true; }
 bool hostRestartRequested(void) { return gRestart; }
 
 // ---- input ----

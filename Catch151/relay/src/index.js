@@ -33,7 +33,7 @@
 // about who or where. A device's Games menu shows each game's best three on its leaderboard pages: it asks (a BM_BOARD,
 // to the relay alone) and the relay answers each game in a BM_BOARD of its own, to it alone (board.js boardReply()).
 
-import { BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply, removeId, removeRecordsOf } from './board.js';
+import { BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply, removeId, removeRecordsOf, BM_CLOUD, cloudNudge } from './board.js';
 
 const MSG_SIZE = 65;
 const MAX_PER_GROUP = 16;  // a home has a few devices: more is someone filling a group on purpose
@@ -140,6 +140,10 @@ export default {
       const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
       const fwd = new Request(request);
       fwd.headers.set('X-Groups', keys.join(','));
+      // cloud save's push id (?p=, 16 hex: SAVES.md), so the saves Worker can ask this device for its latest save
+      fwd.headers.delete('X-Push');
+      const push = url.searchParams.get('p');
+      if (push && /^[0-9a-f]{16}$/.test(push)) fwd.headers.set('X-Push', push);
       return lobby.fetch(fwd);
     }
     if (url.pathname.startsWith('/admin/')) {
@@ -233,6 +237,20 @@ export class Lobby {
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
+    // cloud save's instant hand-over: only the saves Worker reaches this (through its LOBBY binding; this Worker's own
+    // fetch passes on /ws, and /admin/ with the key, alone). Each connection with that push id is told to send its save now
+    if (path === '/nudge') {
+      const { p } = await request.json().catch(() => ({}));
+      let sent = 0;
+      if (typeof p === 'string' && /^[0-9a-f]{16}$/.test(p))
+        for (const ws of this.ctx.getWebSockets('p:' + p)) {
+          try {
+            ws.send(cloudNudge());
+            sent++;
+          } catch (e) {}
+        }
+      return Response.json({ sent });
+    }
     if (path === '/stats') {  // each socket once, whatever its groups
       const { scores, fishTop, fishKinds } = await this.board();
       const f = named(fishTop)[0];  // the biggest fish (the README's badge): the board's first with a tag
@@ -244,7 +262,8 @@ export class Lobby {
     if (!ok) return new Response('group full', { status: 429 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    this.ctx.acceptWebSocket(server, ok.tags);
+    const push = request.headers.get('X-Push');  // (a tag of its own, apart from the groups the counts go by)
+    this.ctx.acceptWebSocket(server, push ? [...ok.tags, 'p:' + push] : ok.tags);
     server.serializeAttachment({ groups: ok.groups, tokens: BURST, at: Date.now() });
     this.announce(ok.groups);
     return new Response(null, { status: 101, webSocket: client });
@@ -414,6 +433,7 @@ export class Lobby {
     b.tokens -= 1;
     ws.serializeAttachment(a);
     const type = new Uint8Array(data)[5];
+    if (type === BM_CLOUD) return;  // the relay's own, never a device's to pass on
     // The board's changes are worked out on a copy and kept only within the address's day and the day's writes
     // (allow()); one turned away comes again when the device next connects (it sends all its bests then)
     if (type === BM_FISH) {  // a device's heaviest fish since the board started over, or of a kind: the board's; never passed on

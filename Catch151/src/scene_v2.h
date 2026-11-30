@@ -2352,6 +2352,7 @@ static void v2DrawPoops(int n, bool party) {
 #include "radial_v2.h"   // the radial menu: a hold on the Pokemon
 #include "about_v2.h"    // Settings' first page's rows, and the About page with the coin
 #include "sound_v2.h"    // the Sound page (not the Knomi): the ring's speaker
+#include "cloud_v2.h"    // save codes: the Save Code page, LOAD A GAME, its messages
 #include "tower_v2.h"    // Knomi Tower: Travel's second page and the climb
 #include "fishing_v2.h"  // Reel Fishing: MOCKUPS only (FISHMOCK n)
 #include "champions_v2.h"  // the Lv 100 Club: every Pokemon you raise kept, the Pokedex's marks, SWAP and RAISE

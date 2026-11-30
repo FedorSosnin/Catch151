@@ -60,6 +60,10 @@ static_assert(PE_END == (1u << 21) && PSE_END == 64u, "a game's event name taken
 #include "src/ota.h"
 #include "src/ota_update.h"
 #include "src/buddy_net.h"
+#include "src/cloud.h"  // save codes: every game's code, its cloud save and its way to another device (cloud_v2.h)
+static bool v2CloudScreenUp();                    // its screens, over everything (cloud_v2.h, further down)
+static void v2CloudScreenTap(int16_t x, int16_t y);
+bool v2CodeKbUp();                                // its keyboard, over the starters too (menus_v2.h)
 
 #include "src/layout_v2.h"
 #include "src/palettes_v2.h"
@@ -695,6 +699,7 @@ void setup() {
   if (!accel.begin(Wire)) Serial.println("LIS2DW12 not detected");
 #endif
   pet.begin();
+  cloudBegin(pet, cloudPlatform(), buddyNetId());  // save codes: this game's code, if it has one
   sdBegin();
   thumbs.load();
 
@@ -833,6 +838,10 @@ void loop() {
   visitTick(now);
   uint32_t netT = millis();
   buddyTick(now);
+  // the save code's next request, if one is due (cloud.cpp). A board's pauses the relay a few seconds: only with nothing
+  // being played that would notice (the screen dimmed, the home, Settings, its own screens, the starters)
+  cloudNetMayRun(screenOff || dimStage >= 1 || onMainScreen() || clockOpen || cloudView() != CV_NONE || pet.awaitingStarter());
+  cloudLoop(now);
   loopNetMs = millis() - netT;
   handleSerial();
   ensureMon();
@@ -844,6 +853,7 @@ void loop() {
     if (pwrShortPressed()) {
       screenOff = !screenOff;
       if (!screenOff) wakeUI();
+      else cloudPause();  // put away: its last minutes to the server, if they changed
     }
   }
 #ifdef BOARD_KNOMI_V2
@@ -1100,7 +1110,7 @@ void handleSerial() {
     return;
   } else if (line == "WIFISETUP") {  // opens the setup without going through gestures
     openClock();
-    clockPage = 1;
+    clockPage = V2_WIFI_PAGE < V2_CLOCK_PAGES ? V2_WIFI_PAGE : 0;  // (a computer has no such page)
     wifiSetupStart();
     Serial.println("DONE");
     return;
@@ -1554,6 +1564,10 @@ void handleSerial() {
 #endif
     Serial.println("DONE");
 #endif
+  } else if (line == "CLOUD") {  // the Save Code page in Settings (testing)
+    openClock();
+    clockPage = V2_CLOUD_PAGE;
+    Serial.println("DONE");
   } else if (line == "GAMES") {
     v2GamesToCarts();  // (opened, it shows the cartridges)
     openGamesMenu();
@@ -1904,7 +1918,7 @@ void handleTouch() {
 #ifdef BOARD_KNOMI_V2
   // wifi password: a finger presses the key it touches (tapDownNow()); otherwise the key lights up under it and is
   // pressed on release, so you can slide to the right one
-  if (clockOpen && clockPage == 1 && wifiSetupState() == WS_PASS) {
+  if (clockOpen && clockPage == V2_WIFI_PAGE && wifiSetupState() == WS_PASS) {
     if (pressed) {
       wakeUI();
       if (!wasPressed && tapDownNow()) {
@@ -2195,6 +2209,15 @@ static int v2FeedFoods();
 static void v2FoodDropStart(int item);
 void onTap(int16_t x, int16_t y) {
   // Serial.printf("TOUCH %d %d\n", x, y);  // diagnostic (silenced: floods the log)
+  if (cloudView() == CV_NONE) cloudTouched();  // after a quiet minute: is this game still here? (save codes)
+  if (v2CloudScreenUp()) {  // the save code's screens, over everything (cloud_v2.h)
+    v2CloudScreenTap(x, y);
+    return;
+  }
+  if (kbOpen && v2CodeKbUp()) {  // ...and its keyboard, over the starters too
+    keyboardTap(x, y);
+    return;
+  }
   if (lvMomentTap()) return;  // V2, the Lv 100 Club: caught into a ball, the new one out of one (champions_v2.h)
   if (pet.awaitingStarter()) {  // first game: choose starter
     v2StarterTap(x, y);  // V2: tap one, then YES (starter_v2.h)
@@ -2747,9 +2770,11 @@ void printT(const char *s) {
 
 // Screens that only change on a touch (or with data that changes very rarely):
 // while their "key" doesn't change they are neither repainted nor flushed over QSPI.
+static uint32_t v2CloudKey();  // (cloud_v2.h)
 static bool staticScreen() {
+  if (v2CloudScreenUp()) return true;  // the save code's screens: a question, a message
+  if (kbOpen && v2CodeKbUp()) return true;  // ...and its keyboard (over the starters too)
   if (pet.awaitingStarter()) return false;  // V2: the starters walk
-  if (pet.awaitingStarter()) return true;
   if (pet.awaitingEggPick() || buddyMenuOpen || partyOpen || playMenuOpen || tradeOpen || sdOpen || vbOpen || galleryOpen || gameOpen || battleOpen || quizOpen || zoneScreen || runOpen || surfOpen || dungeonOpen || fishOpen || pinOpen || bmOpen || psOpen) return false;  // the gallery manages its own repainting
   // V2: the Games menu, drawn again only when what it shows changes (Fedor, 2026-11-25: "speed up the time between
   // hitting play and the game starting. Especially on the knomi"): drawn every frame there, ~200 ms each, a tap on it
@@ -2770,6 +2795,8 @@ static uint32_t screenKey() {
   h = mixKey(h, sdEpoch);
   h = mixKey(h, partyBoostOn());  // the stats page shows the boost
   h = mixKey(h, (uint32_t)(v2KbZoomX + 1));  // V2: a keyboard zoomed in or out
+  h = mixKey(h, v2CloudKey());  // the save code: its page, its screens
+  h = mixKey(h, v2CloudScreenUp());
   if (gamesMenuOpen) {
     h = mixKey(h, v2GamesScreenKey());  // V2: its page, the board, the tag... (leaderboard_v2.h)
   } else if (kbOpen) {
@@ -2870,6 +2897,15 @@ bool render() {
 #if defined(BOARD_WS21) || defined(BOARD_HOST)
   ws21DirectForScreen();
 #endif
+  if (v2CloudScreenUp()) {  // the save code's screens: over everything, the starters too (cloud_v2.h)
+    v2CloudScreen();
+    gfx->flush();
+    return true;
+  }
+  if (kbOpen && v2CodeKbUp()) {  // ...and its keyboard
+    renderKeyboard();
+    return true;
+  }
   if (kbOpen && gTagKbOverGame) {  // V2: the gamer tag's keyboard over a game's card
     renderKeyboard();
     return true;
@@ -7078,8 +7114,13 @@ void renderClock() {
     gfx->flush();
     return;
   }
+  if (clockPage == V2_CLOUD_PAGE) {  // the Save Code page (cloud_v2.h)
+    v2CloudPage();
+    gfx->flush();
+    return;
+  }
 #ifdef BOARD_KNOMI_V2
-  if (clockPage == 1) {
+  if (clockPage == V2_WIFI_PAGE) {
     renderSettings();
     return;
   }
@@ -7111,8 +7152,12 @@ void clockTap(int16_t x, int16_t y) {
     clockOpen = false;
     return;
   }
+  if (clockPage == V2_CLOUD_PAGE) {  // the Save Code page (cloud_v2.h)
+    v2CloudPageTap(x, y);
+    return;
+  }
 #ifdef BOARD_KNOMI_V2
-  if (clockPage == 1) {
+  if (clockPage == V2_WIFI_PAGE) {
     settingsTap(x, y);
     return;
   }
@@ -7971,6 +8016,10 @@ void tradeClose(bool notify) {
 }
 
 void buddyHandle(const BuddyMsg &m, uint32_t now) {
+  if (m.type == BM_CLOUD) {  // save codes: another device is loading this game (the relay's, buddyParse checks)
+    cloudNudged();
+    return;
+  }
   if (m.type == BM_BOARD) {  // V2: the relay's answer (buddyParse lets only its own through): a game's best three
     BoardTop b;
     if (boardFrom(m, b)) {
@@ -10111,6 +10160,8 @@ static bool kbPressAt(int16_t x, int16_t y, PressTarget &t, char *buf) {
 }
 bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   static char buf[52];
+  if (v2CloudScreenUp()) return v2CloudScreenPress(x, y, t);  // the save code's screens, over everything (cloud_v2.h)
+  if (kbOpen && v2CodeKbUp()) return kbPressAt(x, y, t, buf);    // ...and its keyboard
   // V2: the ring open, nothing under it is a control: a touch acts on nothing as it lands, nothing lifts under the
   // mouse; the ring takes the lift (Fedor: "clicking sound clicks on the map icon behind it. When this menu is open,
   // the other buttons should not function")
@@ -10203,6 +10254,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
 
   // --- everything else (same order as onTap) ---
   if (pet.awaitingStarter()) {
+    if (v2CloudStartPress(x, y, t)) return true;  // LOAD A GAME under them (cloud_v2.h)
     if (int b = v2StarterBtnAt(x, y))  // V2: the question's YES and BACK
       return pressSet(t, V2_SQ_BTN_X[b - 1][0], V2_SQ_BTN_Y, V2_SQ_BTN_X[b - 1][1] - V2_SQ_BTN_X[b - 1][0], V2_SQ_BTN_H, T(b == 1 ? S_YES : S_BACK_BTN));
     return false;
@@ -10271,8 +10323,9 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
     if (!tzPickOpen && wifiSetupState() == WS_OFF && v2PressNav(x, y, t, clockPage, V2_CLOCK_PAGES, V2_PAGE_ARROW_Y, true)) return true;
     if (clockPage == V2_ABOUT_PAGE) return v2AboutPress(x, y, t);  // V2: the links (about_v2.h)
     if (clockPage == 0 && !tzPickOpen && clockLocked()) return v2SettingsPress(x, y, t);  // V2: the rows
+    if (clockPage == V2_CLOUD_PAGE) return v2CloudPagePress(x, y, t);  // the Save Code page (cloud_v2.h)
 #ifdef BOARD_KNOMI_V2
-    if (clockPage == 1) {
+    if (clockPage == V2_WIFI_PAGE) {
       WifiSetupState ws = wifiSetupState();
       if (ws == WS_OFF && pressIn(x, y, 96, SET_WIFI_BTN_Y, 274, SET_BTN_H)) return pressSet(t, 96, SET_WIFI_BTN_Y, 274, SET_BTN_H, T(S_WIFI_CHANGE));
       if (ws == WS_OFF && pressIn(x, y, 96, UPD_BTN_Y, 274, SET_BTN_H)) {

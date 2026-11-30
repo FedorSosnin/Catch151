@@ -201,9 +201,9 @@ function frame() {
 // a hidden tab gets no animation frames: the game keeps its time from the clock and
 // catches up when it comes back, like a Knomi with the screen off
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && running && !skipSave) { Module._webSave(); sync(); }  // not while it still loads
+  if (document.hidden && running && !skipSave) { Module._webSave(); sync(); Module._webCloudPause(); }  // not while it still loads (cloud save: its last upload)
 });
-addEventListener('pagehide', () => { if (running && !skipSave) { Module._webSave(); sync(); } });
+addEventListener('pagehide', () => { if (running && !skipSave) { Module._webSave(); sync(); Module._webCloudPause(); } });
 
 // ---- touch and mouse: a finger on the 466 x 466 canvas ----
 function point(e) {
@@ -398,7 +398,9 @@ async function connectRelay() {
   let v4 = '';  // the home's shared address: a Knomi on the same Wi-Fi shows the relay that one
   try { v4 = (await (await fetch(UTF8ToString(Module._webRelayV4Url()), { cache: 'no-store' })).text()).trim(); } catch (e) {}
   if (!running) return;
-  const ws = new WebSocket(UTF8ToString(Module._webRelayUrl()) + (/^\d{1,3}(\.\d{1,3}){3}$/.test(v4) ? '?v4=' + v4 : ''));
+  const push = UTF8ToString(Module._webCloudPush());  // cloud save: the relay can ask this tab for its save
+  const q = [/^\d{1,3}(\.\d{1,3}){3}$/.test(v4) ? 'v4=' + v4 : '', push ? 'p=' + push : ''].filter(Boolean).join('&');
+  const ws = new WebSocket(UTF8ToString(Module._webRelayUrl()) + (q ? '?' + q : ''));
   ws.binaryType = 'arraybuffer';
   relay = ws;
   ws.onopen = () => { relayTries = 0; Module._webRelayUp(1); };

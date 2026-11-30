@@ -26,6 +26,35 @@ EM_JS(void, jsNetTime, (), {
     .catch(() => Module._webNetTime(0));
 });
 
+// cloud save (host.h): the page sends each request with fetch and hands back the status (0: no answer) and the
+// body. keepalive when the tab is being hidden or closed, so the last upload still goes
+EM_JS(void, jsCloud, (const char *m, const char *u, const char *a, const char *b, int keep), {
+  const body = UTF8ToString(b), opt = { method: UTF8ToString(m), headers: { Authorization: UTF8ToString(a) }, cache: 'no-store', keepalive: !!keep };
+  if (body) { opt.body = body; opt.headers['Content-Type'] = 'application/json'; }
+  const done = (status, text) => {
+    const bytes = new TextEncoder().encode(text), p = Module._malloc(bytes.length + 1);
+    HEAPU8.set(bytes, p);
+    HEAPU8[p + bytes.length] = 0;
+    Module._webCloudDone(status, p, bytes.length);
+    Module._free(p);
+  };
+  fetch(UTF8ToString(u), opt).then(r => r.text().then(t => done(r.status, t))).catch(() => done(0, ''));
+});
+static void cloudPump(bool keep) {
+  const char *m, *u, *a, *b;
+  if (hostCloudRequest(&m, &u, &a, &b)) jsCloud(m, u, a, b, keep);
+}
+// its server: the game's own on the real site. A copy served from this computer (a test) has none, unless the page's
+// address names one with ?cloud= (a local test server); the real site never takes one from its address
+EM_JS(int, jsCloudLocal, (), { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 1 : 0; });
+EM_JS(char *, jsCloudParam, (), {
+  const q = new URLSearchParams(location.search).get('cloud') || '';
+  const bytes = new TextEncoder().encode(q), p = Module._malloc(bytes.length + 1);
+  HEAPU8.set(bytes, p);
+  HEAPU8[p + bytes.length] = 0;
+  return p;
+});
+
 extern "C" {
 
 // the page has mounted /save and read it back from IndexedDB: the game can start
@@ -35,6 +64,9 @@ EMSCRIPTEN_KEEPALIVE void webStart(void) {
   gFrame = (uint8_t *)malloc(HOST_CANVAS_SIZE * HOST_CANVAS_SIZE * 4);
   hostSetHaptic(haptic);
   hostSetOpenUrl(openUrl);
+  char *param = jsCloudParam();
+  hostSetCloud(jsCloudLocal() ? (param[0] ? param : NULL) : HOST_CLOUD_URL, "Web");
+  free(param);
   hostInit(RES_DIR, SAVE_DIR);
 }
 
@@ -43,6 +75,7 @@ EMSCRIPTEN_KEEPALIVE uint8_t *webFrame(void) {
   if (!gStarted) return nullptr;
   hostTick();
   if (hostNetTimeWanted()) jsNetTime();
+  cloudPump(false);
   if (hostRestartRequested()) {  // erased the save: start over in a fresh page
     hostFlushSave();
     EM_ASM({ Module.saveAndReload(); });
@@ -54,6 +87,13 @@ EMSCRIPTEN_KEEPALIVE uint8_t *webFrame(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE void webNetTime(uint32_t utc) { hostNetTime(utc); }
+EMSCRIPTEN_KEEPALIVE void webCloudDone(int status, const char *body, int len) { hostCloudDone(status, body, len); }
+// the tab hidden or closing: cloud save's last upload, if the game has one (sent with keepalive)
+EMSCRIPTEN_KEEPALIVE void webCloudPause(void) {
+  if (!gStarted) return;
+  hostCloudPause();
+  cloudPump(true);
+}
 EMSCRIPTEN_KEEPALIVE void webPointer(int x, int y, int down) { hostPointer(x, y, down != 0); }
 EMSCRIPTEN_KEEPALIVE void webHover(void) { hostPointerHover(); }
 EMSCRIPTEN_KEEPALIVE void webHoverAt(int x, int y) { hostPointerHoverAt(x, y); }  // a mouse over it, no button (-1: gone)
@@ -88,6 +128,7 @@ EMSCRIPTEN_KEEPALIVE void webRelayUp(int up) { hostRelayConnected(up ? relaySend
 EMSCRIPTEN_KEEPALIVE void webRelayPeers(int n) { hostRelayPeers(n); }
 EMSCRIPTEN_KEEPALIVE void webRelayIn(const uint8_t *data, int len) { hostRelayReceived(data, len); }
 EMSCRIPTEN_KEEPALIVE const char *webRelayUrl(void) { return HOST_RELAY_URL; }
+EMSCRIPTEN_KEEPALIVE const char *webCloudPush(void) { return hostCloudPushId(); }  // cloud save's push id ("" for none)
 EMSCRIPTEN_KEEPALIVE const char *webRelayV4Url(void) { return HOST_RELAY_V4_URL; }
 
 }  // extern "C"

@@ -1357,8 +1357,11 @@ static void testGame() {
         CHECK(gLang == (Lang)((was + 1) % LANG_COUNT));
         setLang(was);
         applyLangFont();
-        tapAt(436, 228);  // the side button: About
-        CHECK(clockOpen && clockPage == 1);
+        tapAt(436, 228);  // the side button: Save Code (no server in a test: "Not in this copy", no buttons)
+        CHECK(clockOpen && clockPage == 1);  // (V2_CLOUD_PAGE on a computer)
+        CHECK(!pressTargetAt(233, 254, pt));
+        tapAt(436, 228);  // ...and About
+        CHECK(clockOpen && clockPage == 2);  // (V2_ABOUT_PAGE)
         hostSetOpenUrl([](const char *u) { opened = u; });
         tapAt(164, 340);  // GITHUB
         CHECK(opened == "https://github.com/FedorSosnin/Catch151");

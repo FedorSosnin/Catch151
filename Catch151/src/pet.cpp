@@ -6,6 +6,7 @@
 #include "dex.h"
 #include "audio.h"
 #include <new>
+#include "textprefs.h"
 
 void Pet::begin() {
   prefs.begin(SAVE_NS, false);
@@ -1267,258 +1268,118 @@ void Pet::save() {
   ticksSinceSave = 0;
   pendingSave = false;
   if (noSave) return;
-  prefs.putUChar("full", fullness);
-  prefs.putUChar("joy", joy);
-  prefs.putUChar("ene", energy);
-  prefs.putUChar("hyg", hygiene);
-  prefs.putUChar("poop", poops);
-  prefs.putUChar("wgt", weight);
-  prefs.putUChar("gatk", geneAtk);
-  prefs.putUChar("gdef", geneDef);
-  prefs.putUChar("gspe", geneSpe);
-  prefs.putUChar("tatk", trAtk);
-  prefs.putUChar("tdef", trDef);
-  prefs.putUChar("tspe", trSpe);
-  prefs.putUShort("good", goodTicks);
-  prefs.putUChar("lowt", lowTicks);
-  prefs.putBool("bk", berryKnown);
-  prefs.putBool("shy", shiny);
-  prefs.putBool("eshy", eggShiny);
-  prefs.putBool("stpk", starterPick);
-  prefs.putBool("egpk", eggPick);
-  prefs.putBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
-  prefs.putBytes("dexsho", dexShinyOnly, sizeof(dexShinyOnly));
-  prefs.putUInt("age", ageMinutes);
-  prefs.putShort("dexn", speciesId);
-  prefs.putShort("eggT2", eggTarget);
-  prefs.putUChar("crack", eggTaps);
-  prefs.putUChar("mist", careMistakes);
-  prefs.putBool("sleep", sleeping);
-  prefs.putUChar("lend", lastEnd);
-  prefs.putBool("lvop", lvOpen);
-  prefs.putBool("lvms", lvMsg);
-  prefs.putBool("pkok", pickOk);
-  prefs.putUChar("mbar", masterBar);
-  prefs.putUChar("mbls", masterBalls);
-  prefs.putUChar("ubar", ultraBar);
-  prefs.putUChar("ubls", ultraBalls);
-  prefs.putUChar("rpl", repelHeld);
-  prefs.putUShort("rpls", repelPlaySec);
-  prefs.putUInt("rplu", repelUntil);
-  prefs.putUChar("twrb", towerBest);
-  prefs.putBool("twrh", towerHowSeen);
-  prefs.putUChar("twrc", towerCheer);
-  prefs.putUChar("twrx", towerChal);
-  prefs.putShort("twrp0", towerPick[0]);
-  prefs.putShort("twrp1", towerPick[1]);
-  prefs.putUChar("twrps", (towerPickShiny[0] ? 1 : 0) | (towerPickShiny[1] ? 2 : 0));
-  prefs.putBytes("hofd", hofDex, sizeof(hofDex));
-  prefs.putUChar("hofs", hofShiny);
-  prefs.putUChar("hofl", hofLevel);
-  prefs.putUInt("hofe", hofEpoch);
-  prefs.putUInt("met", metDay);
-  prefs.putShort("evok", evoKept);
-  if (lastSeenEpoch) prefs.putUInt("seen", lastSeenEpoch);
-  prefs.putUInt("life", lifeMin);
-  prefs.putUInt("gday", gameDay);
-  prefs.putUInt("dlife", dayLife);
-  prefs.putUInt("rutc", refUtc);
-  prefs.putUInt("rlife", refLife);
-  prefs.putBytes("dexreg", dexReg, sizeof(dexReg));
-  prefs.putBytes("dexstr", dexStars, sizeof(dexStars));
-  prefs.putUChar("estar", eggStars);
-  prefs.putUShort("strk", streak);
-  prefs.putUShort("bstrk", bestStreak);
-  prefs.putUInt("cday", lastCareDay);
-  prefs.putUChar("bond", bond);
-  prefs.putUShort("medal", medals);
-  prefs.putUShort("tmedal", totalMedals);
-  prefs.putUShort("trmedal", (uint16_t)trainerMedals);  // the first 16, as older firmware reads them
-  prefs.putUInt("trmed32", trainerMedals);
-  prefs.putUShort("mstone", lastMilestone);
-  prefs.putUShort("ghi", gameHi);
-  prefs.putUShort("rhi", runHi);
-  prefs.putUShort("sfhi", surfHi);
-  prefs.putUShort("fshi", fishHi);
-  prefs.putUShort("fsbg", fishBig);
-  prefs.putShort("fsbd", fishBigDex);
-  prefs.putBool("fsbs", fishBigShiny);
-  prefs.putUInt("pnhi", pinHi);
-  prefs.putUInt("bmhi", matchHi);
-  prefs.putUShort("pshi", snapHi);
-  prefs.putString("gtag", gamerTag);
-  prefs.putBytes("lbhi", boardHi, sizeof(boardHi));
-  prefs.putUInt("lbbm", boardMatch);
-  prefs.putUShort("lbps", boardSnap);
-  prefs.putShort("lbfd", boardFishDex);
-  prefs.putBool("lbfs", boardFishShiny);
-  prefs.putBytes("lbkd", boardKinds, sizeof(boardKinds));
-  prefs.putBool("gtk2", tagAsked);  // (not "gtak", asked after a game until 2.2.20: see pet.h)
-  prefs.putBool("gtgv", tagGiven);
-  prefs.putUChar("dhi", dungeonHi);
-  prefs.putUChar("cdyn", candyToday);
-  prefs.putUInt("cdyd", candyDay);
-  prefs.putUInt("cdyg", candyGiftDay);
-  prefs.putUShort("bwin", battleWins);
-  prefs.putUChar("bmov", movesSeen);
-  prefs.putUChar("l100n", lv100Count);
-  prefs.putBool("l100c", counted100);
-  prefs.putUInt("vday", visitorDay);
-  prefs.putShort("vdex", visitDex);
-  prefs.putUChar("vmin", visitMin);
-  prefs.putString("nick", nick);
+  saveTo(prefs);
+}
+
+// every key of the save, into the NVS (save()) or a TextPrefs (exportText()): one list, so the two never drift.
+// (Not the kept list or its id, "kpid": they have their own writes; exportText() adds them)
+template <class S>
+void Pet::saveTo(S &p) {
+  p.putUInt("sver", SAVE_VERSION);
+  p.putUChar("full", fullness);
+  p.putUChar("joy", joy);
+  p.putUChar("ene", energy);
+  p.putUChar("hyg", hygiene);
+  p.putUChar("poop", poops);
+  p.putUChar("wgt", weight);
+  p.putUChar("gatk", geneAtk);
+  p.putUChar("gdef", geneDef);
+  p.putUChar("gspe", geneSpe);
+  p.putUChar("tatk", trAtk);
+  p.putUChar("tdef", trDef);
+  p.putUChar("tspe", trSpe);
+  p.putUShort("good", goodTicks);
+  p.putUChar("lowt", lowTicks);
+  p.putBool("bk", berryKnown);
+  p.putBool("shy", shiny);
+  p.putBool("eshy", eggShiny);
+  p.putBool("stpk", starterPick);
+  p.putBool("egpk", eggPick);
+  p.putBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
+  p.putBytes("dexsho", dexShinyOnly, sizeof(dexShinyOnly));
+  p.putUInt("age", ageMinutes);
+  p.putShort("dexn", speciesId);
+  p.putShort("eggT2", eggTarget);
+  p.putUChar("crack", eggTaps);
+  p.putUChar("mist", careMistakes);
+  p.putBool("sleep", sleeping);
+  p.putUChar("lend", lastEnd);
+  p.putBool("lvop", lvOpen);
+  p.putBool("lvms", lvMsg);
+  p.putBool("pkok", pickOk);
+  p.putUChar("mbar", masterBar);
+  p.putUChar("mbls", masterBalls);
+  p.putUChar("ubar", ultraBar);
+  p.putUChar("ubls", ultraBalls);
+  p.putUChar("rpl", repelHeld);
+  p.putUShort("rpls", repelPlaySec);
+  p.putUInt("rplu", repelUntil);
+  p.putUChar("twrb", towerBest);
+  p.putBool("twrh", towerHowSeen);
+  p.putUChar("twrc", towerCheer);
+  p.putUChar("twrx", towerChal);
+  p.putShort("twrp0", towerPick[0]);
+  p.putShort("twrp1", towerPick[1]);
+  p.putUChar("twrps", (towerPickShiny[0] ? 1 : 0) | (towerPickShiny[1] ? 2 : 0));
+  p.putBytes("hofd", hofDex, sizeof(hofDex));
+  p.putUChar("hofs", hofShiny);
+  p.putUChar("hofl", hofLevel);
+  p.putUInt("hofe", hofEpoch);
+  p.putUInt("met", metDay);
+  p.putShort("evok", evoKept);
+  if (lastSeenEpoch) p.putUInt("seen", lastSeenEpoch);
+  p.putUInt("life", lifeMin);
+  p.putUInt("gday", gameDay);
+  p.putUInt("dlife", dayLife);
+  p.putUInt("rutc", refUtc);
+  p.putUInt("rlife", refLife);
+  p.putBytes("dexreg", dexReg, sizeof(dexReg));
+  p.putBytes("dexstr", dexStars, sizeof(dexStars));
+  p.putUChar("estar", eggStars);
+  p.putUShort("strk", streak);
+  p.putUShort("bstrk", bestStreak);
+  p.putUInt("cday", lastCareDay);
+  p.putUChar("bond", bond);
+  p.putUShort("medal", medals);
+  p.putUShort("tmedal", totalMedals);
+  p.putUShort("trmedal", (uint16_t)trainerMedals);  // the first 16, as older firmware reads them
+  p.putUInt("trmed32", trainerMedals);
+  p.putUShort("mstone", lastMilestone);
+  p.putUShort("ghi", gameHi);
+  p.putUShort("rhi", runHi);
+  p.putUShort("sfhi", surfHi);
+  p.putUShort("fshi", fishHi);
+  p.putUShort("fsbg", fishBig);
+  p.putShort("fsbd", fishBigDex);
+  p.putBool("fsbs", fishBigShiny);
+  p.putUInt("pnhi", pinHi);
+  p.putUInt("bmhi", matchHi);
+  p.putUShort("pshi", snapHi);
+  p.putString("gtag", gamerTag);
+  p.putBytes("lbhi", boardHi, sizeof(boardHi));
+  p.putUInt("lbbm", boardMatch);
+  p.putUShort("lbps", boardSnap);
+  p.putShort("lbfd", boardFishDex);
+  p.putBool("lbfs", boardFishShiny);
+  p.putBytes("lbkd", boardKinds, sizeof(boardKinds));
+  p.putBool("gtk2", tagAsked);  // (not "gtak", asked after a game until 2.2.20: see pet.h)
+  p.putBool("gtgv", tagGiven);
+  p.putUChar("dhi", dungeonHi);
+  p.putUChar("cdyn", candyToday);
+  p.putUInt("cdyd", candyDay);
+  p.putUInt("cdyg", candyGiftDay);
+  p.putUShort("bwin", battleWins);
+  p.putUChar("bmov", movesSeen);
+  p.putUChar("l100n", lv100Count);
+  p.putBool("l100c", counted100);
+  p.putUInt("vday", visitorDay);
+  p.putShort("vdex", visitDex);
+  p.putUChar("vmin", visitMin);
+  p.putString("nick", nick);
 }
 
 void Pet::load() {
-  fullness = prefs.getUChar("full", 80);
-  joy = prefs.getUChar("joy", 80);
-  energy = prefs.getUChar("ene", 80);
-  hygiene = prefs.getUChar("hyg", 100);
-  poops = prefs.getUChar("poop", 0);
-  weight = prefs.getUChar("wgt", 0);
-  geneAtk = prefs.getUChar("gatk", 0);
-  geneDef = prefs.getUChar("gdef", 0);
-  geneSpe = prefs.getUChar("gspe", 0);
-  if (geneAtk == 0) {  // pet predating genes: rolled once now
-    geneAtk = 90 + random(21);
-    geneDef = 90 + random(21);
-    geneSpe = 90 + random(21);
-  }
-  trAtk = prefs.getUChar("tatk", 0);
-  trDef = prefs.getUChar("tdef", 0);
-  trSpe = prefs.getUChar("tspe", 0);
-  goodTicks = prefs.getUShort("good", 0);
-  lowTicks = prefs.getUChar("lowt", 0);
-  berryKnown = prefs.getBool("bk", false);
-  shiny = prefs.getBool("shy", false);
-  eggShiny = prefs.getBool("eshy", false);
-  starterPick = prefs.getBool("stpk", false);
-  eggPick = prefs.getBool("egpk", false);
-  prefs.getBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
-  if (prefs.isKey("dexsho")) prefs.getBytes("dexsho", dexShinyOnly, sizeof(dexShinyOnly));  // older saves: both forms
-  ageMinutes = prefs.getUInt("age", 0);
-  if (prefs.isKey("dexn")) {
-    speciesId = prefs.getShort("dexn", -1);
-    eggTarget = prefs.getShort("eggT2", 4);
-  } else {
-    // migration from the version with flash indices (0-8)
-    static const uint8_t OLD2DEX[9] = { 4, 5, 6, 1, 2, 3, 7, 8, 9 };
-    int8_t old = prefs.getChar("spec", -1);
-    speciesId = (old >= 0 && old < 9) ? OLD2DEX[old] : -1;
-    int8_t oldT = prefs.getChar("eggT", 0);
-    eggTarget = (oldT >= 0 && oldT < 9) ? OLD2DEX[oldT] : 4;
-  }
-  eggTaps = prefs.getUChar("crack", 0);
-  careMistakes = prefs.getUChar("mist", 0);
-  sleeping = prefs.getBool("sleep", false);
-  lastEnd = prefs.getUChar("lend", CER_NONE);
-  // older saves: a goodbye said or put off ("fquiet", from before the Lv 100 Club, when there was one)
-  pickOk = prefs.getBool("pkok", false) || lastEnd == CER_FAREWELL || prefs.getBool("fquiet", false);
-  lvOpen = prefs.getBool("lvop", false);
-  lvMsg = lvOpen && prefs.getBool("lvms", false);
-  masterBar = prefs.getUChar("mbar", 0);
-  masterBalls = prefs.getUChar("mbls", 0);
-  if (masterBar >= MASTER_FIGHTS) masterBar = 0;
-  ultraBar = prefs.getUChar("ubar", 0);
-  ultraBalls = prefs.getUChar("ubls", 0);
-  if (ultraBar >= ULTRA_FIGHTS) ultraBar = 0;
-  repelHeld = prefs.getUChar("rpl", 0);
-  repelPlaySec = prefs.getUShort("rpls", 0);
-  repelUntil = prefs.getUInt("rplu", 0);
-  // (a save from when a Repel took 20 minutes can hold up to 19:59: what's past the 10 a Repel takes now earns one, the
-  // rest carries on, as repelPlay() would. More than any firmware saved is nonsense, and starts again)
-  if (repelPlaySec >= 1200) repelPlaySec = 0;
-  for (; repelPlaySec >= REPEL_PLAY_S; repelPlaySec -= REPEL_PLAY_S) {
-    if (repelHeld < REPEL_MAX) repelHeld++;
-    pendingSave = true;
-  }
-  towerBest = prefs.getUChar("twrb", 0);
-  if (towerBest > TOWER_LEGEND) towerBest = TOWER_LEGEND;
-  towerHowSeen = prefs.getBool("twrh", false);
-  towerCheer = prefs.getUChar("twrc", 0);
-  if (towerCheer > TOWER_CHEER_MAX) towerCheer = TOWER_CHEER_MAX;
-  towerChal = prefs.getUChar("twrx", 0) & TOWER_CH_ALL;
-  towerPick[0] = prefs.getShort("twrp0", 0);
-  towerPick[1] = prefs.getShort("twrp1", 0);
-  uint8_t tps = prefs.getUChar("twrps", 0);
-  towerPickShiny[0] = tps & 1;
-  towerPickShiny[1] = tps & 2;
-  if (prefs.isKey("hofd")) prefs.getBytes("hofd", hofDex, sizeof(hofDex));
-  hofShiny = prefs.getUChar("hofs", 0);
-  hofLevel = prefs.getUChar("hofl", 0);
-  hofEpoch = prefs.getUInt("hofe", 0);
-  metDay = prefs.getUInt("met", 0);
-  evoKept = prefs.getShort("evok", 0);
-  prefs.getBytes("dexreg", dexReg, sizeof(dexReg));
-  bool hadStars = prefs.isKey("dexstr");
-  if (hadStars) prefs.getBytes("dexstr", dexStars, sizeof(dexStars));
-  eggStars = prefs.getUChar("estar", 0);
-  streak = prefs.getUShort("strk", 0);
-  bestStreak = prefs.getUShort("bstrk", 0);
-  lastCareDay = prefs.getUInt("cday", 0);
-  bond = prefs.getUChar("bond", 0);
-  medals = prefs.getUShort("medal", 0);
-  totalMedals = prefs.getUShort("tmedal", 0);
-  trainerMedals = prefs.isKey("trmed32") ? prefs.getUInt("trmed32", 0) : prefs.getUShort("trmedal", 0);
-  lastMilestone = prefs.getUShort("mstone", 0);
-  gameHi = prefs.getUShort("ghi", 0);
-  runHi = prefs.getUShort("rhi", 0);
-  surfHi = prefs.getUShort("sfhi", 0);
-  fishHi = prefs.getUShort("fshi", 0);
-  fishBig = prefs.getUShort("fsbg", 0);
-  fishBigDex = prefs.getShort("fsbd", 0);
-  fishBigShiny = prefs.getBool("fsbs", false);
-  pinHi = prefs.getUInt("pnhi", 0);
-  matchHi = prefs.getUInt("bmhi", 0);
-  snapHi = prefs.getUShort("pshi", 0);
-  {
-    char t[16] = "";
-    prefs.getString("gtag", t, sizeof(t));
-    if (!gamerTagClean(t, gamerTag)) gamerTag[0] = 0;
-  }
-  tagAsked = prefs.getBool("gtk2", false);
-  tagGiven = gamerTag[0] && prefs.getBool("gtgv", false);
-  if (prefs.getBytes("lbhi", boardHi, sizeof(boardHi)) != sizeof(boardHi))
-    memset(boardHi, 0, sizeof(boardHi));  // (a save from before 2.2.10 has none: the board starts from zero)
-  boardMatch = prefs.getUInt("lbbm", 0);
-  boardSnap = prefs.getUShort("lbps", 0);
-  boardFishDex = prefs.getShort("lbfd", 0);
-  boardFishShiny = prefs.getBool("lbfs", false);
-  if (prefs.getBytes("lbkd", boardKinds, sizeof(boardKinds)) != sizeof(boardKinds)) {
-    memset(boardKinds, 0, sizeof(boardKinds));  // (a save from before 2.2.11: its biggest fish since the board started over)
-    if (boardHi[5]) boardKind(boardFishDex, (uint16_t)boardHi[5], boardFishShiny);
-  }
-  boardKindsUnsent = 0;
-  dungeonHi = prefs.getUChar("dhi", 0);
-  candyToday = prefs.getUChar("cdyn", 0);
-  candyDay = prefs.getUInt("cdyd", 0);
-  candyGiftDay = prefs.getUInt("cdyg", 0);
-  battleWins = prefs.getUShort("bwin", 0);
-  movesSeen = prefs.getUChar("bmov", 1);
-  lv100Count = prefs.getUChar("l100n", 0);
-  counted100 = prefs.getBool("l100c", false);
-  // from before the count: the Level 100 medal means one got there. If it isn't this one, count it
-  if (!prefs.isKey("l100n") && (trainerMedals & MED_LV100) && level() < LEVEL_MAX) lv100Count = 1;
-  // V2: care medals earned once and kept (2.1.0). A save from before lost them to each new Pokemon (Fedor: "I already
-  // got that badge before, I dont need to get it again"); the ones the trainer's records still prove come back
-  // quietly, so they aren't won a second time
-  if (bestStreak >= 7) medals |= MED_STREAK7;
-  if ((trainerMedals & MED_LV100) || lv100Count) medals |= MED_LV10 | MED_LV25 | MED_LV50;
-  lifeMin = prefs.getUInt("life", 0);
-  gameDay = prefs.getUInt("gday", 0);  // older saves: 0, and the first clock sets today without a wait
-  if (!metDay && gameDay && !isEgg() && !starterPick && !eggPick) {  // V2: a save from before: the day it came, by its age
-    uint32_t back = ageMinutes / 1440;
-    metDay = back < gameDay ? gameDay - back : 1;
-  }
-  dayLife = prefs.getUInt("dlife", 0);
-  refUtc = prefs.getUInt("rutc", 0);
-  refLife = prefs.getUInt("rlife", 0);
-  visitorDay = prefs.getUInt("vday", 0);
-  visitDex = prefs.getShort("vdex", 0);
-  visitMin = prefs.getUChar("vmin", 0);
-  prefs.getString("nick", nick, sizeof(nick));
-  // seed: the current pet counts as raised (old saves)
-  if (speciesId >= 1) registerSpecies(speciesId);
+  loadFrom(prefs);
   // V2: the ones that wait (the Lv 100 Club). A save from before has no id: it gets one now (and nothing waits)
   keptId = prefs.getUInt("kpid", 0);
   if (!keptId) {
@@ -1526,6 +1387,160 @@ void Pet::load() {
     if (!noSave) prefs.putUInt("kpid", keptId);
   }
   keptLoad();
+}
+
+// ...and back, from the NVS (load()) or a TextPrefs (importText())
+template <class S>
+void Pet::loadFrom(S &p) {
+  fullness = p.getUChar("full", 80);
+  joy = p.getUChar("joy", 80);
+  energy = p.getUChar("ene", 80);
+  hygiene = p.getUChar("hyg", 100);
+  poops = p.getUChar("poop", 0);
+  weight = p.getUChar("wgt", 0);
+  geneAtk = p.getUChar("gatk", 0);
+  geneDef = p.getUChar("gdef", 0);
+  geneSpe = p.getUChar("gspe", 0);
+  if (geneAtk == 0) {  // pet predating genes: rolled once now
+    geneAtk = 90 + random(21);
+    geneDef = 90 + random(21);
+    geneSpe = 90 + random(21);
+  }
+  trAtk = p.getUChar("tatk", 0);
+  trDef = p.getUChar("tdef", 0);
+  trSpe = p.getUChar("tspe", 0);
+  goodTicks = p.getUShort("good", 0);
+  lowTicks = p.getUChar("lowt", 0);
+  berryKnown = p.getBool("bk", false);
+  shiny = p.getBool("shy", false);
+  eggShiny = p.getBool("eshy", false);
+  starterPick = p.getBool("stpk", false);
+  eggPick = p.getBool("egpk", false);
+  p.getBytes("dexsh", dexShinyReg, sizeof(dexShinyReg));
+  if (p.isKey("dexsho")) p.getBytes("dexsho", dexShinyOnly, sizeof(dexShinyOnly));  // older saves: both forms
+  ageMinutes = p.getUInt("age", 0);
+  if (p.isKey("dexn")) {
+    speciesId = p.getShort("dexn", -1);
+    eggTarget = p.getShort("eggT2", 4);
+  } else {
+    // migration from the version with flash indices (0-8)
+    static const uint8_t OLD2DEX[9] = { 4, 5, 6, 1, 2, 3, 7, 8, 9 };
+    int8_t old = p.getChar("spec", -1);
+    speciesId = (old >= 0 && old < 9) ? OLD2DEX[old] : -1;
+    int8_t oldT = p.getChar("eggT", 0);
+    eggTarget = (oldT >= 0 && oldT < 9) ? OLD2DEX[oldT] : 4;
+  }
+  eggTaps = p.getUChar("crack", 0);
+  careMistakes = p.getUChar("mist", 0);
+  sleeping = p.getBool("sleep", false);
+  lastEnd = p.getUChar("lend", CER_NONE);
+  // older saves: a goodbye said or put off ("fquiet", from before the Lv 100 Club, when there was one)
+  pickOk = p.getBool("pkok", false) || lastEnd == CER_FAREWELL || p.getBool("fquiet", false);
+  lvOpen = p.getBool("lvop", false);
+  lvMsg = lvOpen && p.getBool("lvms", false);
+  masterBar = p.getUChar("mbar", 0);
+  masterBalls = p.getUChar("mbls", 0);
+  if (masterBar >= MASTER_FIGHTS) masterBar = 0;
+  ultraBar = p.getUChar("ubar", 0);
+  ultraBalls = p.getUChar("ubls", 0);
+  if (ultraBar >= ULTRA_FIGHTS) ultraBar = 0;
+  repelHeld = p.getUChar("rpl", 0);
+  repelPlaySec = p.getUShort("rpls", 0);
+  repelUntil = p.getUInt("rplu", 0);
+  // (a save from when a Repel took 20 minutes can hold up to 19:59: what's past the 10 a Repel takes now earns one, the
+  // rest carries on, as repelPlay() would. More than any firmware saved is nonsense, and starts again)
+  if (repelPlaySec >= 1200) repelPlaySec = 0;
+  for (; repelPlaySec >= REPEL_PLAY_S; repelPlaySec -= REPEL_PLAY_S) {
+    if (repelHeld < REPEL_MAX) repelHeld++;
+    pendingSave = true;
+  }
+  towerBest = p.getUChar("twrb", 0);
+  if (towerBest > TOWER_LEGEND) towerBest = TOWER_LEGEND;
+  towerHowSeen = p.getBool("twrh", false);
+  towerCheer = p.getUChar("twrc", 0);
+  if (towerCheer > TOWER_CHEER_MAX) towerCheer = TOWER_CHEER_MAX;
+  towerChal = p.getUChar("twrx", 0) & TOWER_CH_ALL;
+  towerPick[0] = p.getShort("twrp0", 0);
+  towerPick[1] = p.getShort("twrp1", 0);
+  uint8_t tps = p.getUChar("twrps", 0);
+  towerPickShiny[0] = tps & 1;
+  towerPickShiny[1] = tps & 2;
+  if (p.isKey("hofd")) p.getBytes("hofd", hofDex, sizeof(hofDex));
+  hofShiny = p.getUChar("hofs", 0);
+  hofLevel = p.getUChar("hofl", 0);
+  hofEpoch = p.getUInt("hofe", 0);
+  metDay = p.getUInt("met", 0);
+  evoKept = p.getShort("evok", 0);
+  p.getBytes("dexreg", dexReg, sizeof(dexReg));
+  bool hadStars = p.isKey("dexstr");
+  if (hadStars) p.getBytes("dexstr", dexStars, sizeof(dexStars));
+  eggStars = p.getUChar("estar", 0);
+  streak = p.getUShort("strk", 0);
+  bestStreak = p.getUShort("bstrk", 0);
+  lastCareDay = p.getUInt("cday", 0);
+  bond = p.getUChar("bond", 0);
+  medals = p.getUShort("medal", 0);
+  totalMedals = p.getUShort("tmedal", 0);
+  trainerMedals = p.isKey("trmed32") ? p.getUInt("trmed32", 0) : p.getUShort("trmedal", 0);
+  lastMilestone = p.getUShort("mstone", 0);
+  gameHi = p.getUShort("ghi", 0);
+  runHi = p.getUShort("rhi", 0);
+  surfHi = p.getUShort("sfhi", 0);
+  fishHi = p.getUShort("fshi", 0);
+  fishBig = p.getUShort("fsbg", 0);
+  fishBigDex = p.getShort("fsbd", 0);
+  fishBigShiny = p.getBool("fsbs", false);
+  pinHi = p.getUInt("pnhi", 0);
+  matchHi = p.getUInt("bmhi", 0);
+  snapHi = p.getUShort("pshi", 0);
+  {
+    char t[16] = "";
+    p.getString("gtag", t, sizeof(t));
+    if (!gamerTagClean(t, gamerTag)) gamerTag[0] = 0;
+  }
+  tagAsked = p.getBool("gtk2", false);
+  tagGiven = gamerTag[0] && p.getBool("gtgv", false);
+  if (p.getBytes("lbhi", boardHi, sizeof(boardHi)) != sizeof(boardHi))
+    memset(boardHi, 0, sizeof(boardHi));  // (a save from before 2.2.10 has none: the board starts from zero)
+  boardMatch = p.getUInt("lbbm", 0);
+  boardSnap = p.getUShort("lbps", 0);
+  boardFishDex = p.getShort("lbfd", 0);
+  boardFishShiny = p.getBool("lbfs", false);
+  if (p.getBytes("lbkd", boardKinds, sizeof(boardKinds)) != sizeof(boardKinds)) {
+    memset(boardKinds, 0, sizeof(boardKinds));  // (a save from before 2.2.11: its biggest fish since the board started over)
+    if (boardHi[5]) boardKind(boardFishDex, (uint16_t)boardHi[5], boardFishShiny);
+  }
+  boardKindsUnsent = 0;
+  dungeonHi = p.getUChar("dhi", 0);
+  candyToday = p.getUChar("cdyn", 0);
+  candyDay = p.getUInt("cdyd", 0);
+  candyGiftDay = p.getUInt("cdyg", 0);
+  battleWins = p.getUShort("bwin", 0);
+  movesSeen = p.getUChar("bmov", 1);
+  lv100Count = p.getUChar("l100n", 0);
+  counted100 = p.getBool("l100c", false);
+  // from before the count: the Level 100 medal means one got there. If it isn't this one, count it
+  if (!p.isKey("l100n") && (trainerMedals & MED_LV100) && level() < LEVEL_MAX) lv100Count = 1;
+  // V2: care medals earned once and kept (2.1.0). A save from before lost them to each new Pokemon (Fedor: "I already
+  // got that badge before, I dont need to get it again"); the ones the trainer's records still prove come back
+  // quietly, so they aren't won a second time
+  if (bestStreak >= 7) medals |= MED_STREAK7;
+  if ((trainerMedals & MED_LV100) || lv100Count) medals |= MED_LV10 | MED_LV25 | MED_LV50;
+  lifeMin = p.getUInt("life", 0);
+  gameDay = p.getUInt("gday", 0);  // older saves: 0, and the first clock sets today without a wait
+  if (!metDay && gameDay && !isEgg() && !starterPick && !eggPick) {  // V2: a save from before: the day it came, by its age
+    uint32_t back = ageMinutes / 1440;
+    metDay = back < gameDay ? gameDay - back : 1;
+  }
+  dayLife = p.getUInt("dlife", 0);
+  refUtc = p.getUInt("rutc", 0);
+  refLife = p.getUInt("rlife", 0);
+  visitorDay = p.getUInt("vday", 0);
+  visitDex = p.getShort("vdex", 0);
+  visitMin = p.getUChar("vmin", 0);
+  p.getString("nick", nick, sizeof(nick));
+  // seed: the current pet counts as raised (old saves)
+  if (speciesId >= 1) registerSpecies(speciesId);
   // from before the stars: every form you have is rated once, the current Pokemon's by its genes (just
   // above). Only added: nothing else changes, and later loads keep these
   if (!hadStars) {
@@ -2154,4 +2169,113 @@ void saveForgetOld() {
   p.begin(SAVE_NS_OLD, false);
   p.clear();
   p.end();
+}
+
+// The save's namespace also holds this device's own settings (i18n.cpp's language, audio.cpp's sound and music and
+// their volumes): a game loaded here, or gone to another device, leaves them as they were
+void Pet::clearKeepingDevice() {
+  bool hl = prefs.isKey("lang"), hs = prefs.isKey("snd"), hm = prefs.isKey("mus"), hsv = prefs.isKey("sndv"), hmv = prefs.isKey("musv");
+  uint8_t lang = prefs.getUChar("lang", 0), sv = prefs.getUChar("sndv", 3), mv = prefs.getUChar("musv", 3);
+  bool snd = prefs.getBool("snd", true), mus = prefs.getBool("mus", true);
+  prefs.clear();
+  if (hl) prefs.putUChar("lang", lang);
+  if (hs) prefs.putBool("snd", snd);
+  if (hm) prefs.putBool("mus", mus);
+  if (hsv) prefs.putUChar("sndv", sv);
+  if (hmv) prefs.putUChar("musv", mv);
+}
+
+// ===================================================================== the save as text (save codes: src/cloud.h)
+// Every key save() writes, plus the kept list and its game's id ("kpid"): the Pokedex's raised ones go with the game.
+// The list is the one in memory (a change not yet written goes too), never the one with you, in the bytes a computer's
+// save file holds: a head naming this game, then the records. "" if there's no memory for it (nothing is sent then)
+std::string Pet::exportText() {
+  TextPrefs t;
+  saveTo(t);
+  t.putUInt("kpid", keptId);
+  uint8_t *img = keptAlloc(KEPT_HEAD + (size_t)(keptN ? keptN : 1) * KEPT_REC);
+  if (!img) return std::string();
+  int n = 0;
+  for (int i = 0; i < keptN; i++)
+    if (!withYou(kept[i].dex, kept[i].shiny)) keptPack(kept[i], img + KEPT_HEAD + (size_t)n++ * KEPT_REC);
+  memset(img, 0, KEPT_HEAD);
+  kPut32(img, KEPT_MAGIC);
+  kPut16(img + 4, 1);
+  kPut16(img + 6, KEPT_REC);
+  kPut16(img + 8, (uint16_t)n);
+  kPut32(img + 12, 1);
+  kPut32(img + 16, keptId);
+  kPut32(img + 20, keptCrc(img + KEPT_HEAD, (size_t)n * KEPT_REC));
+  t.putBytes("kept", img, KEPT_HEAD + (size_t)n * KEPT_REC);
+  free(img);
+  return t.text();
+}
+
+// A text save in place of this one, checked whole before anything is written: the keys every save has, its version,
+// and the kept list (its head naming the save's id, its CRC, every record). On a board the list goes first, into the
+// flash slot the old game's list isn't in: a cut before the save is written leaves the old game whole (its save names
+// its own list). On a computer both are lines of one file, written at once. Then memory holds the new game too, so a
+// save before the restart writes nothing of the old one
+Pet::ImportResult Pet::importText(const char *s, size_t len) {
+  TextPrefs t;
+  if (!t.parse(s, len) || !t.isKey("sver") || !t.isKey("dexreg") || !t.isKey("life") || !t.isKey("dexn")) return IMPORT_BAD;
+  uint32_t ver = t.getUInt("sver", 0);
+  if (ver > SAVE_VERSION) return IMPORT_NEWER;
+  uint32_t id = t.getUInt("kpid", 0);
+  if (ver >= 2 && (!id || !t.isKey("kept"))) return IMPORT_BAD;  // (version 1, before the list went along: none)
+  const size_t cap = KEPT_HEAD + (size_t)KEPT_MAX * KEPT_REC;
+  uint8_t *img = keptAlloc(cap);
+  if (!img) return IMPORT_FAILED;
+  int n = 0;
+  if (t.isKey("kept")) {
+    size_t got = t.getBytes("kept", img, cap);
+    KeptHead h = got >= KEPT_HEAD ? keptHeadRead(img, id) : KeptHead{ false, 0, 0, 0 };
+    bool ok = h.ok && got == KEPT_HEAD + (size_t)h.n * KEPT_REC && keptCrc(img + KEPT_HEAD, (size_t)h.n * KEPT_REC) == h.crc;
+    for (int i = 0; ok && i < h.n; i++) {
+      KeptMon k;
+      ok = keptUnpack(img + KEPT_HEAD + (size_t)i * KEPT_REC, k);
+    }
+    if (!ok) {
+      free(img);
+      return IMPORT_BAD;
+    }
+    n = h.n;
+  }
+  while (!id) id = (uint32_t)random(0x7FFFFFFF);
+  const uint8_t *recs = img + KEPT_HEAD;
+#if defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HOST)
+  uint32_t oldId = keptId;
+  keptId = id;
+  if (!keptStoreWrite(recs, n)) {
+    keptId = oldId;
+    free(img);
+    return IMPORT_FAILED;
+  }
+  clearKeepingDevice();
+#else
+  keptId = id;
+  clearKeepingDevice();
+  keptStoreWrite(recs, n);
+#endif
+  loadFrom(t);  // its values, through load()'s own checks and the fixes it makes to older saves
+  prefs.putBool("init", true);
+  prefs.putUInt("kpid", keptId);
+  saveTo(prefs);
+  // when it was last seen, as its own device saw it (load() doesn't read it: begin() and syncClock() do)
+  if (t.isKey("seen")) prefs.putUInt("seen", t.getUInt("seen", 0));
+  lastSeenEpoch = t.getUInt("seen", 0);
+  // ...and its list in memory, as a load would have it
+  keptN = 0;
+  keptDirty = false;
+  if (keptGrow())
+    for (int i = 0; i < n; i++) {
+      KeptMon k;
+      if (keptUnpack(recs + (size_t)i * KEPT_REC, k)) keptPut(k);
+    }
+  int dup = withYou(speciesId, shiny) ? keptFind(speciesId, shiny) : -1;
+  if (dup >= 0) keptRemove(dup);
+  free(img);
+  ticksSinceSave = 0;
+  pendingSave = false;
+  return IMPORT_OK;
 }
