@@ -10,6 +10,7 @@
 #include "Arduino_GFX_Library.h"
 #include "pin_config.h"
 #include "autorot.h"
+#include "touch_filter.h"  // (the touch task's reads, glitches out)
 #include <esp_heap_caps.h>
 #include <esp_lcd_panel_rgb.h>
 #include <esp_lcd_panel_ops.h>
@@ -1206,8 +1207,10 @@ public:
     Serial.printf("touch: EC=%02X FA=%02X FB=%02X FC=%02X FE=%02X\n", readReg(0xEC), readReg(0xFA), readReg(0xFB),
                   readReg(0xFC), readReg(0xFE));
   }
-  // the console's TOUCHLOG: each press and lift as the chip saw it, and when the game took it
+  // the console's TOUCHLOG: each press and lift as the chip saw it, and when the game took it; and each glitch taken out
   bool log = false;
+  // the console's TOUCHSTAT: the glitches taken out since the start (touch_filter.h)
+  void stats(uint32_t *fails, uint32_t *gaps, uint32_t *jumps) const { *fails = filt.fails, *gaps = filt.gaps, *jumps = filt.jumps; }
   void setMaxCoordinates(int, int) {}  // fixed: the panel is 480
   void setMirrorXY(bool, bool) {}      // the rotation is handled in getPoint()
 
@@ -1229,7 +1232,7 @@ public:
       iOn = false;
       return 0;
     }
-    if (!sampler) return readChip(x, y) ? 1 : 0;
+    if (!sampler) return readChip(x, y) == TF_FINGER ? 1 : 0;
     Ev e;
     portENTER_CRITICAL(&mux);
     if (qn) {
@@ -1260,7 +1263,10 @@ private:
       if (gWs21TouchEdge) t->edgeMs = gWs21TouchEdgeMs;
       gWs21TouchEdge = false;
       int16_t x = 0, y = 0;
-      const bool down = t->readChip(&x, &y);
+      const uint32_t gaps = t->filt.gaps, jumps = t->filt.jumps, fails = t->filt.fails;
+      t->filt.feed(t->readChip(&x, &y), x, y);  // (a read's glitch changes nothing: touch_filter.h)
+      const bool down = t->filt.down;
+      x = t->filt.x, y = t->filt.y;
       bool changed;
       portENTER_CRITICAL(&t->mux);
       changed = down != t->sDown;
@@ -1275,6 +1281,10 @@ private:
       t->sDown = down;
       if (down) t->sx = x, t->sy = y;
       portEXIT_CRITICAL(&t->mux);
+      if (t->log && (t->filt.gaps != gaps || t->filt.jumps != jumps || t->filt.fails != fails))
+        Serial.printf("touch: %s at %lu\n", t->filt.gaps != gaps ? "a gap with no finger, bridged" :
+                      t->filt.jumps != jumps ? "a point far from the last, dropped" : "a read that failed, ignored",
+                      (unsigned long)millis());
       if (changed) gTouchIrq = true;  // (handleTouch() reads when told to, or while a finger is down)
       if (changed && t->log) {
         Serial.printf("touch: chip shows %s at %lu, %lu ms after its INT\n", down ? "press" : "lift",
@@ -1283,14 +1293,16 @@ private:
     }
   }
 
-  // the chip now: a finger on it, and where on the canvas
-  bool readChip(int16_t *x, int16_t *y) {
+  // the chip now: a finger on it, and where on the canvas; no finger; or a read that failed or made no sense
+  TfRead readChip(int16_t *x, int16_t *y) {
     wire->beginTransmission(addr);
     wire->write(0x02);
-    if (wire->endTransmission(false) != 0 || wire->requestFrom(addr, (uint8_t)5) != 5) return false;
-    uint8_t n = wire->read(), xh = wire->read(), xl = wire->read(), yh = wire->read(), yl = wire->read();
-    if ((n & 0x0F) == 0) return false;
-    int32_t px = (xh & 0x0F) << 8 | xl, py = (yh & 0x0F) << 8 | yl;  // panel pixels, 0..479
+    if (wire->endTransmission(false) != 0 || wire->requestFrom(addr, (uint8_t)5) != 5) return TF_FAIL;
+    uint8_t b[5];
+    for (uint8_t &v : b) v = wire->read();
+    int32_t px = 0, py = 0;  // panel pixels, 0..479
+    const TfRead r = tfDecode(b, PANEL_SIZE, &px, &py);
+    if (r != TF_FINGER) return r;
     int32_t lx, ly;
     rotTouch(gPanelRot, px, py, PANEL_SIZE, &lx, &ly);
     lx -= WS21_BORDER;  // into the canvas in the middle
@@ -1298,7 +1310,7 @@ private:
     if (gWs21RotDeg) ws21Unturn(lx, ly, &lx, &ly);  // turned back with the picture
     *x = lx < 0 ? 0 : lx >= LCD_WIDTH ? LCD_WIDTH - 1 : lx;
     *y = ly < 0 ? 0 : ly >= LCD_HEIGHT ? LCD_HEIGHT - 1 : ly;
-    return true;
+    return TF_FINGER;
   }
   void writeReg(uint8_t r, uint8_t v) {
     wire->beginTransmission(addr);
@@ -1320,6 +1332,7 @@ private:
   portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
   Ev q[QN];
   uint8_t qh = 0, qn = 0;
+  TouchFilter filt;  // the reads, glitches out (the touch task's own)
   volatile bool sDown = false;
   int16_t sx = 0, sy = 0;
   int16_t ix = 0, iy = 0, jx = 0, jy = 0;

@@ -1340,6 +1340,13 @@ void handleSerial() {
     touch.log = line.substring(9).toInt() != 0;
     Serial.println("DONE");
     return;
+  } else if (line == "TOUCHSTAT") {  // the touch's glitches taken out since the start (src/touch_filter.h)
+    uint32_t fails, gaps, jumps;
+    touch.stats(&fails, &gaps, &jumps);
+    Serial.printf("touch: %lu reads failed or made no sense, %lu gaps with no finger bridged, %lu far points dropped\n",
+                  (unsigned long)fails, (unsigned long)gaps, (unsigned long)jumps);
+    Serial.println("DONE");
+    return;
   } else if (line.startsWith("SPLIT ")) {  // 1: the other core makes half of each frame (testing)
     gWs21Split = line.substring(6).toInt() != 0;
     Serial.println("DONE");
