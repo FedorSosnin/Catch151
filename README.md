@@ -19,6 +19,8 @@
 
 <p align="center"><b>New in 2.3.0: <a href="#new-save-codes">save codes</a>.</b> Every game has a code of three words. Type it on another Knomi, Mac, PC or browser and your game is there, every Pokémon with it. It's your cloud save too.</p>
 
+<p align="center"><b>Knomi on 2.3.0?</b> It can't connect to the internet: the Save Code page stays blank and updates fail. Install 2.3.1 once with the <a href="https://fedorsosnin.github.io/Catch151/">web installer</a> and a USB cable, without ticking "Erase device". Your Pokémon are kept.</p>
+
 | | |
 |:--:|:--:|
 | <img src="Catch151/docs/images/v2/crt-cave.webp" width="404" alt="Catch 151 for Mac with its CRT screen, in its Poké Ball ring: Moltres flying through the Cave as the ground slides by, with Pikachu visiting"> | <img src="Catch151/docs/images/v2/knomi-on-stand.gif" width="360" alt="Catch 151 on a BTT Knomi V2 in its 3D-printed case, on its magnetic stand on a desk: a Pokémon walking through the Forest"> |
@@ -79,7 +81,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **Choose your starter** | **Throw, drop, one, two, three** | **Evolution** |
 | ![A hold on Pikachu opens a ring of Settings, Medals, Stats and the Pokédex; sliding to Medals opens the trophy room](Catch151/docs/images/v2/radial.gif) | ![The backpack's band slides up out of the bag, its tail pointing into it, and berries drop onto Pikachu, who hops](Catch151/docs/images/v2/feed.gif) | ![Charizard's Pokédex entry, the Pokémon turning round](Catch151/docs/images/v2/pokedex-spin.gif) |
 | **Hold it for a menu** | **Berries from the backpack** | **Every entry turns round** |
-| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: Charmander steps onto a Candy and a Repel, Got CANDY! and Got REPEL!, opens the bag, sprays the Repel so nobody comes near, eats the Candy and dashes two tiles a tap](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over logs and rocks in the forest](Catch151/docs/images/v2/pokerun.gif) |
+| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: only the floor and HP at the top; Charmander steps onto a Candy and a Repel, Got CANDY! and Got REPEL!, the count on its shoulder; a tap on it opens the bag; the Repel draws a ring under it so nobody comes near, then the Candy sends it dashing two tiles a tap with speed lines behind](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over logs and rocks in the forest](Catch151/docs/images/v2/pokerun.gif) |
 | **PikaSurf** | **Dungeon Crawler's finds** | **Rock Hopper** |
 
 ### Screens
@@ -517,6 +519,8 @@ The version you have is on **About**, the last page of **Settings**, under the 3
 <p align="center"><img src="Catch151/docs/images/v2/about.gif" alt="The About page: the 3D Print SOS coin spins twice and lands with a gold gleam, over the Catch 151 logo, v2.2.5, and the GitHub and YouTube buttons" width="240"></p>
 
 On version 1.30 or older, **Update** could fail while buddies were connected through the internet relay: the two secure connections didn't fit in memory together. If yours says "Update failed", install 1.31 or newer once with the [web installer](https://fedorsosnin.github.io/Catch151/) and a USB cable, without ticking "Erase device". It keeps your Pokémon, and from then on updates over Wi-Fi work.
+
+On version 2.3.0, a Knomi couldn't open any secure connection: its **Save Code** page stayed blank and **Check for update** failed, so it can't fetch the fix by itself. Install 2.3.1 or newer once with the [web installer](https://fedorsosnin.github.io/Catch151/) and a USB cable, without ticking "Erase device". It keeps your Pokémon, and from then on the save code and updates over Wi-Fi work.
 
 ## 3D-printed case
 
