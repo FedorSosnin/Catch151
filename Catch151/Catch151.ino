@@ -315,6 +315,9 @@ uint8_t gPmdForceScale = 0;  // if not 0, fixed scale for the next sprite
 QuizPhase quizPhase = QP_ASK;
 uint32_t quizT = 0;
 uint8_t quizRound = 0, quizScore = 0;
+uint16_t quizPts = 0;     // V2 (2.3.2): this game's points, for speed (minigames.h quizPoints())
+uint8_t quizGot = 0;      // ...the last silhouette's
+bool quizNewHi = false;   // ...a record at its end
 int16_t quizAnswer = 0, quizOpts[3] = {0, 0, 0}, quizTapped = 0;
 PmdMon quizPmd;
 // daily visit
@@ -4055,6 +4058,9 @@ void startQuiz() {
   if (pet.isEgg() || pet.sleeping || pet.ceremony) return;
   quizRound = 0;
   quizScore = 0;
+  quizPts = 0;
+  quizGot = 0;
+  quizNewHi = false;
   quizAnswer = 0;
   quizNextRound();
   if (!quizPmd.loaded) return;  // without sprites there is no silhouette to show
@@ -4088,6 +4094,8 @@ void quizTap(int16_t x, int16_t y) {
   quizTapped = quizOpts[i];
   bool right = quizTapped == quizAnswer;
   if (right) quizScore++;
+  quizGot = quizPoints(right, millis() - quizT, QUIZ_ASK_MS);  // V2: 100 at once down to 0 at the 10 s, 0 if wrong
+  quizPts += quizGot;
   sfxPlay(right ? SFX_HEART : SFX_DENY);
   quizPhase = QP_REVEAL;
   quizT = millis();
@@ -4099,6 +4107,7 @@ void renderQuiz() {
   uint32_t t = millis() - quizT;
   if (quizPhase == QP_ASK && t >= QUIZ_ASK_MS) {  // V2: out of time: it counts as wrong, and the answer shows
     quizTapped = 0;
+    quizGot = 0;
     sfxPlay(SFX_DENY);
     quizPhase = QP_REVEAL;
     quizT = millis();
@@ -4106,7 +4115,9 @@ void renderQuiz() {
   }
   if (quizPhase == QP_REVEAL && t > 2000) {
     if (++quizRound >= QUIZ_ROUNDS) {
-      pet.quizResult(quizScore);
+      quizNewHi = quizPts > pet.quizHi;
+      pet.quizResult(quizScore, quizPts);
+      scoreReport(1);  // V2: the leaderboard (2.3.2: its points)
       sfxPlay(quizScore >= QUIZ_ROUNDS ? SFX_MEDAL : SFX_LEVEL);
       quizPhase = QP_END;
       quizT = millis();
@@ -4122,15 +4133,20 @@ void renderQuiz() {
   setSize(2);
   char b[32];
   if (quizPhase == QP_END) {
-    snprintf(b, sizeof(b), "%u/%u", quizScore, QUIZ_ROUNDS);  // V2: the result in a panel over the dimmed burst
-    v2GameResult(gameLabel(1), nullptr, b, false, nullptr, quizScore >= 3 ? T(S_GREAT_JOY) : T(S_PLUS_JOY));
+    // V2: the result in a panel over the dimmed burst: the points big, how many were right over them, the record
+    char top[12];
+    char rec[24];
+    snprintf(top, sizeof(top), "%u/%u", quizScore, QUIZ_ROUNDS);
+    lbThousands(quizPts, b, sizeof(b), gLang);
+    snprintf(rec, sizeof(rec), T(S_RECORD_FMT), pet.quizHi);
+    v2GameResult(gameLabel(1), top, b, quizNewHi, rec, quizScore >= 3 ? T(S_GREAT_JOY) : T(S_PLUS_JOY));
     gfx->flush();
     return;
   }
   bool reveal = quizPhase == QP_REVEAL;
   if (reveal) snprintf(b, sizeof(b), T(S_ITS_FMT), dexName(quizAnswer));
   else strlcpy(b, T(S_WHO_Q), sizeof(b));
-  v2QuizHead(b, quizRound + 1, QUIZ_ROUNDS, reveal ? -1 : (int)((QUIZ_ASK_MS - t + 999) / 1000));  // V2: the question (or the answer) on a board, the round and the countdown in panels
+  v2QuizHead(b, quizRound + 1, QUIZ_ROUNDS, reveal ? -1 : (int)((QUIZ_ASK_MS - t + 999) / 1000), reveal ? quizGot : -1);  // V2: the question (or the answer) on a board, the round and the countdown in panels
   gPmdForceScale = pmdFitScale(quizPmd, PMD_IDLE, 300, 166);
   drawPmdActM(quizPmd, PMD_IDLE, CX, 262, reveal ? millis() : 0, true, !reveal, 8);
   gPmdForceScale = 0;
@@ -5861,7 +5877,7 @@ void fishReport() {
 // seconds (4), Pinball's score (6), BerryMatch's (7), Pic Snap's (8), as the Games menu numbers them. Nothing before there's one. Sent at each game's
 // end (the relay keeps the best), all of them when the relay is reached anew or the tag changes
 void scoreReport(uint8_t g) {
-  uint32_t v = g == GAME_MATCH ? pet.boardMatch : g == GAME_SNAP ? pet.boardSnap : g < 7 && g != 1 && g != 5 ? pet.boardHi[g] : 0;  // the best since the leaderboard started over
+  uint32_t v = g == GAME_MATCH ? pet.boardMatch : g == GAME_SNAP ? pet.boardSnap : g < 7 && g != 5 ? pet.boardHi[g] : 0;  // the best since the leaderboard started over
   if (!v || !pet.gamerTag[0]) return;  // (no tag, no place on the board: kept here, and sent once one's picked)
   BuddyMsg m;
   buddyInit(m, BM_SCORE, buddyNetId(), 0, v);  // (the session field carries the score)
@@ -5915,7 +5931,7 @@ void boardTest() {
   }
 }
 void scoreReportAll() {
-  static const uint8_t G[] = { 0, 2, 3, 4, 6, GAME_MATCH, GAME_SNAP };
+  static const uint8_t G[] = { 0, 1, 2, 3, 4, 6, GAME_MATCH, GAME_SNAP };
   for (uint8_t g : G) scoreReport(g);
   fishReport();
   for (int i = 0; i < Pet::BOARD_FISH_KINDS; i++)  // and each kind's heaviest, a few a second (fishKindsTick())

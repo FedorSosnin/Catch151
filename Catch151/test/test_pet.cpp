@@ -739,6 +739,24 @@ TEST(quiz, getting_it_right_cheers_up_more) {
   CHECK_MSG(p.showHeart(), "all right: a heart");
 }
 
+TEST(quiz, its_points_are_the_record_and_the_board) {  // 2.3.2: points for speed (minigames.h quizPoints())
+  Pet p;
+  makePet(p, 4);
+  CHECK(!p.hasScore());
+  p.joy = 40;
+  p.quizResult(7, 730);
+  CHECK_EQ(p.joy, (uint8_t)64);  // (the joy still by how many were right)
+  CHECK_EQ(p.quizHi, (uint16_t)730);
+  CHECK_EQ(p.boardHi[1], (uint32_t)730);
+  CHECK(p.hasScore());
+  p.quizResult(10, 512);  // all right but slower: no record
+  CHECK_EQ(p.quizHi, (uint16_t)730);
+  CHECK_EQ(p.boardHi[1], (uint32_t)730);
+  p.quizResult(9, 815);
+  CHECK_EQ(p.quizHi, (uint16_t)815);
+  CHECK_EQ(p.boardHi[1], (uint32_t)815);
+}
+
 TEST(train, rival_respects_evolution_levels_and_legendaries) {
   Pet p;
   makePet(p, 4);
@@ -1998,6 +2016,7 @@ TEST(save, state_survives_a_reboot) {
   a.gameHi = 21;
   a.runHi = 48;
   a.surfHi = 52;
+  a.quizHi = 730;
   a.fishBig = 2418, a.fishBigDex = 130, a.fishBigShiny = true;
   a.pinHi = 123450;
   CHECK(strlen(a.gamerTag) == 4 && a.tagGiven && !a.tagAsked);  // a new player: a gamer tag made up for them
@@ -2022,6 +2041,7 @@ TEST(save, state_survives_a_reboot) {
   CHECK_EQ(b.gameHi, (uint16_t)21);
   CHECK_EQ(b.runHi, (uint16_t)48);
   CHECK_EQ(b.surfHi, (uint16_t)52);
+  CHECK_EQ(b.quizHi, (uint16_t)730);
   CHECK_EQ(b.fishBig, (uint16_t)2418);
   CHECK_EQ(b.fishBigDex, (int16_t)130);
   CHECK(b.fishBigShiny);

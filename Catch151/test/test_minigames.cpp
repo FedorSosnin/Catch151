@@ -27,6 +27,22 @@ TEST(quiz, three_distinct_options_including_the_answer) {
         }
 }
 
+TEST(quiz, points_for_speed) {  // Fedor: "100 being instant guess and 0 being 10 seconds. If you got it wrong ... 0"
+  CHECK_EQ(quizPoints(true, 0, 10000), (uint8_t)100);
+  CHECK_EQ(quizPoints(true, 49, 10000), (uint8_t)100);  // (rounded)
+  CHECK_EQ(quizPoints(true, 2500, 10000), (uint8_t)75);
+  CHECK_EQ(quizPoints(true, 5000, 10000), (uint8_t)50);
+  CHECK_EQ(quizPoints(true, 9950, 10000), (uint8_t)1);
+  CHECK_EQ(quizPoints(true, 9951, 10000), (uint8_t)0);
+  CHECK_EQ(quizPoints(true, 10000, 10000), (uint8_t)0);  // out of time
+  CHECK_EQ(quizPoints(true, 60000, 10000), (uint8_t)0);
+  CHECK_EQ(quizPoints(false, 0, 10000), (uint8_t)0);  // wrong: nothing, however quick
+  CHECK_EQ(quizPoints(true, 0, 0), (uint8_t)0);
+  uint32_t game = 0;
+  for (int i = 0; i < QUIZ_ROUNDS; i++) game += quizPoints(true, 0, 10000);
+  CHECK_EQ(game, (uint32_t)1000);  // the most a game can score (the relay's max for it)
+}
+
 TEST(visitor, once_a_day_and_in_daytime) {
   uint32_t day = 20000;
   uint8_t h = visitorHour(day);

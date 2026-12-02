@@ -42,6 +42,13 @@ inline bool swipeUpQuit(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint32_t
 // 0-23 to the 12-hour clock hour: midnight and noon are 12
 inline int clock12Hour(int h24) { return h24 % 12 == 0 ? 12 : h24 % 12; }
 
+// Who's That?'s points for one silhouette (Fedor, 2026-12-02: "100 being instant guess and 0 being 10 seconds. If
+// you got it wrong, you also get 0 points"): ms after it showed, of the limit, rounded; up to 1,000 a game of 10
+inline uint8_t quizPoints(bool right, uint32_t ms, uint32_t limit) {
+  if (!right || !limit || ms >= limit) return 0;
+  return (uint8_t)(((limit - ms) * 100 + limit / 2) / limit);
+}
+
 // three distinct options with the answer at position pos. a and b are random species.
 inline void quizChoices(int16_t answer, int16_t a, int16_t b, uint8_t pos, int16_t out[3]) {
   while (a == answer) a = a % 151 + 1;

@@ -3198,12 +3198,28 @@ static void v2RoundClock(const char *round, int y, int secs) {
   setCur(x2 + 32, y + 5);
   printT(c);
 }
-static void v2QuizHead(const char *q, int round, int rounds, int secs = -1) {
+static void v2QuizHead(const char *q, int round, int rounds, int secs = -1, int pts = -1) {
   char b[48];
   v2Sign(v2Caps(q, b, sizeof(b)), 40);
   snprintf(b, sizeof(b), "%d / %d", round, rounds);
   if (secs >= 0) {  // while it asks: the seconds left beside the round
     v2RoundClock(b, 76, secs);
+    return;
+  }
+  if (pts >= 0) {  // the answer shown: its points beside the round (2.3.2), green when it scored, grey when not
+    char p[8];
+    snprintf(p, sizeof(p), "+%d", pts);
+    setSize(2);
+    int w1 = textW(b, 2) + 24, w2 = textW(p, 2) + 24, gap = 10;
+    int x1 = CX - (w1 + gap + w2) / 2, x2 = x1 + w1 + gap;
+    v2Pill(x1, 76, w1);
+    gfx->setTextColor(UI_INK);
+    setCur(x1 + 12, 81);
+    printT(b);
+    v2Pill(x2, 76, w2);
+    gfx->setTextColor(pts ? C565(0x2a, 0x8a, 0x3e) : C565(0x8a, 0x8e, 0x9a));
+    setCur(x2 + 12, 81);
+    printT(p);
     return;
   }
   setSize(2);

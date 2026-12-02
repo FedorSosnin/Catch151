@@ -210,6 +210,7 @@ public:
   uint16_t lastMilestone = 0;  // streak milestone already celebrated
   uint16_t gameHi = 0;     // minigame record (the player's)
   uint16_t runHi = 0;      // Rock Hopper record, in seconds
+  uint16_t quizHi = 0;     // Who's That? record, in points (2.3.2: 100 a silhouette at most, for speed)
   uint16_t surfHi = 0;     // PikaSurf record, in seconds
   uint16_t fishHi = 0;     // Reel Fishing record: the heaviest five, in tenths of a kg
   uint16_t fishBig = 0;    // ...and the heaviest single fish, in tenths of a kg,
@@ -323,7 +324,7 @@ public:
   uint16_t tradeableCount() const;
   // getStars: the received form's, from the buddy (outside 1-3, as older versions send: rolled)
   bool tradeAway(int16_t give, int16_t get, bool giveShiny = false, bool getShiny = false, uint8_t getStars = 0);
-  void quizResult(uint8_t correct);      // who's that pokemon
+  void quizResult(uint8_t correct, uint16_t points = 0);  // who's that pokemon: right ones, and points for speed
   void showdownResult(uint8_t mine, uint8_t theirs);  // Who's That? Showdown with a buddy
   bool visitorDueNow() const;            // a visit is due today
   void visitorArrived(int16_t dex);      // records the day and who: doesn't repeat even after a restart

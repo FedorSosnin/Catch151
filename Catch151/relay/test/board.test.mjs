@@ -48,7 +48,8 @@ test('a tag is read from the message: printable, four at most, trimmed', () => {
 test('a score message is read, and one past what a game can score is ignored', () => {
   assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 6, session: 48250, nick: 'FED' })), { game: 6, score: 48250, tag: 'FED', id: idHash(1234) });
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 0, session: 256 })), null);   // Berry Drop's score is a byte
-  assert.equal(scoreReport(msg(BM_SCORE, { kind: 1, session: 9 })), null);     // Who's That? isn't on the board
+  assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 1, session: 730, nick: 'AMY' })), { game: 1, score: 730, tag: 'AMY', id: idHash(1234) });  // Who's That?'s points (2.3.2)
+  assert.equal(scoreReport(msg(BM_SCORE, { kind: 1, session: 1001 })), null);  // ...1,000 at most
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 3, session: 0 })), null);
   assert.equal(scoreReport(msg(17, { kind: 6, session: 5 })), null);           // not a score
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 6, session: 5, season: 0 })), null);  // unmarked: 2.2.9's all-time records
@@ -240,7 +241,8 @@ test('the board on the devices: the games with a board are the ones the leaderbo
 test('a device asking for the board: one game or all of them, never the relay itself', () => {
   assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: BOARD_ALL })), { from: 77, kind: BOARD_ALL });
   assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: 5 })), { from: 77, kind: 5 });
-  assert.equal(boardAsk(msg(BM_BOARD, { from: 77, kind: 1 })), null);  // Who's That? has no board
+  assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: 1 })), { from: 77, kind: 1 });  // Who's That?'s board (2.3.2)
+  assert.equal(boardAsk(msg(BM_BOARD, { from: 77, kind: 9 })), null);  // no game 9
   assert.equal(boardAsk(msg(BM_BOARD, { from: 0 })), null);
   assert.equal(boardAsk(msg(BM_BOARD, { from: RELAY_ID })), null);
   assert.equal(boardAsk(msg(BM_SCORE, { from: 77 })), null);

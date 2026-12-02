@@ -1079,9 +1079,11 @@ bool Pet::tradeAway(int16_t give, int16_t get, bool giveShiny, bool getShiny, ui
   return isNew;
 }
 
-void Pet::quizResult(uint8_t correct) {
+void Pet::quizResult(uint8_t correct, uint16_t points) {
   speGain = 0;  // until exerciseReward() says otherwise
   if (ceremony != CER_NONE || isEgg()) return;
+  if (points > quizHi) quizHi = points;
+  if (points > boardHi[1]) boardHi[1] = points;  // ...and on the leaderboard (its slot, unused before 2.3.2)
   joy = clamp100(joy + 3 + correct * 3);
   if (correct >= QUIZ_ROUNDS) heartUntil = millis() + HEART_MS;
   addBond(1);
@@ -1347,6 +1349,7 @@ void Pet::saveTo(S &p) {
   p.putUShort("mstone", lastMilestone);
   p.putUShort("ghi", gameHi);
   p.putUShort("rhi", runHi);
+  p.putUShort("qzhi", quizHi);
   p.putUShort("sfhi", surfHi);
   p.putUShort("fshi", fishHi);
   p.putUShort("fsbg", fishBig);
@@ -1485,6 +1488,7 @@ void Pet::loadFrom(S &p) {
   lastMilestone = p.getUShort("mstone", 0);
   gameHi = p.getUShort("ghi", 0);
   runHi = p.getUShort("rhi", 0);
+  quizHi = p.getUShort("qzhi", 0);
   surfHi = p.getUShort("sfhi", 0);
   fishHi = p.getUShort("fshi", 0);
   fishBig = p.getUShort("fsbg", 0);

@@ -14,7 +14,7 @@ static const char *score(int g, uint32_t v, Lang l = LANG_EN) {
 
 TEST(leaderboard, the_games_with_a_board) {
   CHECK(lbHasBoard(0) && lbHasBoard(7) && lbHasBoard(5) && lbHasBoard(8));  // (8: Pic Snap)
-  CHECK(!lbHasBoard(1));  // Who's That? keeps no score
+  CHECK(lbHasBoard(1));  // Who's That?, its points for speed (2.3.2)
   CHECK(!lbHasBoard(-1) && !lbHasBoard(9));
 }
 

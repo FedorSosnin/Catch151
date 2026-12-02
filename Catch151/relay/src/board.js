@@ -16,10 +16,11 @@ export const TOP = 10;       // kept a game
 // the games on the board, as the Games menu numbers them (src/menus_v2.h V2_CART_GAME), with the most a real one can
 // score (the game's own limits: Berry Drop's is a byte, Dungeon Crawler's floor too, times in seconds; BerryMatch has
 // none, its 20 moves scoring 750 to 4,700 a game, 20,000 a rare one: six figures is far past that; Pic Snap's roll of
-// ten photos is 100 points each at most), and how a score is shown. Reel Fishing's place is its biggest fish
-// (BM_FISH, index.js)
+// ten photos is 100 points each at most, and so are Who's That?'s ten silhouettes, for speed, since 2.3.2), and how a
+// score is shown. Reel Fishing's place is its biggest fish (BM_FISH, index.js)
 export const GAMES = {
   0: { name: 'Berry Drop', max: 255, show: (v) => num(v) },
+  1: { name: "Who's That?", max: 1000, show: (v) => num(v) },
   2: { name: 'Rock Hopper', max: 65535, show: (v) => mmss(v), sub: 'LONGEST RUN' },
   3: { name: 'Dungeon Crawler', max: 255, show: (v) => `FLOOR ${v}` },
   4: { name: 'PikaSurf', max: 65535, show: (v) => mmss(v), sub: 'LONGEST RIDE' },
@@ -119,7 +120,7 @@ export function cloudNudge() {
 }
 export const BOARD_ALL = 0xff;
 export const BOARD_TOP = 3;   // the best three a game
-export const BOARD_GAMES = [0, 2, 3, 4, FISH_GAME, 6, 7, 8];  // the games with a board, as the Games menu numbers them
+export const BOARD_GAMES = [0, 1, 2, 3, 4, FISH_GAME, 6, 7, 8];  // the games with a board, as the Games menu numbers them
 // a device asking for the board ({ from, kind }), or null if it isn't one
 export function boardAsk(data, MSG_SIZE = 65) {
   if (!(data instanceof ArrayBuffer) || data.byteLength !== MSG_SIZE) return null;
