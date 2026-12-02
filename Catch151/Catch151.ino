@@ -75,7 +75,7 @@ bool v2CodeKbUp();                                // its keyboard, over the star
 // the web installer). Shown on the settings screen and over serial at boot. (A test build can be given another with
 // -DFW_VERSION=..., an older one to try a Wi-Fi update on a board)
 #ifndef FW_VERSION
-#define FW_VERSION "2.3.1"
+#define FW_VERSION "2.3.2"
 #endif
 
 // the settings page: Wi-Fi, then updates (check / install, and the auto-update switch under it)
@@ -1601,6 +1601,11 @@ void handleSerial() {
     else if (g == 8) startSnap();
     if (gameOpen || quizOpen || runOpen || dungeonOpen || surfOpen || fishOpen || pinOpen || bmOpen || psOpen) introOpen(g);
     Serial.println("DONE");
+  } else if ((line == "QUIZRIGHT" || line == "QUIZWRONG") && pet.noSave && quizOpen) {  // Who's That?: the right name
+    // tapped now, or a wrong one (testing, pictures: the silhouettes are random)
+    quizTapTest(line == "QUIZRIGHT");
+    Serial.println("DONE");
+    return;
   } else if (line == "QUIT" && pet.noSave) {  // out of any game, no reward (the swipe up; testing)
     quitGame();
     Serial.println("DONE");
@@ -4099,6 +4104,15 @@ void quizTap(int16_t x, int16_t y) {
   sfxPlay(right ? SFX_HEART : SFX_DENY);
   quizPhase = QP_REVEAL;
   quizT = millis();
+}
+
+// the console's QUIZRIGHT / QUIZWRONG (testing, pictures): the right name tapped now, or a wrong one
+void quizTapTest(bool right) {
+  for (int i = 0; i < 3; i++)
+    if ((quizOpts[i] == quizAnswer) == right) {
+      quizTap(CX, QUIZ_OPT_Y + i * (QUIZ_OPT_H + QUIZ_OPT_GAP) + QUIZ_OPT_H / 2);
+      return;
+    }
 }
 
 void renderQuiz() {

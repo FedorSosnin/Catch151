@@ -6,6 +6,11 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.3.2] - 2026-12-02
+
+- **Who's That? scores points for speed** (every device). A right answer is worth 100 points at once, down to 0 at the ten seconds, and a wrong one 0, so a game of ten is worth up to 1,000. Each answer shows its points beside the round, and the end shows how many you got right over your points, with your record. Who's That? now has its own place on the leaderboard: its page in the Games menu shows the best three, and the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) its top 10.
+- **More room for your save** (the Knomi). A Knomi that once ran BTT's original firmware and Catch 151's first versions still kept the original firmware's settings and a copy of the save from before the game's rename, unused. Together they took up most of the Knomi's small save storage: the Wi-Fi couldn't store its calibration there, and a save that grew could have failed. Once your save is safely under its new name, both are deleted by themselves. Nothing of your game is touched. If you ever go back to BTT's original firmware, set it up again as new.
+
 ## [2.3.1] - 2026-12-02
 
 - **The Knomi connects again** (the Knomi). On 2.3.0 a Knomi couldn't open any secure connection to the internet: the **Save Code** page stayed blank and said there was no connection, buddies and scores didn't come through the internet relay, and **Check for update** failed. Wi-Fi itself, the clock and buddies on your own network still worked. The memory those connections need was split into pieces too small for them; they now use the Knomi's much larger second memory. **A Knomi on 2.3.0 can't fetch this update by itself**: install it once with the [web installer](https://fedorsosnin.github.io/Catch151/) and a USB cable, without ticking "Erase device". Your Pokémon are kept, and from then on the save code and updates over Wi-Fi work. Knomis on 2.2.25 or older update straight to 2.3.1 over Wi-Fi.

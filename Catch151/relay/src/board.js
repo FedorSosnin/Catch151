@@ -261,7 +261,7 @@ export function boardSvg(board) {
     if (t) out.push(`<g fill="${fill}" transform="scale(${k})">${t}</g>`);
   };
   const rows = [];
-  for (const g of [0, 2, 3, 4, FISH_GAME, 6, 7, 8]) {
+  for (const g of BOARD_GAMES) {  // (each game with a board: Who's That? too since 2.3.2)
     if (g === FISH_GAME) {
       const f = board.fish[0];
       rows.push({ g, name: 'Reel Fishing', best: f ? `${f.lb.toFixed(1)} LB` : null, sub: f ? `${f.shiny ? 'SHINY ' : ''}${f.kind}, BIGGEST FISH` : null, e: f });

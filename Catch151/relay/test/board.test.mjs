@@ -146,10 +146,11 @@ test('the board as /stats shows it hides ids and rude tags, and the picture is d
   assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
   assert.ok(svg.includes('<image') && svg.includes('id="c87"'));  // a W, drawn
   assert.ok(!/playing/i.test(svg) && !svg.includes('<circle'));  // no count of players: the page has the one
-  assert.equal(svg.match(/<image /g).length, 8);  // eight games, each with its cartridge
+  assert.equal(svg.match(/<image /g).length, 9);  // nine games, each with its cartridge (Who's That? since 2.3.2)
+  assert.ok(svg.includes(`href="${CART[1]}"`));   // ...Who's That?'s among them
   assert.ok(svg.includes(`href="${CART[7]}"`));   // BerryMatch's among them
   assert.ok(svg.includes(`href="${CART[8]}"`));   // ...and Pic Snap's
-  assert.ok(svg.includes('height="854"'));        // the page's <img> is sized so (web/leaderboard/index.html)
+  assert.ok(svg.includes('height="938"'));        // the page's <img> is sized so (web/leaderboard/index.html)
 });
 
 test('BerryMatch\'s row: none yet, then its best with thousands commas, as Pinball\'s', () => {
@@ -161,7 +162,7 @@ test('BerryMatch\'s row: none yet, then its best with thousands commas, as Pinba
   assert.equal(gold(boardSvg(none)), 0);
   assert.equal(gold(boardSvg(b)), 1);
   const page = readFileSync(HERE + '../../web/leaderboard/index.html', 'utf8');
-  assert.match(page, /width="760" height="854"/);
+  assert.match(page, /width="760" height="938"/);
 });
 
 test('the first of a game is told so: a BM_SCORE from the relay to it, as src/buddy.h reads one', () => {
