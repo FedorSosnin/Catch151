@@ -754,6 +754,7 @@ public:
   void flush(bool = false) override {
     const int64_t t0 = esp_timer_get_time();
     if (direct && !directTurn()) setDirect(false);  // (just turned sideways: the canvas, with the last frame, goes out turned)
+    if (directTurn()) freeBands();  // (upright or upside down: none needed)
     pressOverlay();
     const int64_t t1 = esp_timer_get_time();
     int64_t waited = 0;
@@ -894,6 +895,17 @@ private:
       if (!bands[i]) return false;
     }
     return true;
+  }
+  // ...and given back once the picture is upright again (flush()). Kept, their 15 KB (30 split) of internal RAM was
+  // gone for good after one turn sideways, and with the relay connected beside them the XL was down to 3.6 KB: the
+  // save codes' connection (cloud_net.cpp) found no room for its TLS, each request failed (Fedor's XL, 2026-12-02,
+  // "stuck on save code screen", after the picture was turned from the console and back)
+  void freeBands() {
+    for (uint16_t *&b : bands)
+      if (b) {
+        heap_caps_free(b);
+        b = nullptr;
+      }
   }
   TaskHandle_t worker = nullptr;
   SemaphoreHandle_t go = nullptr, back = nullptr;
