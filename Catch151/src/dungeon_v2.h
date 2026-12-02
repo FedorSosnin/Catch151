@@ -4,12 +4,14 @@
 //
 // On the floor each find is its icon at 3x: the food menu's berries (Oran blue, Razz red, Pinap green) and candy, and
 // the backpack's Repel can. Walked over, it goes in the bag, and a panel under the floor's says what it is and, in a
-// softer colour under that, what it does. The bag is the backpack's bag, down on the right (where no walking tap
-// goes: those go straight out from your Pokemon), with how many on its corner. A tap on it or on your Pokemon (or the
-// Knomi's button, Space on a computer) opens it: a dark panel under your Pokemon, as the floor's panel at the top,
-// with its DN_BAG slots; a tap on one uses it, anywhere else closes it. What's running shows under the floor's panel:
-// the Repel's steps left, the Razz Berry's strong hits left, the Candy's speed (">>"); a Pinap Berry's way is a gold
-// arrow, over the stairs once they're in sight.
+// softer colour under that, what it does. A tap on your Pokemon (or the Knomi's button, Space on a computer) opens
+// the bag: a dark panel under your Pokemon, as the floor's panel at the top, with its DN_BAG slots; a tap on one
+// uses it, anywhere else closes it. A Pinap Berry's way is a gold arrow, over the stairs once they're in sight.
+// Fedor, 2026-12-01: "too much HUD in this game" ... "I like the idea of the backpack just being a tap on your
+// pokemon and no buttons. But the HP bar needs to go back". So besides the floor's panel (the floor and your HP)
+// nothing sits on the screen: what's yours is drawn on you (v2DnOnYou(): how many in the bag on your shoulder, a
+// Razz Berry's strong hits as red pips over your head, a Candy's speed as lines behind you; a Repel's steps a ring on
+// the floor under you, v2DnUnder()), and a hit is its damage rising off whoever took it.
 
 // one find, its middle at (cx, cy), in cells of s px
 static void v2DnFind(uint8_t kind, int cx, int cy, int s) {
@@ -37,19 +39,6 @@ static uint16_t v2DnColor(uint8_t kind) {
   static const uint16_t C[DN_KINDS] = { C565(0x5a, 0xa8, 0xe8), C565(0xe8, 0x50, 0x5a), C565(0x7c, 0xc8, 0x5a),
                                         C565(0xa8, 0x88, 0xe0), C565(0xf0, 0x8a, 0xa4) };
   return C[kind < DN_KINDS ? kind : DN_REPEL];
-}
-
-// ----- the bag, closed: the backpack's bag at 3x down on the right, how many on its corner -----
-#define V2_DN_BAG_BTN_X (CX + 124)  // its middle
-#define V2_DN_BAG_BTN_Y (CY + 124)
-static bool v2DnOnBagBtn(int x, int y) {
-  int dx = x - V2_DN_BAG_BTN_X, dy = y - V2_DN_BAG_BTN_Y;
-  return dx * dx + dy * dy < 44 * 44;
-}
-static void v2DnBagBtn(uint8_t n) {
-  V2_HOVER(V2_DN_BAG_BTN_X - 30, V2_DN_BAG_BTN_Y - 30, 60, 60);
-  drawMap(SPR_HOME_BAG, HOME_ICON_N, V2_DN_BAG_BTN_X - 27, V2_DN_BAG_BTN_Y - 27, 3, false);
-  if (n) drawCountBadge(V2_DN_BAG_BTN_X + 24, V2_DN_BAG_BTN_Y - 22, n);
 }
 
 // ----- the bag, open: under your Pokemon, as the floor's panel (v2DnHud) -----
@@ -94,27 +83,48 @@ static void v2DnBag(const uint8_t *bag, uint8_t n, int sel) {
   }
 }
 
-// ----- what's running: small dark pills under the floor's panel, each an icon and how much is left -----
-static void v2DnEffects(uint8_t repel, uint8_t power, bool fast) {
-  int n = (repel ? 1 : 0) + (power ? 1 : 0) + (fast ? 1 : 0);
-  if (!n) return;
-  const int W = 86, H = 40, GAP = 10;
-  int x = CX - (n * W + (n - 1) * GAP) / 2, y = 80;
-  for (int k = 0; k < 3; k++) {
-    uint8_t v = k == 0 ? repel : k == 1 ? power : fast;
-    if (!v) continue;
-    gfx->fillRoundRect(x, y, W, H, 9, C565(0x0d, 0x0b, 0x20));
-    gfx->fillRoundRect(x + 3, y + 3, W - 6, H - 6, 7, C565(0x1e, 0x20, 0x34));
-    v2DnFind(k == 0 ? DN_REPEL : k == 1 ? DN_RAZZ : DN_CANDY, x + 24, y + H / 2, 2);
-    char b[8];
-    if (k == 2) strlcpy(b, ">>", sizeof(b));
-    else snprintf(b, sizeof(b), k == 0 ? "%u" : "x%u", v);
-    setSize(2);
-    gfx->setTextColor(k == 0 ? C565(0xc8, 0xb0, 0xf0) : k == 1 ? C565(0xff, 0x9a, 0x8a) : C565(0xff, 0xb8, 0xc8));
-    setCur(x + 46, y + 12);
-    printT(b);
-    x += W + GAP;
+// ----- what's yours, on you: px, py your tile's middle on the screen -----
+// a find's line or a hit's number: white (or col) with a dark outline, so it reads on the floor and on the dark
+static void v2DnOutlined(const char *t, int x, int y, uint16_t col) {
+  setSize(2);
+  gfx->setTextColor(C565(0x1b, 0x1b, 0x25));
+  for (int k = 0; k < 4; k++) {
+    setCur(x + (k == 0 ? -2 : k == 1 ? 2 : 0), y + (k == 2 ? -2 : k == 3 ? 2 : 0));
+    printT(t);
   }
+  gfx->setTextColor(col);
+  setCur(x, y);
+  printT(t);
+}
+// under you, before you're drawn: a Repel's steps, a ring of dots on the floor that empties as they run out
+static void v2DnUnder(int px, int py, uint8_t repel) {
+  if (!repel) return;
+  float frac = repel / (float)DN_REPEL_STEPS;
+  if (frac > 1) frac = 1;
+  const int n = 36, on = (int)(n * frac + 0.5f);
+  for (int i = 0; i < n; i++) {
+    const float a = -1.5708f + i * 6.2832f / n;
+    gfx->fillRect(px + (int)(cosf(a) * 30) - 2, py + 18 + (int)(sinf(a) * 9) - 2, 4, 4,
+                  i < on ? C565(0xc0, 0xa0, 0xff) : C565(0x4a, 0x42, 0x5c));
+  }
+}
+// over you, after you're drawn: a Candy's speed lines behind you (faceX: the way you face), a Razz Berry's strong hits
+// as red pips over your head, and how many are in the bag on your shoulder (a tap on you opens it)
+static void v2DnOnYou(int px, int py, int faceX, uint8_t power, bool fast, uint8_t bagN) {
+  if (fast) {
+    const int x = faceX > 0 ? px - 52 : px + 34;
+    for (int k = 0; k < 3; k++) gfx->fillRect(x, py - 12 + k * 12, 18, 4, C565(0xff, 0xb8, 0xc8));
+  }
+  for (int i = 0; i < power; i++) gfx->fillCircle(px - (power - 1) * 7 + i * 14, py - 46, 4, C565(0xe8, 0x50, 0x5a));
+  if (bagN) drawCountBadge(px + 28, py - 30, bagN);
+}
+// a hit's damage, e ms after it, rising beside whoever took it (tx, ty its tile's middle): a rival's to its right in
+// white, yours to your left in red (clear of the bag's count)
+static void v2DnHitNumber(uint16_t dmg, bool mine, int tx, int ty, uint32_t e) {
+  char b[8];
+  snprintf(b, sizeof(b), "-%u", dmg);
+  const int x = mine ? tx + 26 : tx - 26 - textW(b, 2);
+  v2DnOutlined(b, x, ty - 14 - (int)(e / 30), mine ? UI_WHITE : C565(0xff, 0x8a, 0x7a));
 }
 
 // ----- a Pinap Berry's way: a gold arrow, pointing at the stairs from the ring round your Pokemon, or over them,
@@ -165,7 +175,7 @@ static void v2DnUseRings(uint8_t kind, uint32_t e) {
 }
 
 // ----- one just picked up, for V2_DN_GOT_MS: under the floor's panel, its icon, "Got ...!" and, in a softer
-// colour under it, what it does (over the pills of what's running, while it's up) -----
+// colour under it, what it does -----
 #define V2_DN_GOT_MS 2600
 static void v2DnGot(uint8_t kind, uint32_t e) {
   if (e >= V2_DN_GOT_MS || kind >= DN_KINDS) return;

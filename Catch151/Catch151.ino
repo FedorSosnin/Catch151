@@ -383,7 +383,7 @@ bool dungeonOpen = false, dnBot = false, dnNewHi = false, dnHeld = false;
 DnState dn;
 // the finds (dungeon_v2.h): the bag open, its slot picked with the keys or the button (-1 none); the last one used and
 // when (its rings, its line); the last one picked up and when (its panel); a line of its own (the bag full, one used)
-// and when; after the first find of a game, when "Tap the bag!" comes
+// and when; after the first find of a game, when "Tap your Pokemon!" comes
 bool dnBagOpen = false, dnTaught = false;
 int8_t dnBagSel = -1, dnUsedKind = -1, dnGotKind = -1;
 uint32_t dnUseT = 0, dnGotT = 0, dnMsgT = 0, dnHintT = 0;
@@ -5528,10 +5528,11 @@ void dungeonButton() {
   }
 }
 
-// a touch on the bag, down on the right, or on your Pokemon: it opens the bag
+// a touch on your Pokemon: it opens the bag (no button for it: Fedor, 2026-12-01, "the backpack just being a tap on
+// your pokemon and no buttons")
 bool dungeonOnBag(int16_t x, int16_t y) {
   int dx = x - CX, dy = y - CY;
-  return dx * dx + dy * dy < 40 * 40 || v2DnOnBagBtn(x, y);
+  return dx * dx + dy * dy < 40 * 40;
 }
 
 // walk toward where it is touched, relative to the screen center; on the bag or your Pokemon, the bag. While it's
@@ -5643,28 +5644,35 @@ void renderDungeon() {
   else if (now - dnHitT < 350) act = PMD_ATTACK;
   else if (now - dnStepT < 260) act = dn.faceX > 0 ? PMD_WALKR : PMD_WALKL;
   if (!pmd.has(act)) act = PMD_IDLE;
+  const int px = ox + dn.x * DN_TILE + DN_TILE / 2, py = oy + dn.y * DN_TILE + DN_TILE / 2;  // your tile's middle
+  if (!dnOverT) v2DnUnder(px, py, dn.repel);  // a Repel's steps, a ring on the floor under you (dungeon_v2.h)
   gPmdForceScale = dnScale;
-  drawPmdAct(act, ox + dn.x * DN_TILE + DN_TILE / 2, oy + dn.y * DN_TILE + DN_TILE - 4, now, true, false, 3);
+  drawPmdAct(act, px, oy + dn.y * DN_TILE + DN_TILE - 4, now, true, false, 3);
   gPmdForceScale = 0;
+  if (!dnOverT) v2DnOnYou(px, py, dn.faceX, dn.power, dn.fast, dn.bagN);  // a Candy's lines, a Razz Berry's pips, the bag
+  if (now - dnStepT < 900)  // each hit's damage rising off whoever took it
+    for (uint8_t i = 0; i < dn.hitCount; i++) {
+      const DnHit &h = dn.hits[i];
+      if (!h.dmg) continue;
+      const bool onRival = h.mine && h.mon >= 0;
+      v2DnHitNumber(h.dmg, h.mine, onRival ? ox + dn.mon[h.mon].x * DN_TILE + DN_TILE / 2 : px,
+                    onRival ? oy + dn.mon[h.mon].y * DN_TILE + DN_TILE / 2 : py, now - dnStepT);
+    }
   if (dnUsedKind >= 0) v2DnUseRings(dnUsedKind, now - dnUseT);  // one just used
   if (dn.way && !dnOverT) v2DnWay(ox + dn.stairsX * DN_TILE + DN_TILE / 2, oy + dn.stairsY * DN_TILE + DN_TILE / 2);
 
   char b[48];
   v2DnHud(dn.floor, dn.me.hp, dn.me.maxHp);  // V2: the floor and the HP in one panel at the top
-  if (!dnOverT) v2DnEffects(dn.repel, dn.power, dn.fast);  // a Repel's steps, a Razz Berry's hits, a Candy's speed
   if (dnGotT && !dnOverT) v2DnGot(dnGotKind, now - dnGotT);  // one just picked up: what it does
   if (dnBagOpen && !dnOverT) v2DnBag(dn.bag, dn.bagN, dnBagSel);
-  else if (!dnOverT) v2DnBagBtn(dn.bagN);
 
-  // the latest thing that happened, while it can be read: a line of the finds', the bag's hint, a hit
+  // the latest thing that happened, while it can be read: a line of the finds', the bag's hint (a hit's damage rises
+  // off whoever took it instead, above)
   b[0] = 0;
   if (dnMsgT && now - dnMsgT < 1400 && dnMsgT >= dnStepT) {
     strlcpy(b, dnMsg, sizeof(b));
   } else if (dnHintT && now >= dnHintT && now - dnHintT < 2600) {
     strlcpy(b, T(S_DN_TAP_HINT), sizeof(b));
-  } else if (now - dnStepT < 1400 && dn.hitCount) {
-    const DnHit &h = dn.hits[dn.hitCount - 1];
-    snprintf(b, sizeof(b), "%s: %s!", (h.mine || h.mon < 0 ? v2MyName(dn.me.dex) : dexName(dn.mon[h.mon].f.dex)), MOVE_TBL[h.move].name);
   } else if (dnBagOpen) {
     strlcpy(b, T(dn.bagN ? S_DN_BAG_HINT : S_DN_BAG_EMPTY), sizeof(b));
   }
