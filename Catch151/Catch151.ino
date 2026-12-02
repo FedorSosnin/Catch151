@@ -59,6 +59,7 @@ static_assert(PE_END == (1u << 21) && PSE_END == 64u, "a game's event name taken
 #include "src/volley.h"
 #include "src/ota.h"
 #include "src/ota_update.h"
+#include "src/tls_mem.h"
 #include "src/buddy_net.h"
 #include "src/cloud.h"  // save codes: every game's code, its cloud save and its way to another device (cloud_v2.h)
 static bool v2CloudScreenUp();                    // its screens, over everything (cloud_v2.h, further down)
@@ -659,6 +660,7 @@ void setup() {
   Serial.setTxTimeoutMs(0);
 #endif
   Serial.printf("Catch 151 fw v%s\n", FW_VERSION);
+  tlsMemBegin();  // mbedTLS's memory in PSRAM, before any HTTPS (tls_mem.cpp: 2.3.0's Knomis never connected)
   saveMigrate();  // V2: a save from before the rename is carried over first (savename.h)
   loadLang();  // saved language (ES by default)
 #ifdef BOARD_KNOMI_V2
