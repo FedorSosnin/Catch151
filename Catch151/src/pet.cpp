@@ -2062,8 +2062,41 @@ const char *saveNs() { return gSaveNs; }
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HOST)
 #include <nvs.h>
+#include <esp_ota_ops.h>
 #include <vector>
 #define SAVE_MOVED_NS "pkgsave"  // where it says the save has been carried over (starting over doesn't clear it)
+#define STOCK_NS "eeprom"         // the stock Knomi firmware's settings (Arduino's EEPROM): Catch 151 never reads them
+
+// Leftovers that only take room (Fedor, 2026-12-02: "Old save + stock data"). The NVS is 20 KB: on a Knomi that had
+// the stock firmware, then V1, then V2, they held 108 of its ~500 entries, and with the save and the Wi-Fi it was
+// full (the Wi-Fi's calibration couldn't be stored, and a save that grew would have failed next). They go once the
+// save has been carried over and this firmware is confirmed: before that, a first V2 that didn't start would roll
+// back to V1, which needs its save under the old name. Each is cleared only while it has anything in it, so no start
+// writes the flash for nothing.
+static void nvsClearIfAny(const char *ns, const char *what) {
+  nvs_handle_t h;
+  if (nvs_open(ns, NVS_READONLY, &h) != ESP_OK) return;  // (never made: nothing to do)
+  size_t n = 0;
+  bool any = nvs_get_used_entry_count(h, &n) == ESP_OK && n > 0;
+  nvs_close(h);
+  if (!any || nvs_open(ns, NVS_READWRITE, &h) != ESP_OK) return;
+  bool ok = nvs_erase_all(h) == ESP_OK && nvs_commit(h) == ESP_OK;
+  nvs_close(h);
+  Serial.printf("save: %s %s (%u entries)\n", what, ok ? "deleted" : "couldn't be deleted", (unsigned)n);
+}
+static void saveTidy() {
+  esp_ota_img_states_t st;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  if (run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) return;  // (not yet)
+  nvsClearIfAny(SAVE_NS_OLD, "the copy from before the rename");
+  nvsClearIfAny(STOCK_NS, "the stock firmware's settings");
+}
+static void nvsReport() {
+  nvs_stats_t s;
+  if (nvs_get_stats(NULL, &s) == ESP_OK)
+    Serial.printf("nvs: %u of %u entries used, %u available\n", (unsigned)s.used_entries, (unsigned)s.total_entries,
+                  (unsigned)s.available_entries);
+}
 static bool saveCopyEntry(nvs_handle_t from, nvs_handle_t to, const char *k, nvs_type_t t) {
   switch (t) {
     case NVS_TYPE_U8: { uint8_t v; return nvs_get_u8(from, k, &v) == ESP_OK && nvs_set_u8(to, k, v) == ESP_OK; }
@@ -2090,14 +2123,17 @@ static bool saveCopyEntry(nvs_handle_t from, nvs_handle_t to, const char *k, nvs
   }
 }
 // A board: every entry of the old namespace is copied into the new one, once (the old stays as it was, so 1.51
-// still finds its save). If it can't all be copied (the NVS too full), this run keeps the old one, and the next
-// start tries again.
+// still finds its save if this first V2 doesn't start and it rolls back). If it can't all be copied (the NVS too
+// full), this run keeps the old one, and the next start tries again. Once carried over and this firmware is
+// confirmed, the old copy and the stock firmware's settings go (saveTidy()).
 void saveMigrate() {
   nvs_handle_t mark, from, to;
   if (nvs_open(SAVE_MOVED_NS, NVS_READWRITE, &mark) != ESP_OK) return;
   uint8_t moved = 0;
   if (nvs_get_u8(mark, "moved", &moved) == ESP_OK && moved) {
     nvs_close(mark);
+    saveTidy();
+    nvsReport();
     return;
   }
   size_t n = 0;
