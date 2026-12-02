@@ -55,9 +55,28 @@ static inline bool knomiLifted(int cx, int cy) {
   uint32_t i = (uint32_t)cy * KNOMI_CELLS + cx;
   return (gKnomiLift[i >> 5] >> (i & 31)) & 1;
 }
+#ifdef BOARD_WS21
+// The XL shows the canvas 1:1, not averaged into 2 x 2 cells: lifted by cells, its labels' soft letters had a 2 px
+// staircase of unshaded picture round them, specks of it bright in the dark rim, and turned a quarter the lift landed
+// where another label was (Fedor, 2026-12-02: "went back to looks over-sharpened and sloppy"). So its labels (Latin
+// letters, kept: scene_v2.h v2BarLabelKept()) don't lift cells: the frame is shaded whole, then each of their pixels
+// gets back what the shade took of the label (ws21_hal.h Ws21Canvas::labelsOver()). Each label's pixels as V2LabelPx
+// keeps them, and the colour each was left this frame.
+struct KnomiOver {
+  const uint32_t *px;
+  const uint16_t *col;
+  int n;
+  uint16_t ink;  // (its dark edge's colour)
+};
+static KnomiOver gKnomiOver[4];
+static uint8_t gKnomiOverN = 0;
+#endif
 static void knomiLiftClear() {
   memset(gKnomiLift, 0, sizeof gKnomiLift);
   gKnomiLiftOn = true;
+#ifdef BOARD_WS21
+  gKnomiOverN = 0;
+#endif
 }
 static void knomiLiftClip(int &x0, int &y0, int &x1, int &y1) {
   x0 = x0 < 0 ? 0 : x0, y0 = y0 < 0 ? 0 : y0, x1 = x1 > 465 ? 465 : x1, y1 = y1 > 465 ? 465 : y1;

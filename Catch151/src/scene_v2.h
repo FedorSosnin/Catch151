@@ -355,9 +355,13 @@ static void v2BarLabel(uint16_t *fb, const char *lab, float midDeg, uint16_t col
 // rim's shadow (knomiLiftKeep()'s, when it has room for it); a cell where one changes the picture is marked over the
 // shadow, as knomiLiftMark() finds them. False if there's no room to keep it (then it's drawn as ever).
 // The XL's letters have soft edges (V2_SOFT_TEXT): its pixels keep how much the white (bits 18-22) and the dark edge
-// (bits 23-27) cover, 0..16, and are blended back over whatever is under them.
+// (bits 23-27) cover, 0..16, and are blended back over whatever is under them. They lift no cells: the colour each
+// pixel is left (col) goes to the flush, which puts the label back over the rim's shade (knomi_rim.h gKnomiOver).
 struct V2LabelPx {
   uint32_t *px = nullptr;
+#ifdef BOARD_WS21
+  uint16_t *col = nullptr;
+#endif
   int n = 0;
   char text[24] = "";
 };
@@ -369,6 +373,10 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
     free(k.px);
     k.px = nullptr;
     k.n = 0;
+#ifdef BOARD_WS21
+    free(k.col);
+    k.col = nullptr;
+#endif
     uint16_t *tmp = (uint16_t *)ps_malloc(466 * 466 * sizeof(uint16_t));
     if (!tmp) return false;
 #ifdef V2_SOFT_TEXT
@@ -386,6 +394,13 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
     int n = 0;
     for (int i = 0; i < 466 * 466; i++) n += tmp[i] != blank;
     k.px = (uint32_t *)ps_malloc(n * sizeof(uint32_t) + 4);
+#ifdef BOARD_WS21
+    k.col = (uint16_t *)ps_malloc(n * sizeof(uint16_t) + 2);
+    if (!k.col) {
+      free(k.px);
+      k.px = nullptr;
+    }
+#endif
     if (!k.px) {
       free(tmp);
       return false;
@@ -416,12 +431,19 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
 #else
     const uint16_t c = (v >> 30 & 1) ? UI_WHITE : UI_INK;
 #endif
+#ifdef BOARD_WS21
+    k.col[i] = c;  // (no cells lifted: the flush puts the label back over the shade, by this)
+#else
     if ((v >> 31) && fb[at] != c) {
       uint32_t y = at / 466, x = at - y * 466, cell = (y >> 1) * KNOMI_CELLS + (x >> 1);
       gKnomiLift[cell >> 5] |= 1u << (cell & 31);
     }
+#endif
     fb[at] = c;
   }
+#ifdef BOARD_WS21
+  if (gKnomiOverN < 4) gKnomiOver[gKnomiOverN++] = { k.px, k.col, k.n, UI_INK };
+#endif
   return true;
 }
 #endif

@@ -902,8 +902,10 @@ private:
   uint32_t profN = 0;
 
   // The Knomi's soft rim, shaded into the frame (knomi_rim.h): only its edge pixels, once a frame. A need bar's label
-  // drawn over it this frame stays as it is (Fedor: "make the food, energy, joy, and hyg lables be above the shadow").
-  // Turned, the rim is the frame's (the panel's), and a label's lift by where it lands, not where it was drawn.
+  // drawn over it this frame stays as it is (Fedor: "make the food, energy, joy, and hyg lables be above the shadow"):
+  // the kept Latin ones are put back over the shade (labelsOver()); Japanese and Korean ones lift their 2 x 2 cells.
+  // Turned, the rim is the frame's (the panel's), and a label's lift by where it lands, not where it was drawn (a
+  // quarter turn: where its cell lands, liftedAt(); other angles, the console's ROTDEG, only roughly).
   // The rim is the same in all four quarters, so a quarter of it is kept, in internal RAM (rimPrepare()). Where it
   // darkens by less than 8/256 it's left out: on the panel's 5- and 6-bit colours that's at most one step, and it
   // takes the ring from 45 px wide to 29 (59 to 40 thousand pixels). Shaded from the PSRAM table, it was 19 ms a frame.
@@ -928,17 +930,32 @@ private:
     for (int y = 0; y < HALF; y++) memcpy(q + rimOff[y], gKnomiRim + y * LCD_WIDTH + rimA[y], rimB[y] - rimA[y]);
     rimQ = q;
   }
-  void shadeRim(uint16_t *f) { rimPass<false>(f); }
+  void shadeRim(uint16_t *f) {
+    rimPass<false>(f);
+    labelsOver(f);
+  }
   // ...and taken out again, from a frame shown that becomes the canvas (setDirect(false)): each rim pixel back to the
   // darkest colour that darkens to what's there (knomiRimUnpixel()), so the next flush darkens it to the same frame.
   // Before (2.2.19 to 2.2.23), the rim was darkened twice there until the screen was drawn whole: turned sideways from
   // direct drawing, or a screen drawn over the last frame in places. The labels' lift is the frame's: setDirect(false)
-  // comes before anything of the next frame is drawn, or (turning sideways) with the same labels in the same places
+  // comes before anything of the next frame is drawn, or (turning sideways) with the same labels in the same places.
+  // (A label put back over the shade comes out a little bright, as a lifted cell does when the lift is off by then;
+  // the next frame draws it again.)
   void unshadeRim(uint16_t *f) { rimPass<true>(f); }
+  // the frame's turn as quarterBand() makes it: 1 or 3 quarters, 0 upright (upside down too: the refill turns it), -1
+  // any other angle
+  static int quarterTurn() { return gWs21RotDeg == 90 ? 1 : gWs21RotDeg == 270 ? 3 : gWs21RotDeg % 180 ? -1 : 0; }
+  // is the frame's pixel (x, y) a lifted cell of the canvas? (Turned a quarter, the cell of the canvas pixel it shows)
+  static bool liftedAt(int q, int x, int y) {
+    if (q == 1) return knomiLifted(y >> 1, (LCD_HEIGHT - 1 - x) >> 1);  // (frame (x, y) shows canvas (y, 465 - x))
+    if (q == 3) return knomiLifted((LCD_WIDTH - 1 - y) >> 1, x >> 1);   // (...and canvas (465 - y, x))
+    return knomiLifted(x >> 1, y >> 1);
+  }
   template <bool Un> void rimPass(uint16_t *f) {
     rimPrepare();
     if (!rimQ) return;
     const bool lift = gKnomiLiftOn;
+    const int q = quarterTurn();
     for (int y = 0; y < LCD_HEIGHT; y++) {
       const int qy = y < HALF ? y : LCD_HEIGHT - 1 - y, a = rimA[qy], n = rimB[qy] - a;
       if (n <= 0) continue;
@@ -951,8 +968,33 @@ private:
       }
       for (int i = 0; i < n; i++) {
         const int xl = a + i, xr = LCD_WIDTH - 1 - xl;
-        if (!knomiLifted(xl >> 1, y >> 1)) l[i] = Un ? knomiRimUnpixel(l[i], k[i]) : knomiRimPixel(l[i], k[i]);
-        if (!knomiLifted(xr >> 1, y >> 1)) r[-i] = Un ? knomiRimUnpixel(r[-i], k[i]) : knomiRimPixel(r[-i], k[i]);
+        if (!liftedAt(q, xl, y)) l[i] = Un ? knomiRimUnpixel(l[i], k[i]) : knomiRimPixel(l[i], k[i]);
+        if (!liftedAt(q, xr, y)) r[-i] = Un ? knomiRimUnpixel(r[-i], k[i]) : knomiRimPixel(r[-i], k[i]);
+      }
+    }
+  }
+  // The need bars' labels over the shade (knomi_rim.h gKnomiOver): each pixel still as its label left it (nothing drawn
+  // over it since, a press preview, say) gets back what the shade took of the label (knomiRimLabelPixel()), so the
+  // letters and their dark edge are drawn over the shaded picture, soft edges and all, with no staircase of 2 x 2 cells
+  // round them. Upright or upside down the frame is the picture upright; turned a quarter, each pixel is where it
+  // lands (quarterBand()); at other angles (the console's ROTDEG) they stay shaded.
+  void labelsOver(uint16_t *f) {
+    if (!gKnomiLiftOn || !gKnomiOverN || !rimQ) return;
+    const int q = quarterTurn();
+    if (q < 0) return;
+    for (int j = 0; j < gKnomiOverN; j++) {
+      const KnomiOver &o = gKnomiOver[j];
+      for (int i = 0; i < o.n; i++) {
+        const uint32_t v = o.px[i], at = v & 0x3FFFF;
+        const int cy = at / LCD_WIDTH, cx = at - cy * LCD_WIDTH;
+        const int x = q == 1 ? LCD_WIDTH - 1 - cy : q == 3 ? cy : cx, y = q == 1 ? cx : q == 3 ? LCD_HEIGHT - 1 - cx : cy;
+        const int qy = y < HALF ? y : LCD_HEIGHT - 1 - y, qx = x < HALF ? x : LCD_WIDTH - 1 - x;
+        if (qx < rimA[qy] || qx >= rimB[qy]) continue;  // (not in the shaded ring: as it was)
+        const int k = rimQ[rimOff[qy] + qx - rimA[qy]];
+        uint16_t &p = f[y * LCD_WIDTH + x];
+        const uint16_t s = knomiRimPixel(o.col[i], k);
+        if (p != s) continue;
+        p = knomiRimLabelPixel(s, k, v >> 18 & 31, v >> 23 & 31, o.ink);
       }
     }
   }
