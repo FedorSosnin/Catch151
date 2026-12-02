@@ -153,7 +153,7 @@ static void v2CloudScreen() {
   switch (cloudView()) {
     case CV_BUSY:
       clFrame(T(S_SC_TITLE));
-      clText(cloudWaiting() ? T(S_SC_ASKING) : T(S_SC_LOADING), 180, UI_INK, 4);
+      clText(cloudWaiting() ? T(S_SC_ASKING) : cloudLoading() ? T(S_SC_LOADING) : T(S_SC_GETTING), 180, UI_INK, 4);  // (NEW CODE: its own words)
       x = false;  // (it waits for its answer)
       break;
     case CV_REPLACE: {

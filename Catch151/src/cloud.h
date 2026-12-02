@@ -22,6 +22,7 @@ class Pet;
 #define CLOUD_UPLOAD_GAP_S 30      // ...and never closer than this (closing, sleeping, a SWAP)
 #define CLOUD_LOAD_POLL_MS 2000    // a load waiting for the other device's last minutes asks again after this
 #define CLOUD_RETRY_MS 60000UL     // a request that got no answer, tried again after this
+#define CLOUD_BUSY_GIVE_UP_MS 20000UL  // a code or NEW CODE waiting this long for a network to send it on: "No connection"
 #define CLOUD_RECHECK_MS 60000UL   // a touch after this long without a word from the server: is this game still here?
                                    // (the relay's nudge says at once; this is for when it couldn't)
 
@@ -55,6 +56,7 @@ bool cloudAvailable();           // false: this copy has no server (a test copy 
 bool cloudOffline();             // the last request got no answer
 bool cloudBusy();                // a request is on its way
 bool cloudWaiting();             // a load is waiting for the other device's last minutes
+bool cloudLoading();             // a code typed is on its way (else CV_BUSY is NEW CODE's)
 const char *cloudLabel();        // this device's name ("Mac 1A2B")
 const char *cloudCode();         // this game's code, "LAKE MOON FISH" ("" until the server gave it one)
 bool cloudSaved();               // the server has this game's save

@@ -44,6 +44,7 @@ static bool gWantState = false, gWantUpload = false;
 static bool gLoading = false, gWaiting = false;
 static char gTyped[CLOUD_CODE_LETTERS + 1] = "";  // the code being loaded
 static uint32_t gNextTry = 0, gNextPoll = 0, gLastContact = 0, gLastAsk = 0;
+static uint32_t gBusySince = 0;  // when the wait for an answer began (busy())
 static uint32_t gSig = 0;  // who's with you, the Pokedex: a change uploads soon (SWAP, RAISE, evolving, a catch)
 
 // ----- small JSON, for flat answers -----
@@ -236,6 +237,7 @@ bool cloudAvailable() { return gAvail; }
 bool cloudOffline() { return gOffline; }
 bool cloudBusy() { return gInFlight != OP_NONE; }
 bool cloudWaiting() { return gLoading && gWaiting; }
+bool cloudLoading() { return gLoading; }
 const char *cloudLabel() { return gLabel; }
 const char *cloudCode() { return gNeedCode ? "" : gCode; }
 bool cloudSaved() { return gGame[0] && gUpt; }
@@ -285,6 +287,12 @@ static void show(CloudMsg m) {
   gView = CV_MESSAGE;
   gMsg = m;
 }
+// the screen that waits for its answer (a code on its way, NEW CODE): it has no X, so it always ends, in the answer, or
+// in "No connection" when there's none (cloudNetDone()) or no request can even start (cloudLoop())
+static void busy() {
+  gView = CV_BUSY;
+  gBusySince = millis();
+}
 
 // Another device loaded this game: this one goes back to the four starters (Fedor: "the other device should no longer
 // have the original anymore and should go back to the first title screen with the 4 pokemon"), and says where it went
@@ -312,6 +320,10 @@ void cloudNetDone(int status, const std::string &body) {
       gLoading = gWaiting = false;
       show(CM_OFFLINE);
     }
+    // NEW CODE with no answer said nothing and waited for good: no X, the requests failing a minute apart (Fedor's XL,
+    // 2026-12-02, "stuck on save code screen"). It says so now. The new code is still asked for a minute later: the
+    // server may have made it, and the old one then works no more
+    if (op == OP_CODE && gView == CV_BUSY && !gLoading) show(CM_OFFLINE);  // (a load waiting behind it goes on)
     return;
   }
   gOffline = false;
@@ -432,6 +444,13 @@ void cloudNetDone(int status, const std::string &body) {
 
 void cloudLoop(uint32_t nowMs) {
   cloudNetPoll();
+  if (gView == CV_BUSY && gInFlight == OP_NONE && !cloudNetReady() && nowMs - gBusySince >= CLOUD_BUSY_GIVE_UP_MS) {
+    // waiting for a request that can't even start (no network): no waiting for good either. It was never sent, so
+    // nothing's asked for later: a load stops, and NEW CODE keeps the code there is (one with none still gets its first)
+    gLoading = gWaiting = false;
+    if (gCode[0]) gNeedCode = false;
+    show(CM_OFFLINE);
+  }
   if (!gAvail || gInFlight != OP_NONE || !cloudNetReady()) return;
   if (gLoading) {  // the player's own: no waiting after a failure
     if ((int32_t)(nowMs - gNextPoll) >= 0) startLoad();
@@ -552,19 +571,19 @@ void cloudEnterCode(const char *letters) {
     gLoading = true;
     gWaiting = false;
     gNextPoll = 0;
-    gView = CV_BUSY;
+    busy();
     return;
   }
   gLoading = true;
   gWaiting = false;
   gNextPoll = 0;
-  gView = CV_BUSY;
+  busy();
   if (cloudNetReady()) startLoad();
 }
 void cloudNewCode() {
   if (!gGame[0]) return;
   gNeedCode = true;  // (the old one goes as the new one comes)
-  gView = CV_BUSY;
+  busy();
   gNextTry = 0;
 }
 void cloudClose() {
@@ -605,5 +624,5 @@ void cloudTestReset() {
   gMsg = CM_NONE;
   gNowUtc = gNowAt = 0;
   gOffline = gWantState = gWantUpload = gLoading = gWaiting = false;
-  gNextTry = gNextPoll = gLastContact = gLastAsk = gSig = 0;
+  gNextTry = gNextPoll = gLastContact = gLastAsk = gSig = gBusySince = 0;
 }

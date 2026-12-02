@@ -494,6 +494,61 @@ TEST(cloud, new_code_replaces_the_one_shown) {
   CHECK_EQ(std::string(cloudCode()), std::string("BEAR CAKE DUSK"));
 }
 
+// Fedor's XL, 2026-12-02 ("stuck on save code screen"): NEW CODE's requests got no answer, a minute apart, and its
+// screen (no X) waited for good. It says "No connection" and closes; the new code is still asked for after
+TEST(cloud, new_code_with_no_answer_says_so_and_closes) {
+  Pet p;
+  withCode(p);
+  cloudNewCode();
+  CHECK(!cloudLoading());  // (its own words: "Getting its new code...")
+  tick();
+  CHECK_EQ(asked(), gamePath("/code").insert(0, "POST "));
+  answer(0, "");
+  CHECK_EQ(cloudView(), CV_MESSAGE);
+  CHECK_EQ(cloudMessage(), CM_OFFLINE);
+  cloudClose();
+  CHECK_EQ(cloudView(), CV_NONE);
+  CHECK_EQ(std::string(cloudCode()), std::string(""));  // (the server may have made the new one: the old may not work)
+  tick(61000);
+  CHECK_EQ(asked(), gamePath("/code").insert(0, "POST "));
+  answer(200, j("\"code\":\"BEAR CAKE DUSK\""));
+  CHECK_EQ(cloudView(), CV_NONE);
+  CHECK_EQ(std::string(cloudCode()), std::string("BEAR CAKE DUSK"));
+}
+
+// ...and with no network to send it on at all, it gives up after a while: nothing was sent, so the code stays
+TEST(cloud, new_code_or_a_load_with_no_network_gives_up) {
+  Pet p;
+  withCode(p);
+  net.up = false;
+  cloudNewCode();
+  tick(CLOUD_BUSY_GIVE_UP_MS - 1000);
+  CHECK_EQ(cloudView(), CV_BUSY);
+  tick(2000);
+  CHECK_EQ(cloudView(), CV_MESSAGE);
+  CHECK_EQ(cloudMessage(), CM_OFFLINE);
+  cloudClose();
+  CHECK_EQ(std::string(cloudCode()), std::string("LAKE MOON FISH"));
+  net.up = true;
+  tick(61000);
+  CHECK(asked() != gamePath("/code").insert(0, "POST "));
+  // a code typed with no network: the same
+  net.up = false;
+  cloudLoadGame();
+  cloudReplaceYes();
+  cloudEnterCode("bear cake dusk");
+  CHECK_EQ(cloudView(), CV_BUSY);
+  CHECK(cloudLoading());
+  tick(CLOUD_BUSY_GIVE_UP_MS + 1000);
+  CHECK_EQ(cloudView(), CV_MESSAGE);
+  CHECK_EQ(cloudMessage(), CM_OFFLINE);
+  CHECK(!cloudLoading());
+  net.up = true;
+  if (net.open) answer(200, j("\"ok\":1"));  // (whatever went out once the network was back)
+  tick(1000);
+  CHECK(asked() != std::string("POST /v1/load"));  // (the load stopped: nothing goes out for it later)
+}
+
 TEST(cloud, start_over_lets_the_old_game_go_and_the_new_one_gets_a_code) {
   Pet p;
   withCode(p);
