@@ -2007,6 +2007,36 @@ static void testTapOnPress() {
   press(233, 422, false);
 }
 
+// Dungeon Crawler: a finger held still walks; slid up from there before it lifts (to walk the other way), it stays in
+// the game. The swipe up out of it is for a touch that didn't walk (Fedor, 2026-12-01: the game closing by itself)
+static void testDungeonWalkStays() {
+  extern bool dungeonOpen, dnHeld;
+  hostSerialPush("NOSAVE");
+  hostSerialPush("AWAKE");
+  runTicks(100);
+  hostSerialPush("DUNGEON");
+  runTicks(300);
+  CHECK(dungeonOpen);
+  hostPointer(233, 420, true);  // held still under your Pokemon: it walks down
+  runTicks(550);
+  CHECK(dnHeld);
+  for (int k = 1; k <= 6; k++) {  // then up, 120 px, lifted within a second of the touch: a swipe up, before
+    hostPointer(233, 420 - k * 20, true);
+    runTicks(20);
+  }
+  hostPointer(233, 300, false);
+  runTicks(300);
+  CHECK(dungeonOpen);
+  hostPointer(233, 400, true);  // a quick swipe up that didn't walk: out
+  for (int k = 1; k <= 8; k++) {
+    hostPointer(233, 400 - k * 30, true);
+    runTicks(16);
+  }
+  hostPointer(233, 160, false);
+  runTicks(300);
+  CHECK(!dungeonOpen);
+}
+
 static void testFishKinds() {
   extern Pet pet;
   extern void scoreReportAll();
@@ -2255,6 +2285,7 @@ int main() {
   testDexPage();
   testSnapLens();
   testStartup();
+  testDungeonWalkStays();
   testXlFrames();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;

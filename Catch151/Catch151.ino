@@ -2075,7 +2075,9 @@ void handleTouch() {
           gameTap(tXl, tYl);  // the control under the finger when it lifted
         } else if (bmOpen && matchDrag(tX0, tY0, tXl, tYl)) {
           // BerryMatch: a drag on the board is a piece swiped, not a swipe out of the game
-        } else if (swipeUpQuit(tX0, tY0, tXl, tYl, millis() - tStart) && !battleOpen) {  // V2: no swipe out of a battle
+        } else if (swipeUpQuit(tX0, tY0, tXl, tYl, millis() - tStart) && !battleOpen &&  // V2: no swipe out of a battle
+                   !(dungeonOpen && dnHeld)) {  // ...nor of Dungeon Crawler by a finger that walked (held still, then
+                                                // slid up to turn: Fedor, 2026-12-01, the game closing by itself)
           if (zoneScreen) zoneBack();  // (Fedor: "you can swipe out of a battle. Which means you can cancel out a run")
           else quitGame();
         } else if (zoneScreen && abs(tXl - tX0) >= 40 && abs(tYl - tY0) < abs(tXl - tX0)) {
