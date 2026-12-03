@@ -378,15 +378,16 @@ static inline void v2SnowBlock(uint16_t *fb, int x, int y, int w, int h, uint16_
 // start was the slow part on the boards (Fedor: "Can we improve those FPS numbers with the snow? Especially on the
 // knomi?")
 struct V2Flake { int16_t x0, y0; uint8_t kind, speed, amp; uint16_t per, ph; };
-static V2Flake v2Flakes[V2_SNOW_N];
-static bool v2FlakesMade = false;
+static V2Flake *v2Flakes = nullptr;  // (in PSRAM: nothing from the Knomi's internal RAM)
 static const int8_t V2_SIN64[64] = {  // a sine, 64 steps a turn, -127..127
   0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126, 127, 126, 125, 122, 117, 112, 106, 98,
   90, 81, 71, 60, 49, 37, 25, 12, 0, -12, -25, -37, -49, -60, -71, -81, -90, -98, -106, -112, -117, -122, -125, -126,
   -127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12,
 };
 #define V2_SNOW_SPAN (V2_W + 40)  // a flake falls this far, from 20 over the top to 20 under the bottom, then again
-static void v2FlakesMake() {
+static bool v2FlakesMake() {
+  v2Flakes = (V2Flake *)ps_malloc(V2_SNOW_N * sizeof(V2Flake));
+  if (!v2Flakes) return false;
   for (int i = 0; i < V2_SNOW_N; i++) {
     uint32_t h = (uint32_t)(i + 1) * 2654435761u;
     h ^= h >> 15;
@@ -399,7 +400,7 @@ static void v2FlakesMake() {
     f.ph = (uint16_t)((h >> 12) % 628 * f.per / 628);
     f.amp = f.kind == 2 ? 14 : 9;
   }
-  v2FlakesMade = true;
+  return true;
 }
 // a flake's row of pixel art, each run of #s one stretch of the frame (2 px a pixel)
 static inline void v2FlakeRow(uint16_t *fb, const char *row, int x, int y, uint16_t c) {
@@ -416,7 +417,7 @@ static inline void v2FlakeRow(uint16_t *fb, const char *row, int x, int y, uint1
 static void v2SnowDraw(uint32_t now) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   if (!fb) return;
-  if (!v2FlakesMade) v2FlakesMake();
+  if (!v2Flakes && !v2FlakesMake()) return;
   const uint16_t white = C565(0xff, 0xff, 0xff), pale = C565(0xdc, 0xea, 0xf8);
   const uint32_t sec = now / 1000, ms = now % 1000;  // (sec * speed stays in 32 bits for 49 days)
   for (int i = 0; i < V2_SNOW_N; i++) {
