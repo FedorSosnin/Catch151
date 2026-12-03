@@ -202,7 +202,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Sin conexi\242n. Int\202ntalo m\240s tarde.",
     "Esa partida es de una versi\242n m\240s nueva. Actualiza el juego primero.",
     "Algo sali\242 mal. Int\202ntalo m\240s tarde.", "OK", "Tu Pokemon",
-    "Tienes %s!", "Bolsa llena!", "Toca uno para usarlo", "Tu bolsa est\240 vac\241a", "Golpes m\240s fuertes!", "Sigue la flecha!", "Nadie se acerca!", "Ahora no!", "Toca tu Pokemon!", "Cura tus PS", "3 golpes el doble", "Muestra la escalera", "Aleja a los Pokemon", "2 casillas por toque", "CARAMELO", "A toda velocidad!", "Fiestas",
+    "Tienes %s!", "Bolsa llena!", "Toca uno para usarlo", "Tu bolsa est\240 vac\241a", "Golpes m\240s fuertes!", "Sigue la flecha!", "Nadie se acerca!", "Ahora no!", "Toca tu Pokemon!", "Cura tus PS", "3 golpes el doble", "Muestra la escalera", "Aleja a los Pokemon", "2 casillas por toque", "CARAMELO", "A toda velocidad!", "FX festivos",
   },
   // ---------------- EN ----------------
   {
@@ -396,7 +396,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Too many tries. Try again later.", "No connection. Try again later.",
     "That game is from a newer version. Update the game first.", "Something went wrong. Try again later.", "OK",
     "Your Pokemon",
-    "Got %s!", "Bag full!", "Tap one to use it", "Your bag is empty", "Stronger hits!", "Follow the arrow!", "Nobody comes near!", "Not now!", "Tap your Pokemon!", "Heals your HP", "3 hits twice as hard", "Shows the way down", "Keeps Pokemon away", "2 tiles per tap", "CANDY", "Speed burst!", "Holidays",
+    "Got %s!", "Bag full!", "Tap one to use it", "Your bag is empty", "Stronger hits!", "Follow the arrow!", "Nobody comes near!", "Not now!", "Tap your Pokemon!", "Heals your HP", "3 hits twice as hard", "Shows the way down", "Keeps Pokemon away", "2 tiles per tap", "CANDY", "Speed burst!", "Holiday FX",
   },
   // ---------------- FR ----------------
   {
@@ -594,7 +594,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pas de connexion. R\202essaie plus tard.",
     "Cette partie vient d'une version plus r\202cente. Mets d'abord le jeu \205 jour.",
     "Un probl\212me est survenu. R\202essaie plus tard.", "OK", "Ton Pokemon",
-    "Trouv\202: %s!", "Sac plein!", "Touche pour l'utiliser", "Ton sac est vide", "Coups plus forts!", "Suis la fl\212che!", "Personne n'approche!", "Pas maintenant!", "Touche ton Pokemon!", "Soigne tes PV", "3 coups 2x plus forts", "Montre l'escalier", "Eloigne les Pokemon", "2 cases par pas", "BONBON", "A toute vitesse!", "F\210tes",
+    "Trouv\202: %s!", "Sac plein!", "Touche pour l'utiliser", "Ton sac est vide", "Coups plus forts!", "Suis la fl\212che!", "Personne n'approche!", "Pas maintenant!", "Touche ton Pokemon!", "Soigne tes PV", "3 coups 2x plus forts", "Montre l'escalier", "Eloigne les Pokemon", "2 cases par pas", "BONBON", "A toute vitesse!", "FX de f\210tes",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -795,7 +795,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Zu viele Versuche. Versuch es sp\204ter.", "Keine Verbindung. Versuch es sp\204ter.",
     "Das Spiel ist von einer neueren Version. Aktualisiere zuerst das Spiel.",
     "Etwas ging schief. Versuch es sp\204ter.", "OK", "Dein Pokemon",
-    "%s gefunden!", "Tasche voll!", "Tippe zum Benutzen", "Deine Tasche ist leer", "St\204rkere Treffer!", "Folge dem Pfeil!", "Keiner kommt nah!", "Jetzt nicht!", "Tippe auf dein Pokemon!", "Heilt deine KP", "3 Treffer doppelt", "Zeigt die Treppe", "H\204lt Pokemon fern", "2 Felder pro Tipp", "BONBON", "Turbo!", "Feiertage",
+    "%s gefunden!", "Tasche voll!", "Tippe zum Benutzen", "Deine Tasche ist leer", "St\204rkere Treffer!", "Folge dem Pfeil!", "Keiner kommt nah!", "Jetzt nicht!", "Tippe auf dein Pokemon!", "Heilt deine KP", "3 Treffer doppelt", "Zeigt die Treppe", "H\204lt Pokemon fern", "2 Felder pro Tipp", "BONBON", "Turbo!", "Feiertags-FX",
   },
   // ---------------- IT ----------------
   {
@@ -991,7 +991,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Troppi tentativi. Riprova pi\227 tardi.", "Nessuna connessione. Riprova pi\227 tardi.",
     "Quella partita \212 di una versione pi\227 nuova. Prima aggiorna il gioco.",
     "Qualcosa \212 andato storto. Riprova pi\227 tardi.", "OK", "Il tuo Pokemon",
-    "Hai trovato %s!", "Borsa piena!", "Toccane uno per usarlo", "La borsa \212 vuota", "Colpi pi\243 forti!", "Segui la freccia!", "Nessuno si avvicina!", "Non ora!", "Tocca il tuo Pokemon!", "Cura i tuoi PS", "3 colpi il doppio", "Mostra le scale", "Tiene via i Pokemon", "2 caselle a tocco", "CARAMELLA", "A tutta velocit\205!", "Feste",
+    "Hai trovato %s!", "Borsa piena!", "Toccane uno per usarlo", "La borsa \212 vuota", "Colpi pi\243 forti!", "Segui la freccia!", "Nessuno si avvicina!", "Non ora!", "Tocca il tuo Pokemon!", "Cura i tuoi PS", "3 colpi il doppio", "Mostra le scale", "Tiene via i Pokemon", "2 caselle a tocco", "CARAMELLA", "A tutta velocit\205!", "FX festivi",
   },
   // ---------------- PT ----------------
   {
@@ -1187,7 +1187,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Esse \202 o c\242digo deste jogo: ele j\240 est\240 aqui.", "Tentativas demais. Tente mais tarde.",
     "Sem conexao. Tente mais tarde.", "Esse jogo \202 de uma versao mais nova. Atualize o jogo primeiro.",
     "Algo deu errado. Tente mais tarde.", "OK", "Seu Pokemon",
-    "Apanhaste %s!", "Saco cheio!", "Toca num para usar", "O saco est\240 vazio", "Golpes mais fortes!", "Segue a seta!", "Nenhum se aproxima!", "Agora nao!", "Toca no teu Pokemon!", "Cura os teus PS", "3 golpes a dobrar", "Mostra as escadas", "Afasta os Pokemon", "2 casas por toque", "DOCE", "A toda a velocidade!", "Festas",
+    "Apanhaste %s!", "Saco cheio!", "Toca num para usar", "O saco est\240 vazio", "Golpes mais fortes!", "Segue a seta!", "Nenhum se aproxima!", "Agora nao!", "Toca no teu Pokemon!", "Cura os teus PS", "3 golpes a dobrar", "Mostra as escadas", "Afasta os Pokemon", "2 casas por toque", "DOCE", "A toda a velocidade!", "FX festivos",
   },
   // ---------------- JA ----------------
   {
@@ -1399,7 +1399,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "あたらしい ポケモンを えらぶか、コードで ゲームを よみこもう。", "その コードは つかえなかったよ。3つの ことばを たしかめてね。", "それは この ゲームの コードだよ。もう ここに あるよ。",
     "試しすぎです。あとでもう一度。", "接続できません。あとでもう一度。", "その ゲームは あたらしい バージョンの ものだよ。さきに ゲームを アップデートしてね。", "うまくいきませんでした。あとでもう一度。",
     "OK", "あなたのポケモン",
-    "%sを ゲット!", "バッグが いっぱい!", "タッチして つかおう", "バッグは からっぽ", "こうげきが つよくなった!", "やじるしの ほうへ!", "だれも よってこない!", "いまは つかえない!", "ポケモンに タッチ!", "HPを かいふく", "3かい こうげき 2ばい", "かいだんを おしえる", "ポケモンを よせつけない", "1かいで 2マス すすむ", "アメ", "スピード アップ!", "ホリデー",
+    "%sを ゲット!", "バッグが いっぱい!", "タッチして つかおう", "バッグは からっぽ", "こうげきが つよくなった!", "やじるしの ほうへ!", "だれも よってこない!", "いまは つかえない!", "ポケモンに タッチ!", "HPを かいふく", "3かい こうげき 2ばい", "かいだんを おしえる", "ポケモンを よせつけない", "1かいで 2マス すすむ", "アメ", "スピード アップ!", "ホリデーFX",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1592,7 +1592,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%s은 %s에서 불러왔어요.", "%s은 다른 기기에서 불러왔어요.", "새 포켓몬을 고르거나, 코드로 게임을 불러와요.", "그 코드는 안 됐어요. 단어 3개를 확인해 보세요.",
     "이 게임의 코드예요. 이미 여기 있어요.", "시도가 너무 많아요. 나중에 다시 해 보세요.", "연결 안 됨. 나중에 다시 해 보세요.",
     "그 게임은 더 새 버전이에요. 먼저 게임을 업데이트하세요.", "문제가 생겼어요. 나중에 다시 해 보세요.", "OK", "내 포켓몬",
-    "%s 획득!", "가방이 꽉 찼어요!", "눌러서 사용해요", "가방이 비었어요", "공격이 세졌어요!", "화살표를 따라가요!", "아무도 안 다가와요!", "지금은 못 써요!", "포켓몬을 눌러요!", "HP를 회복해요", "3번 공격이 2배", "계단을 알려줘요", "포켓몬이 못 다가와요", "한 번에 2칸 이동", "사탕", "스피드 업!", "홀리데이",
+    "%s 획득!", "가방이 꽉 찼어요!", "눌러서 사용해요", "가방이 비었어요", "공격이 세졌어요!", "화살표를 따라가요!", "아무도 안 다가와요!", "지금은 못 써요!", "포켓몬을 눌러요!", "HP를 회복해요", "3번 공격이 2배", "계단을 알려줘요", "포켓몬이 못 다가와요", "한 번에 2칸 이동", "사탕", "스피드 업!", "홀리데이 FX",
   },
 };
 

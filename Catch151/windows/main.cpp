@@ -1026,7 +1026,7 @@ static void showMenu(POINT at) {
   for (int i = 0; i < 3; i++) AppendMenuW(sizes, MF_STRING | (gSize == kSizes[i] ? MF_CHECKED : 0), ID_SIZE0 + i, names[i]);
   AppendMenuW(m, MF_POPUP, (UINT_PTR)sizes, L"Size");
   AppendMenuW(m, MF_STRING | (gCrt ? MF_CHECKED : 0), ID_CRT, L"CRT Screen");
-  AppendMenuW(m, MF_STRING | (hostHolidays() ? MF_CHECKED : 0), ID_HOLIDAYS, L"Holidays");  // the hats, the snow, the carol
+  AppendMenuW(m, MF_STRING | (hostHolidays() ? MF_CHECKED : 0), ID_HOLIDAYS, L"Holiday FX");  // the hats, the snow, the carol
   // the same setting as the game's SND button on the clock screen, saved with the game
   AppendMenuW(m, MF_STRING | (hostSoundEnabled() ? 0 : MF_CHECKED), ID_MUTE, L"Mute Sound");
   // V2's music: the same setting as the Music row on the settings page, off or its level

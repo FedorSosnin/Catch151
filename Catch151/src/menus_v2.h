@@ -654,12 +654,7 @@ static void v2Clock(const char *langCode) {
     setCur(276, 256);
     printT(T(S_MIN));
   }
-  if (!locked) {  // being set: sound, left (the Knomi), and the language, right, both one tap; OK
-#if !HAS_MUSIC
-    bool snd = audioEnabled();
-    v2LabelButton(37, LANG_PILL_Y + 3, 127, LANG_PILL_Y + LANG_PILL_H - 3, snd ? T(S_SND_ON) : T(S_SND_OFF),
-                  snd ? C565(0x58, 0xb8, 0x68) : C565(0x8e, 0x8c, 0x96));
-#endif
+  if (!locked) {  // being set: the language, right, one tap; OK (no sound pill: the Knomi has no speaker)
     char lp[10];
     snprintf(lp, sizeof(lp), "%s >", langCode);
     v2LabelButton(LANG_PILL_X + 3, LANG_PILL_Y + 3, LANG_PILL_X + LANG_PILL_W - 3, LANG_PILL_Y + LANG_PILL_H - 3, lp,

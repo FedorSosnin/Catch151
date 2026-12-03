@@ -73,7 +73,7 @@
   <button id="crtBtn" type="button" hidden>CRT: On</button>
   <button id="sound" type="button">Sound: On</button>
   <button id="music" type="button" hidden>Music: High</button>
-  <button id="holidays" type="button">Holidays: On</button>
+  <button id="holidays" type="button">Holiday FX: On</button>
   <button id="auto" type="button">Auto-update: On</button>
   <button id="vibe" type="button" hidden>Vibration: On</button>
   <button id="export" type="button">Export save</button>
@@ -156,7 +156,7 @@ function startGame() {
     updateAutoButton();
     updateMusicButton();
     setInterval(updateMusicButton, 1000);  // (the game's own switch may change it)
-    setInterval(updateAutoButton, 1000);  // (and the Holidays switch on its Settings page)
+    setInterval(updateAutoButton, 1000);  // (and the Holiday FX switch on its Settings page)
   });
 }
 
@@ -715,7 +715,7 @@ setInterval(() => {
 const autoBtn = document.getElementById('auto');
 function updateAutoButton() {
   autoBtn.textContent = 'Auto-update: ' + (Module._webAutoUpdate() ? 'On' : 'Off');
-  holidaysBtn.textContent = 'Holidays: ' + (Module._webHolidays() ? 'On' : 'Off');  // (the game's Settings can change it too)
+  holidaysBtn.textContent = 'Holiday FX: ' + (Module._webHolidays() ? 'On' : 'Off');  // (the game's Settings can change it too)
 }
 // the holidays' decorations (the hats, the snow, the carol): the same switch as the game's Settings page has
 const holidaysBtn = document.getElementById('holidays');

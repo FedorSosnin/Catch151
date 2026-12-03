@@ -22,20 +22,15 @@ static const char *const V2_LANG_NAMES[LANG_COUNT] = { "Espa\244ol", "English", 
 #define V2_SET_LINE_Y 204    // a line between the time and the rows
 #define V2_SET_ROW_X0 92     // the rows: a tap anywhere on one is its control's
 #define V2_SET_ROW_X1 374
-#if !V2_SET_KNOMI_ROWS  // not the Knomi: the sound has its own page (sound_v2.h, the ring's speaker), so the language is the
-               // first row (Fedor: "this screen is a mess"; until 2026-11-22 a slider each for the sound and the music)
+// The rows, the same on every device: the Language, then Holiday FX. No Sound row: a computer, the web and the XL have
+// the Sound page (sound_v2.h, its sliders), and the Knomi has no speaker, so its switch did nothing (Fedor: "no need
+// for a sound switch for Knomi"; until 2026-11-22 a slider each for the sound and the music here)
 #define V2_LANG_Y 220        // the Language row: its button's top
-#define V2_HOL_Y 266         // the Holidays row: its switch's top (holiday_v2.h; Fedor: "a toggle somewhere for holiday
+#define V2_HOL_Y 266         // the Holiday FX row: its switch's top (holiday_v2.h; Fedor: "a toggle somewhere for holiday
                              // mode ... so that people can turn it off")
 #define V2_SET_ROW_H 36
-#else  // the Knomi: Sound, Language and Holidays, each row 30 high (a switch 60 x 30) so START OVER still fits under
-#define V2_SND_Y 212         // the Sound row: its switch's top
-#define V2_LANG_Y 250        // the Language row: its button's top
-#define V2_HOL_Y 288         // the Holidays row
-#define V2_SET_ROW_H 30
-#endif
-#define V2_SET_SW_W (2 * V2_SET_ROW_H)    // a row's switch, its right edge with the Language button's
-#define V2_SND_SW_X (364 - V2_SET_SW_W)
+#define V2_SET_SW_W 72       // its switch, its right edge with the Language button's
+#define V2_SET_SW_X 292
 #define V2_LANG_BTN_X0 210
 #define V2_LANG_BTN_X1 370
 
@@ -115,20 +110,13 @@ static void v2SettingsRows() {
     printT(T(S_SET_AUTO));
   }
   gfx->fillRect(V2_SET_ROW_X0 + 2, V2_SET_LINE_Y, V2_SET_ROW_X1 - V2_SET_ROW_X0 - 4, 2, C565(0xd8, 0xd2, 0xbd));
-#if V2_SET_KNOMI_ROWS  // (the Knomi: a switch; elsewhere the Sound page)
-  v2SetLabel(T(S_SOUND), V2_SND_Y);
-  {
-    V2_HOVER(V2_SND_SW_X, V2_SND_Y, V2_SET_SW_W, V2_SET_ROW_H);
-    v2Switch(V2_SND_SW_X, V2_SND_Y, audioEnabled(), V2_SET_ROW_H);
-  }
-#endif
   v2SetLabel(T(S_LANGUAGE), V2_LANG_Y);
   snprintf(b, sizeof(b), "%s >", V2_LANG_NAMES[gLang]);
   V2_HOVER(V2_LANG_BTN_X0, V2_LANG_Y, V2_LANG_BTN_X1 - V2_LANG_BTN_X0, V2_SET_ROW_H);
   v2LabelButton(V2_LANG_BTN_X0, V2_LANG_Y, V2_LANG_BTN_X1, V2_LANG_Y + V2_SET_ROW_H, b, C565(0x4f, 0x93, 0xc4));
   v2SetLabel(T(S_HOLIDAYS), V2_HOL_Y);  // the holidays' hats, snow and carol (holiday_v2.h)
-  V2_HOVER(V2_SND_SW_X, V2_HOL_Y, V2_SET_SW_W, V2_SET_ROW_H);
-  v2Switch(V2_SND_SW_X, V2_HOL_Y, holidaysOn, V2_SET_ROW_H);
+  V2_HOVER(V2_SET_SW_X, V2_HOL_Y, V2_SET_SW_W, V2_SET_ROW_H);
+  v2Switch(V2_SET_SW_X, V2_HOL_Y, holidaysOn);
 }
 static bool v2InRow(int16_t x, int16_t y, int y0) {
   return x >= V2_SET_ROW_X0 && x <= V2_SET_ROW_X1 && y >= y0 - 6 && y <= y0 + V2_SET_ROW_H + 6;
@@ -144,13 +132,6 @@ static void v2SettingsTap(int16_t x, int16_t y) {
       sfxPlay(SFX_TAP);
       tzPickerOpen();
     }
-    return;
-  }
-#endif
-#if V2_SET_KNOMI_ROWS
-  if (v2InRow(x, y, V2_SND_Y)) {
-    audioSetEnabled(!audioEnabled());
-    if (audioEnabled()) sfxPlay(SFX_TAP);  // confirms when turned on
     return;
   }
 #endif
@@ -174,14 +155,11 @@ static bool v2SettingsPress(int16_t x, int16_t y, PressTarget &t) {
     return x >= x0 - 6 && x <= x1 + 6 && v2PressSet(t, x0, V2_SET_TZ_Y0, x1 - x0, V2_SET_TZ_Y1 - V2_SET_TZ_Y0, b);
   }
 #endif
-#if V2_SET_KNOMI_ROWS
-  if (v2InRow(x, y, V2_SND_Y)) return v2PressSet(t, V2_SND_SW_X, V2_SND_Y, V2_SET_SW_W, V2_SET_ROW_H, T(S_SOUND));
-#endif
   if (v2InRow(x, y, V2_LANG_Y)) {
     snprintf(b, sizeof(b), "%s >", V2_LANG_NAMES[gLang]);
     return v2PressSet(t, V2_LANG_BTN_X0, V2_LANG_Y, V2_LANG_BTN_X1 - V2_LANG_BTN_X0, V2_SET_ROW_H, b);
   }
-  if (v2InRow(x, y, V2_HOL_Y)) return v2PressSet(t, V2_SND_SW_X, V2_HOL_Y, V2_SET_SW_W, V2_SET_ROW_H, T(S_HOLIDAYS));
+  if (v2InRow(x, y, V2_HOL_Y)) return v2PressSet(t, V2_SET_SW_X, V2_HOL_Y, V2_SET_SW_W, V2_SET_ROW_H, T(S_HOLIDAYS));
 #ifdef BOARD_KNOMI_V2  // START OVER (it asks with the Knomi's own question)
   if (x >= V2_RESET_X0 && x <= V2_RESET_X1 && y >= V2_RESET_Y0 && y <= V2_RESET_Y1)
     return v2PressSet(t, V2_RESET_X0, V2_RESET_Y0, V2_RESET_X1 - V2_RESET_X0, V2_RESET_Y1 - V2_RESET_Y0, T(S_RESET_BTN));

@@ -7485,13 +7485,6 @@ void clockTap(int16_t x, int16_t y) {
     return;
   }
   if (y >= LANG_PILL_Y && y <= LANG_PILL_Y + LANG_PILL_H) {
-#if !HAS_MUSIC  // (elsewhere the Sound page has it)
-    if (x >= 34 && x < 130) {                  // sound switch
-      audioSetEnabled(!audioEnabled());
-      if (audioEnabled()) sfxPlay(SFX_TAP);    // confirms when turned on
-      return;
-    }
-#endif
     if (x >= LANG_PILL_X && x < LANG_PILL_X + LANG_PILL_W) {  // cycles language
       setLang((Lang)((gLang + 1) % LANG_COUNT));
       applyLangFont();  // the font changes with the language
@@ -10671,9 +10664,6 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
       return false;
     }
     if (y >= LANG_PILL_Y && y <= LANG_PILL_Y + LANG_PILL_H) {
-#if !HAS_MUSIC
-      if (x >= 34 && x < 130) return pressSet(t, 34, LANG_PILL_Y, 96, LANG_PILL_H, audioEnabled() ? T(S_SND_ON) : T(S_SND_OFF));
-#endif
       if (x >= LANG_PILL_X && x < LANG_PILL_X + LANG_PILL_W) {
         snprintf(buf, sizeof(buf), "%s >", LANG_CODES[gLang]);
         return pressSet(t, LANG_PILL_X, LANG_PILL_Y, LANG_PILL_W, LANG_PILL_H, buf);
