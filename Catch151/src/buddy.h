@@ -160,9 +160,10 @@ inline void boardAskMsg(BuddyMsg &m, uint32_t from, uint8_t game = BOARD_ALL) {
   m.turn = BOARD_SEASON;
 }
 // a BM_BOARD from the relay (buddyParse() lets only the relay's through) to its game's best three; false (b untouched)
-// if it doesn't make sense
+// if it doesn't make sense. Every game has one, Who's That? (1) too since 2.3.2 (2.3.2 itself still refused its three
+// here, so its page never showed them: Fedor, "devices arent showing the leaderboard for Whos that")
 inline bool boardFrom(const BuddyMsg &m, BoardTop &b) {
-  if (m.type != BM_BOARD || m.kind > 8 || m.kind == 1 || m.move > BOARD_TOP) return false;  // (8: Pic Snap's)
+  if (m.type != BM_BOARD || m.kind > 8 || m.move > BOARD_TOP) return false;  // (8: Pic Snap's)
   BoardTop t;
   memset(&t, 0, sizeof(t));
   t.n = m.move;

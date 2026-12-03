@@ -353,6 +353,16 @@ TEST(buddy, the_board_keeps_only_what_it_was_sent) {
   CHECK_EQ((int)b.n, 0);  // nobody yet
 }
 
+// Who's That?'s best three (since 2.3.2, its points for speed): taken as every game's are (2.3.2 refused them, so the
+// devices' page for it stayed empty)
+TEST(buddy, the_board_takes_whos_thats_three) {
+  BuddyMsg m = boardMsg(1, 3);
+  BoardTop b;
+  CHECK(boardFrom(m, b));
+  CHECK_EQ((int)b.n, 3);
+  CHECK(b.tag[0][0]);
+}
+
 TEST(buddy, the_board_names_reel_fishings_first_fish) {
   BuddyMsg m = boardMsg(5, 2);
   m.dex = 131, m.shiny = 1;
@@ -369,9 +379,7 @@ TEST(buddy, the_board_refuses_what_cant_be) {
   memset(&keep, 0, sizeof(keep));
   keep.n = 2;
   b = keep;
-  BuddyMsg m = boardMsg(1, 3);
-  CHECK(!boardFrom(m, b));  // Who's That? keeps no score
-  m = boardMsg(9, 3);
+  BuddyMsg m = boardMsg(9, 3);
   CHECK(!boardFrom(m, b));  // no such game
   m = boardMsg(6, 4);
   CHECK(!boardFrom(m, b));  // more than three
