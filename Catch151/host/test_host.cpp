@@ -1528,6 +1528,18 @@ static void testGame() {
     runTicks(200);
     CHECK(hostMusicWanted() == MUS_HOME || hostMusicWanted() == MUS_NIGHT);
     CHECK(holidayPx(hatRed) == 0);
+    // the Holidays switch (Settings, the apps' menu, the web page's button): off, no holidays by the date either; on
+    // by default, and kept
+    CHECK(hostHolidays());
+    hostSetHolidays(false);
+    hostSerialPush("HOLIDAY AUTO");
+    runTicks(200);
+    CHECK(!hostHolidays());
+    CHECK(hostMusicWanted() == MUS_HOME || hostMusicWanted() == MUS_NIGHT);
+    CHECK(holidayPx(hatRed) == 0);
+    hostSetHolidays(true);
+    hostSerialPush("HOLIDAY 0");
+    runTicks(50);
     hostSerialPush("ZONES");
     runTicks(200);
     CHECK(hostMusicWanted() == MUS_TRAVEL);

@@ -643,6 +643,10 @@ static NSCursor *fingerCursor(bool pressed) {
   NSMenuItem *crt = [menu addItemWithTitle:@"CRT Screen" action:@selector(toggleCrt:) keyEquivalent:@""];
   crt.target = self;
   crt.state = gCrt ? NSControlStateValueOn : NSControlStateValueOff;
+  // the holidays' decorations (the hats, the snow, the carol): the same switch as the Settings page's Holidays row
+  NSMenuItem *holidays = [menu addItemWithTitle:@"Holidays" action:@selector(toggleHolidays:) keyEquivalent:@""];
+  holidays.target = self;
+  holidays.state = hostHolidays() ? NSControlStateValueOn : NSControlStateValueOff;
   // the same setting as the game's SND button on the clock screen, saved with the game
   NSMenuItem *mute = [menu addItemWithTitle:@"Mute Sound" action:@selector(toggleMute:) keyEquivalent:@""];
   mute.target = self;
@@ -694,6 +698,7 @@ static NSCursor *fingerCursor(bool pressed) {
   p.end();
   [self showFrame];
 }
+- (void)toggleHolidays:(id)sender { hostSetHolidays(!hostHolidays()); }
 - (void)toggleAutoUpdate:(id)sender {
   hostSetAutoUpdate(!hostAutoUpdate());
   gAutoPending = hostAutoUpdate() && gNewVersion && canUpdateInPlace();  // one already found goes in too

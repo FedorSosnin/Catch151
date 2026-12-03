@@ -211,12 +211,13 @@ static void v2LabelButton(int x0, int y0, int x1, int y1, const char *lab, uint1
 // a switch: green with the knob to the right when on
 // (72 x 36, the auto-update row's height; Fedor: "The auto-update button is too small"; it was 48 x 24): a dark
 // rim, the knob white with a soft shadow under it
-static void v2Switch(int x, int y, bool on) {
-  gfx->fillRoundRect(x, y, 72, 36, 18, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(x + 2, y + 2, 68, 32, 16, on ? C565(0x58, 0xb8, 0x68) : C565(0xd8, 0xd2, 0xbd));
-  int kx = on ? x + 54 : x + 18;
-  gfx->fillCircle(kx, y + 20, 14, on ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
-  gfx->fillCircle(kx, y + 18, 14, UI_WHITE);
+static void v2Switch(int x, int y, bool on, int h = 36) {  // 2h x h (the Knomi's Settings rows: 30 high, three to fit)
+  const int w = 2 * h, r = h / 2 - 4;
+  gfx->fillRoundRect(x, y, w, h, h / 2, C565(0x3a, 0x4a, 0x5a));
+  gfx->fillRoundRect(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, on ? C565(0x58, 0xb8, 0x68) : C565(0xd8, 0xd2, 0xbd));
+  int kx = on ? x + w - h / 2 : x + h / 2;
+  gfx->fillCircle(kx, y + h / 2 + 2, r, on ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
+  gfx->fillCircle(kx, y + h / 2, r, UI_WHITE);
 }
 // text twice, a Knomi pixel apart: bold (not for the CJK font, which has its own weight)
 static void v2Bold(const char *s, int x, int y) {

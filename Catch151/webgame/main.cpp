@@ -117,6 +117,8 @@ EMSCRIPTEN_KEEPALIVE void webSetMusicLevel(int level) {
 EMSCRIPTEN_KEEPALIVE void webMusicHidden(int hidden) { hostMusicHidden(hidden != 0); }
 EMSCRIPTEN_KEEPALIVE int webAutoUpdate(void) { return hostAutoUpdate(); }
 EMSCRIPTEN_KEEPALIVE void webSetAutoUpdate(int on) { hostSetAutoUpdate(on != 0); }
+EMSCRIPTEN_KEEPALIVE int webHolidays(void) { return hostHolidays(); }  // the Holidays button (the hats, the snow, the carol)
+EMSCRIPTEN_KEEPALIVE void webSetHolidays(int on) { hostSetHolidays(on != 0); }
 EMSCRIPTEN_KEEPALIVE int webQuietForUpdate(void) { return hostQuietForUpdate(); }
 EMSCRIPTEN_KEEPALIVE void webAudio(int16_t *out, int frames) { hostAudioRender(out, frames); }
 EMSCRIPTEN_KEEPALIVE int webAudioRate(void) { return HOST_AUDIO_RATE; }

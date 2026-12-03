@@ -179,6 +179,8 @@ enum StrId : STRID_BASE {
   // the bag is; what each does (under "Got ...!"); the Candy's name, and what it did as it was used
   S_DN_GOT_FMT, S_DN_FULL, S_DN_BAG_HINT, S_DN_BAG_EMPTY, S_DN_POWER, S_DN_WAY, S_DN_REPEL, S_DN_NOT_NOW, S_DN_TAP_HINT,
   S_DN_DO_ORAN, S_DN_DO_RAZZ, S_DN_DO_PINAP, S_DN_DO_REPEL, S_DN_DO_CANDY, S_CANDY, S_DN_FAST,
+  // V2: Settings' Holidays switch (holiday_v2.h: the hats, the snow, the carol)
+  S_HOLIDAYS,
   STR_COUNT
 };
 

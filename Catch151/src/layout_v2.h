@@ -154,14 +154,21 @@ static const int16_t V2_MANSION_RISE[4] = { 20, 226, 446, 330 };   // added to t
 #define V2_ABOUT_PAGE (V2_CLOCK_PAGES - 1)
 // the first page's panel's bottom, START OVER under it (menus_v2.h): its box, which is also its tap. Without the sound
 // rows (not the Knomi: the Sound page, sound_v2.h), both higher
-#if HAS_MUSIC
-#define V2_SET_PANEL_Y1 272
-#define V2_RESET_Y0 290
-#define V2_RESET_Y1 326
+// V2_SET_KNOMI_ROWS: the page has the Knomi's rows (Sound, Language, Holidays), or a computer's build made to show
+// them (-DV2_MOCK_KNOMI_SETTINGS: screenshots of the Knomi's page)
+#if !HAS_MUSIC || defined(V2_MOCK_KNOMI_SETTINGS)
+#define V2_SET_KNOMI_ROWS 1
 #else
+#define V2_SET_KNOMI_ROWS 0
+#endif
+#if !V2_SET_KNOMI_ROWS  // (Language and Holidays: where the Knomi's were with Sound and Language)
 #define V2_SET_PANEL_Y1 318
 #define V2_RESET_Y0 337
 #define V2_RESET_Y1 373
+#else  // (the Knomi: Sound, Language and Holidays, rows 30 high: about_v2.h)
+#define V2_SET_PANEL_Y1 330
+#define V2_RESET_Y0 340
+#define V2_RESET_Y1 374
 #endif
 #define V2_RESET_X0 113
 #define V2_RESET_X1 353

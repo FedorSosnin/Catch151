@@ -90,6 +90,12 @@ bool otaChecking = false;  // it says "Searching..." while the check runs
 // menu item, and the web page a button (host.h). Kept in its own little namespace, not with the pet
 // (autoUpdateLoad / autoUpdateSet, by checkUpdate()).
 bool autoUpdate = true;
+// V2: the holidays' decorations (holiday_v2.h: the hats, the snow, the carol), on unless turned off (Fedor: "a toggle
+// somewhere for holiday mode ... so that people can turn it off ... maybe it's distracting, or they don't celebrate"):
+// the Settings page's Holidays switch, the Mac and Windows apps' menu, the web page's button. This device's own, kept
+// with the auto-update switch (holidaysLoad / holidaysSet), not with the game
+bool holidaysOn = true;
+void holidaysSet(bool on);
 
 #if defined(BOARD_WS21)
 // ST7701S over 16-bit RGB; its setup commands go once over a 3-wire SPI whose CS and reset are on the TCA9554 IO
@@ -666,6 +672,7 @@ void setup() {
   tlsMemBegin();  // mbedTLS's memory in PSRAM, before any HTTPS (tls_mem.cpp: 2.3.0's Knomis never connected)
   saveMigrate();  // V2: a save from before the rename is carried over first (savename.h)
   loadLang();  // saved language (ES by default)
+  holidaysLoad();  // V2: the Holidays switch
 #ifdef BOARD_KNOMI_V2
   autoUpdateLoad();  // (Wi-Fi updates are the Knomi's)
   otaBoot(FW_VERSION);  // (the last one installed started? else it's put in by hand only: ota.h)
@@ -2636,6 +2643,8 @@ bool homeModalTap(int16_t x, int16_t y) {
 // the Knomi's), and whether an update may go in now: the home screen showing, nothing being decided or
 // played with a buddy, and nobody touching it for a minute. Then the app restarts on the new version.
 extern "C" bool hostAutoUpdate() { return autoUpdate; }
+extern "C" bool hostHolidays() { return holidaysOn; }
+extern "C" void hostSetHolidays(bool on) { holidaysSet(on); }
 extern "C" void hostSetAutoUpdate(bool on) { autoUpdateSet(on); }
 extern "C" bool hostQuietForUpdate() {
   return onMainScreen() && !choiceKind && !confirmUntil && !pet.ceremony && bsState == BS_IDLE &&
@@ -2930,6 +2939,7 @@ static uint32_t screenKey() {
   } else if (clockOpen) {
     h = mixKey(h, clockH * 60 + clockM);
     h = mixKey(h, clockPage);
+    h = mixKey(h, holidaysOn);  // V2: the Holidays switch
 #if HAS_MUSIC
     h = mixKey(h, soundOpen * 1024 + audioEnabled() * 512 + musicEnabled() * 256 + soundVolume() * 16 + musicVolume());
 #endif
@@ -7287,6 +7297,19 @@ void renderWifiKeyboard() {
 
 // ---------- Wi-Fi updates (ota_update.h) ----------
 // the auto-update switch, read at start and saved when it's changed (by the settings page or an app)
+void holidaysLoad() {
+  Preferences p;
+  p.begin("opts", true);
+  holidaysOn = p.getBool("hol", true);
+  p.end();
+}
+void holidaysSet(bool on) {
+  holidaysOn = on;
+  Preferences p;
+  p.begin("opts", false);
+  p.putBool("hol", on);
+  p.end();
+}
 void autoUpdateLoad() {
   Preferences p;
   p.begin("opts", true);

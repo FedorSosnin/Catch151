@@ -106,7 +106,7 @@ enum { TIMER_TICK = 1, TIMER_PING, TIMER_UPDATE };
 enum { ID_MUSIC = 150 };  // V2's music: off, then its three levels (150..153; the menu's other items are below)
 enum {
   ID_ABOUT = 100, ID_SHOW, ID_SIZE0, ID_SIZE1, ID_SIZE2, ID_MUTE, ID_UPDATE, ID_QUIT, ID_VIBE, ID_TILT, ID_AUTO_UPDATE,
-  ID_CRT,
+  ID_CRT, ID_HOLIDAYS,
 };
 
 static HWND gWnd;
@@ -1026,6 +1026,7 @@ static void showMenu(POINT at) {
   for (int i = 0; i < 3; i++) AppendMenuW(sizes, MF_STRING | (gSize == kSizes[i] ? MF_CHECKED : 0), ID_SIZE0 + i, names[i]);
   AppendMenuW(m, MF_POPUP, (UINT_PTR)sizes, L"Size");
   AppendMenuW(m, MF_STRING | (gCrt ? MF_CHECKED : 0), ID_CRT, L"CRT Screen");
+  AppendMenuW(m, MF_STRING | (hostHolidays() ? MF_CHECKED : 0), ID_HOLIDAYS, L"Holidays");  // the hats, the snow, the carol
   // the same setting as the game's SND button on the clock screen, saved with the game
   AppendMenuW(m, MF_STRING | (hostSoundEnabled() ? 0 : MF_CHECKED), ID_MUTE, L"Mute Sound");
   // V2's music: the same setting as the Music row on the settings page, off or its level
@@ -1791,6 +1792,7 @@ static LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
           redraw();
           break;
         }
+        case ID_HOLIDAYS: hostSetHolidays(!hostHolidays()); break;
         case ID_AUTO_UPDATE:
           hostSetAutoUpdate(!hostAutoUpdate());
           gAutoPending = hostAutoUpdate() && !gNewVersion.empty() && canUpdateInPlace();  // one already found goes in too

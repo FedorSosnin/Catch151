@@ -107,6 +107,10 @@ void hostNetTime(uint32_t utc);
 // for a minute). With it off, the app asks as before. Checking by hand always asks.
 bool hostAutoUpdate(void);
 void hostSetAutoUpdate(bool on);
+// The holidays' decorations (src/holiday_v2.h: a hat on every Pokemon, snow, the carol), on unless turned off: the same
+// switch as the Settings page's Holidays row, this device's own (the apps' menu item, the web page's button)
+bool hostHolidays(void);
+void hostSetHolidays(bool on);
 bool hostQuietForUpdate(void);
 
 // Cloud save (src/cloud.h, relay/SAVES.md): one Pokemon on all your devices. Before hostInit(), the front end names

@@ -16,8 +16,10 @@ static bool v2HatOn = false;        // drawPmdActM() puts the hat on (set round 
 static void v2HolidaySet(int v) { v2HolidayForce = (int8_t)(v < 0 ? -1 : v > 0); }
 
 // is it the holidays: December, or the first six days of January, by the game's clock
+extern bool holidaysOn;  // the Holidays switch (Settings, the apps' menu, the web page's button): off, never
 static bool v2Holiday() {
   if (v2HolidayForce >= 0) return v2HolidayForce > 0;
+  if (!holidaysOn) return false;
   uint32_t e = v2ClockEpoch();
   if (!e) e = pet.lastSeenEpoch;
   if (e < CLOCK_SANE_UTC) return false;  // no real time yet
