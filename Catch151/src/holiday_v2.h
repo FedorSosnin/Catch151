@@ -247,18 +247,45 @@ static const V2HatTweak V2_HAT_TWEAKS[] = {
   { 1, 0xFF, 1, 0, 0 }, { 39, 0xFF, 1, 0, 0 }, { 58, 0xFF, 1, 0, 0 }, { 83, 0xFF, 1, 0, 0 }, { 140, 0xFF, 1, 0, 0 },
   // too small and off to the side: Oddish, Voltorb
   { 43, 0xFF, 1, -2, 0 }, { 100, 0xFF, 2, -1, 0 },
-  // too small and on top of something (a tuft, a mane, the Shellder): Poliwag, Ponyta, Rapidash, Slowbro
-  { 60, 0xFF, 2, 0, 5 }, { 77, 0xFF, 1, 1, 6 }, { 78, 0xFF, 1, 1, 4 }, { 80, 0xFF, 1, 0, 8 },
+  // too small and on top of something (a tuft, a mane, the Shellder): Poliwag, Rapidash, Slowbro (Ponyta: V2_HEADS)
+  { 60, 0xFF, 2, 0, 5 }, { 78, 0xFF, 1, 1, 4 }, { 80, 0xFF, 1, 0, 8 },
   // in the wrong spot. Down off a shell, a horn, gas, leaves, a crest onto the head: Golem, Onix, Dewgong, Gastly,
   // Exeggutor, Gyarados
   { 76, 0xFF, -1, 0, 9 }, { 95, 0xFF, 0, 0, 3 }, { 87, 0xFF, 0, 0, 2 }, { 92, 0xFF, 0, 0, 3 }, { 103, 0xFF, -1, 0, 6 },
   { 130, 0xFF, -1, 0, 5 },
-  // ...onto one head of several, or its middle: Doduo, Dodrio, Exeggcute, Weezing, Electabuzz
-  { 84, 0xFF, 0, -1, 2 }, { 85, 0xFF, -1, 0, 1 }, { 102, 0xFF, 0, 2, 0 }, { 110, 0xFF, -1, -2, 0 }, { 125, 0xFF, 0, -3, 1 },
+  // ...onto its bigger head, or its middle: Weezing, Electabuzz (Doduo, Dodrio, Exeggcute: V2_HEADS)
+  { 110, 0xFF, -1, -2, 0 }, { 125, 0xFF, 0, -3, 1 },
   { 132, PMD_IDLE, 0, 4, 0 }, { 132, PMD_HOP, 0, 4, 0 },  // Ditto: to its middle (walking, it's there already)
   { 53, PMD_WALKD, 0, 0, 7 }, { 53, PMD_HOP, 0, 0, 7 },   // Persian: off its tail, curled over its head as it walks, hops
   { 133, PMD_IDLE, 0, -3, 0 },  // Eevee standing: "a little bit off to the side" (on its right ear's root)
 };
+// Heads placed by hand, pose by pose, where the rule can't find the one to use (Fedor: "duduo and dutrio need the hat
+// on one of the heads, same with exeggute", "Ponyta is off center"; "worth doing it now for later if we ever add more
+// hats"): on the pose's first frame, in the sprite's own pixels, twice the head's middle column and its top row, and
+// the hat's size there (0-3: a brim of 8, 10, 13, 16). Every pose the home shows (standing, walking toward you or to
+// the side, sleeping, eating, hurt, the gestures, a buddy's hop); one not listed falls back to the rule. Any other hat
+// later goes where these say
+struct V2HeadAt { uint8_t dex, act, size; int8_t mid2, top; };
+static const V2HeadAt V2_HEADS[] = {
+  // Doduo: its left head (from the side, the one in front)
+  { 84, PMD_IDLE, 0, 23, 5 }, { 84, PMD_WALKD, 0, 15, 5 }, { 84, PMD_HOP, 0, 23, 25 }, { 84, PMD_SLEEP, 0, 9, 3 },
+  { 84, PMD_HURT, 0, 25, 7 }, { 84, PMD_WALKL, 0, 26, 4 }, { 84, PMD_WALKR, 0, 35, 4 },
+  // Dodrio: its left head, under its crest
+  { 85, PMD_IDLE, 0, 20, 6 }, { 85, PMD_WALKD, 0, 12, 6 }, { 85, PMD_HOP, 0, 12, 26 }, { 85, PMD_SLEEP, 0, 18, 7 },
+  { 85, PMD_HURT, 0, 26, 10 }, { 85, PMD_WALKL, 0, 30, 5 }, { 85, PMD_WALKR, 0, 33, 5 },
+  // Exeggcute: its top left egg (the highest one, hurt; the top one, walking)
+  { 102, PMD_IDLE, 0, 17, 8 }, { 102, PMD_WALKD, 0, 17, 4 }, { 102, PMD_HOP, 0, 17, 28 }, { 102, PMD_SLEEP, 0, 11, 1 },
+  { 102, PMD_HURT, 0, 65, 5 }, { 102, PMD_WALKL, 0, 42, 7 }, { 102, PMD_WALKR, 0, 21, 6 },
+  // Ponyta: its head, in the middle, under the flames of its mane
+  { 77, PMD_IDLE, 1, 26, 10 }, { 77, PMD_NOD, 1, 26, 10 }, { 77, PMD_WALKD, 1, 26, 11 }, { 77, PMD_HOP, 1, 26, 34 },
+  { 77, PMD_SLEEP, 1, 13, 7 }, { 77, PMD_EAT, 1, 19, 8 }, { 77, PMD_HURT, 1, 38, 18 }, { 77, PMD_POSE, 1, 20, 13 },
+  { 77, PMD_BREATH, 1, 20, 12 }, { 77, PMD_WALKL, 1, 15, 8 }, { 77, PMD_WALKR, 1, 43, 8 },
+};
+static const V2HeadAt *v2HeadOf(uint8_t dex, uint8_t act) {
+  for (const V2HeadAt &h : V2_HEADS)
+    if (h.dex == dex && h.act == act) return &h;
+  return nullptr;
+}
 static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi) {
   if (!v2HatAts) {
     v2HatAts = (V2HatAt *)ps_malloc(V2_HAT_KEPT * sizeof(V2HatAt));
@@ -275,13 +302,16 @@ static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uin
   c.fr = f, c.dex = m.dex, c.ok = false;
   V2HatLook k;
   int mid2, top, wid;
-  if (!v2HatLook(f0, a.w, a.h, k) || !v2HatHead(f0, a.w, a.h, k, mid2, top, wid)) return nullptr;
+  const V2HeadAt *byHand = v2HeadOf(m.dex, act);
+  if (!v2HatLook(f0, a.w, a.h, k)) return nullptr;
+  if (byHand) mid2 = byHand->mid2, top = byHand->top;
+  else if (!v2HatHead(f0, a.w, a.h, k, mid2, top, wid)) return nullptr;
   if (fi) {
     int dx, dy;
     v2HatTrack(f0, f, a.w, a.h, mid2 / 2, top, k.need, dx, dy);
     mid2 += 2 * dx, top += dy;
   }
-  int size = v2HatSizeOf(m);
+  int size = byHand ? byHand->size : v2HatSizeOf(m);
   for (const V2HatTweak &t : V2_HAT_TWEAKS)
     if (t.dex == m.dex) {
       size += t.size;

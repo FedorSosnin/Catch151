@@ -1682,6 +1682,12 @@ void handleSerial() {
     gProfFrom = now;
     Serial.println("DONE");
 #endif
+  } else if (line.startsWith("POSE ")) {  // V2: "POSE n" holds your Pokemon in action n a minute (sdmon.h: the hats' sheets)
+    beh.mode = 2;
+    beh.act = (uint8_t)line.substring(5).toInt();
+    beh.t0 = millis();
+    beh.until = millis() + 60000;
+    Serial.println("DONE");
   } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date, "HOLIDAY HATS" the hats without the snow
     String a = line.length() > 8 ? line.substring(8) : String("AUTO");
     v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : a == "HATS" ? 2 : -1);  // (HATS: the hats alone, no snow: their sheets)
