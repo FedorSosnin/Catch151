@@ -1435,6 +1435,60 @@ static void scStdHills(const ScPal &p, int from, bool rise = false) {
   scHills(L, 3, p.lit, from);
 }
 
+// The holidays (holiday_v2.h; Fedor: "a snowman somewhere in the background for all the scenes"): a snowman on the far
+// hill of the home's scene, among the trees and the house there, so the middle hills cover its feet as they do theirs;
+// on the Beach, on the dune by the left palm. Painted with the scene (scSnowman set while the home's scene and its
+// walk's layers are painted, which keeps it out of the battles' and the games' backdrops), so it costs nothing a frame
+// PARKED (Fedor, 2026-12-03: "Let's scrap the snowman for now. Maybe keep the files handy ... the snowflakes and the
+// hats are probably more than enough"): V2_SNOWMAN 1 puts it back, in the still scenes and the walk's layers alike
+#define V2_SNOWMAN 0
+static bool scSnowman = false;
+static const char *const SPR_V2_SNOWMAN[18] = {  // 15x18: a top hat with a red band, coal eyes, a carrot, a red
+  "......ooo......",                             // scarf, two stick arms, three buttons
+  ".....oHHHo.....",
+  ".....oHHHo.....",
+  "....ooRRRoo....",
+  "....oHHHHHo....",
+  ".....oWWWo.....",
+  "....oWkWkwo....",
+  "....oWWccco....",
+  ".....owwwo.....",
+  "....oRRRRRo....",
+  "b..oWWWWWRro..b",
+  ".b.oWWWWWRwo.b.",
+  "..bWWWWkWWwwb..",
+  "..oWWWWWWWwwo..",
+  "..oWWWWkWWwwo..",
+  "..oWWWWWWwwwo..",
+  "...oWWWWwwwo...",
+  "....ooooooo....",
+};
+// the top of a layer of hills at column x: the first row down inside one of its ovals
+static int scHillTop(const ScEll *e, int n, int x) {
+  for (int y = 100; y < 420; y++)
+    for (int k = 0; k < n; k++)
+      if (scInEll(x, y, e[k])) return y;
+  return 420;
+}
+// the snowman, 2 px a pixel, its middle at x and its feet 4 px into the hill whose top is there
+static void scSnowmanOn(const ScEll *hill, int n, int x) {
+  static const ScKey keys[9] = { { 'o', 0x2A3048 }, { 'W', 0xF4F8FF }, { 'w', 0xBFD0E6 }, { 'k', 0x1B1B25 },
+                                 { 'c', 0xF5863D }, { 'R', 0xD8383C }, { 'r', 0x9A2028 }, { 'H', 0x2A2A34 },
+                                 { 'b', 0x7E5530 } };
+  int base = scHillTop(hill, n, x) + 4;
+  scSprite(SPR_V2_SNOWMAN, 18, SNAP2(x - 15), SNAP2(base - 36), 2, keys, 9);
+}
+// where it stands in each zone's scene: on the far hill left of your Pokemon, clear of the trees, the house, the
+// crystals and the mansion (on the Mansion's rise, under the bare tree); on the Beach, the dune
+static void scSnowmanFar(uint8_t zone) {
+  if (!V2_SNOWMAN || !scSnowman) return;
+  // (well left of the middle, so even a big Pokemon like Charizard doesn't hide it)
+  static const int16_t X[Z_MEADOW + 1] = { 128, 130, 132, 92, 124, 140 };  // Forest, Beach, Cave, Mansion, Field, meadow
+  int x = X[zone <= Z_MEADOW ? zone : Z_MEADOW];
+  if (zone == Z_BEACH) scSnowmanOn(SC_DUNES, 2, x);
+  else scSnowmanOn(SC_FAR, zone == Z_MANSION ? 3 : 2, x);
+}
+
 static const int16_t SC_GRASS6[6][2] = { {58, 316}, {112, 300}, {330, 300}, {380, 318}, {40, 344}, {414, 342} };
 static const int16_t SC_FLOWERS5[5][2] = { {168, 324}, {296, 330}, {150, 352}, {318, 356}, {232, 346} };
 
@@ -1442,6 +1496,7 @@ static void scLandMeadow(const ScPal &p) {
   static const int16_t trees[5][2] = { {64, 196}, {100, 206}, {326, 194}, {362, 186}, {398, 200} };
   scStdHills(p, 1);
   for (auto &t : trees) scRole(SPR_V2_TREE, 10, t[0], t[1], 3, p, p.mid);
+  scSnowmanFar(Z_MEADOW);
   scStdHills(p, 2);
   scGrass(p, SC_GRASS6, 6);
   scFlowers(SC_FLOWERS5, 5, p.fl, 3);
@@ -1455,6 +1510,7 @@ static void scLandField(const ScPal &p, bool night) {
   scStdHills(p, 1);
   scHouse(50, 186, night);
   for (auto &t : SC_FIELD_TREES) scRole(SPR_V2_TREE, 10, t[0], t[1], 3, p, p.mid);
+  scSnowmanFar(Z_FIELD);
   scStdHills(p, 2);
   scFence(262, 0, 160, 0x9A6F43, 0xB38A58, 24);  // the Field tile's wooden fence
   scFence(266, 312, 466, 0x9A6F43, 0xB38A58, 24);
@@ -1494,6 +1550,7 @@ static void scLandForest(const ScPal &p) {
   const Rgb pink = SC_FOREST_PINK;
   scStdHills(p, 1);
   scPineWall(p);
+  scSnowmanFar(Z_FOREST);
   scStdHills(p, 2);
   for (auto &t : SC_FOREST_BIG) scRole(SPR_V2_PINE, 12, t[0], t[1], 4, p, p.mid);
   scStdHills(p, 3);  // the near hill again, over the big pines' feet: they stand on the middle hills
@@ -1519,6 +1576,7 @@ static void scLandBeach(const ScPal &p) {
   scPalmKeys(palm, p);
   scSprite(SPR_V2_PALM, 12, 34, 224, 4, palm, 5);
   scSprite(SPR_V2_PALM, 12, 368, 236, 4, palm, 5);
+  scSnowmanFar(Z_BEACH);
   scHills(L, 2, p.lit, 2);
   const ScKey shell[3] = { { 'p', 0xF08AA4 }, { 'w', 0xFFFFFF }, { 'o', 0xF5863D } };
   scSprite(SPR_V2_STARFISH, 4, 96, 318, 3, shell, 3);
@@ -1559,6 +1617,7 @@ static void scCave() {
   scStdHills(p, 1);
   static const int16_t front[4][3] = { {60, 300, 4}, {90, 316, 3}, {374, 304, 4}, {404, 324, 3} };
   scCaveBack();
+  scSnowmanFar(Z_CAVE);
   scStdHills(p, 2);
   for (auto &c : front) scSprite(SPR_V2_CRYSTAL, 6, c[0], c[1], c[2], SC_CRYSTAL_KEYS, 2);
   scRole(SPR_V2_ROCK, 5, 150, 330, 3, p, p.near);
@@ -1620,6 +1679,7 @@ static void scMansionZone() {
   scCloud(p, 60, 150, 3);
   scStdHills(p, 1, true);
   scMansionFar(p);
+  scSnowmanFar(Z_MANSION);
   scStdHills(p, 2);
   scGraveyard(0, 0);
   scStdHills(p, 3);  // the near hill again, over the graveyard's feet: it's on the middle hill
@@ -1697,13 +1757,19 @@ static void v2SceneUp(int rows) {
   memmove(fb, fb + V2_SCENE_UP * V2_W, (size_t)(rows - V2_SCENE_UP) * V2_W * sizeof(uint16_t));
   for (int y = rows - V2_SCENE_UP; y < rows; y++) memcpy(fb + y * V2_W, fb + (y - V2_SCENE_UP) * V2_W, V2_W * sizeof(uint16_t));
 }
+static bool v2Holiday();  // (holiday_v2.h)
+#define V2_SNOWMAN_KEY 40  // a home scene's key with the holidays' snowman: its key without, plus this
 static void scPaintKey(int key) {
+  scSnowman = key >= V2_SNOWMAN_KEY;
+  key %= V2_SNOWMAN_KEY;
   scPaint(key / 4, key % 4);
+  scSnowman = false;
   v2SceneUp(V2_W);
 }
 static void v2DrawScene(uint8_t zone, uint8_t tod) {
   if (zone == Z_CAVE || zone == Z_MANSION) tod = 0;
-  v2Cached(zone * 4 + tod, scPaintKey, zone * 4 + tod);
+  int key = zone * 4 + tod + (V2_SNOWMAN && v2Holiday() ? V2_SNOWMAN_KEY : 0);
+  v2Cached(key, scPaintKey, key);
 }
 
 // the time of day by the clock: night after 8 pm and before 6 am, dusk in the two hours either side of
@@ -2383,5 +2449,6 @@ static void v2DrawPoops(int n, bool party) {
 #include "picsnap_v2.h"     // Pic Snap, drawn
 #include "leaderboard_v2.h"  // the leaderboard on the Game Boy: a page a game, left of the cartridges
 #include "slide_v2.h"    // a menu's pages slide as they turn
+#include "holiday_v2.h"  // the holidays: a hat on every Pokemon at home, the snow (and the music's carol)
 #include "music_v2.h"    // the music each screen wants (a computer and the web)
 #include "dungeon_v2.h"  // Dungeon Crawler's finds: on the floor, in the bag, what they do

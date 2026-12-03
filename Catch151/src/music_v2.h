@@ -79,6 +79,7 @@ static uint8_t v2MusicPick(uint32_t now) {
   if (pet.evolving()) return MUS_EVOLVE;
   if (pet.sleeping) return MUS_NONE;
   if (idleSince(now, lastInteract) > MUSIC_HOME_IDLE_MS) return MUS_NONE;
+  if (v2Holiday()) return v2HourTod() ? MUS_HOLIDAY_NIGHT : MUS_HOLIDAY;  // the holidays: the home's carol (holiday_v2.h)
   return v2HourTod() ? MUS_NIGHT : MUS_HOME;  // dusk, night and dawn: the quiet version
 }
 

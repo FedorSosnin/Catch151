@@ -1,0 +1,325 @@
+#pragma once
+// V2: the holidays (Fedor, 2026-12-03: "every single Pokemon on the home screen would have a Christmas hat, and there
+// would be snowflakes slowly falling down", and a Christmas-style song for the home, music_v2.h). From 1 December to
+// 6 January by the game's own clock (local time): before the clock is known, and the rest of the year, nothing changes.
+// HOLIDAY 1 / 0 / AUTO on the console shows it, hides it, or goes back to the date.
+//
+// The hat: pixel art at the sprite's own scale, one of three sizes by how wide the Pokemon's head is. Where it goes is
+// worked out from the sprite itself, so every one of the 151 gets one without a table: on an action's first frame,
+// the highest row a head's width wide through the body's middle column (ears, horns, antennae and wings are narrower,
+// or off to the side, and are passed over); then on each frame after, wherever that part of the first frame has moved
+// to (the head turns, bobs, hops), so the hat stays on as it moves. Each frame's place is worked out once and kept.
+// Drawn over the Pokemon in drawPmdActM() while v2HatOn is set: the home's Pokemon (yours, the buddies, the visitor).
+
+static int8_t v2HolidayForce = -1;  // the console's HOLIDAY: -1 by the date, 0 off, 1 on
+static bool v2HatOn = false;        // drawPmdActM() puts the hat on (set round the home's Pokemon)
+static void v2HolidaySet(int v) { v2HolidayForce = (int8_t)(v < 0 ? -1 : v > 0); }
+
+// is it the holidays: December, or the first six days of January, by the game's clock
+static bool v2Holiday() {
+  if (v2HolidayForce >= 0) return v2HolidayForce > 0;
+  uint32_t e = v2ClockEpoch();
+  if (!e) e = pet.lastSeenEpoch;
+  if (e < CLOCK_SANE_UTC) return false;  // no real time yet
+  // the date from the days since 1970 (Howard Hinnant's days_from_civil, backwards)
+  int32_t z = (int32_t)(e / 86400) + 719468;
+  int32_t era = z / 146097;
+  uint32_t doe = (uint32_t)(z - era * 146097);
+  uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  uint32_t mp = (5 * doy + 2) / 153;
+  uint32_t d = doy - (153 * mp + 2) / 5 + 1, m = mp < 10 ? mp + 3 : mp - 9;
+  return m == 12 || (m == 1 && d <= 6);
+}
+
+// ----- the hat -----
+// Four sizes, each a red cap leaning over to the right, its tip flopped down to a white bobble, a white fur brim; the
+// game's dark outline round it, as the Pokemon have. The brim is the second row from the bottom's run: its middle goes
+// over the middle of the head, its bottom two rows down into the head, so it sits on and not over it. The size is the
+// biggest whose brim is narrower than the head and no wider than about half the Pokemon (Fedor: "Some hats look like
+// they are too big for their pokemon"): a brim of 8, 10, 13 or 16 of its pixels
+static const char *const V2_HAT_X[6] = {
+  "...OOO...",
+  "..OLRrOO.",
+  "..ORRrOWO",
+  ".OWWWWWOO",
+  "OWwWWwWO.",
+  ".OOOOOO..",
+};
+static const char *const V2_HAT_S[10] = {
+  ".....OOO...",
+  "....OLRRO..",
+  "...OLRRRRO.",
+  "...ORRRrROO",
+  "..OLRRRrOWWO",
+  "..ORRRRrOWwO",
+  ".OWWWWWWOOO.",
+  "OWWwWWWwWO..",
+  "OwwwwwwwwO..",
+  ".OOOOOOOO...",
+};
+static const char *const V2_HAT_M[12] = {
+  "......OOOO....",
+  ".....OLRRROO..",
+  "....OLRRRRRRO.",
+  "....ORRRRRrRRO",
+  "...OLRRRRROOrO",
+  "...ORRRRRrOOWWO",
+  "..OLRRRRRrOWWWwO",
+  "..ORRRRRRrOWwwwO",
+  ".OWWWWWWWWWOOOO.",
+  "OWWWwWWWWwWWO...",
+  "OwwwwwwwwwwwO...",
+  ".OOOOOOOOOOO....",
+};
+static const char *const V2_HAT_L[15] = {
+  "........OOOOO.....",
+  ".......OLRRRROO...",
+  "......OLRRRRRRRO..",
+  ".....OLRRRRRRRRRO.",
+  ".....ORRRRRRRrRRRO",
+  "....OLRRRRRRROOrRO",
+  "....ORRRRRRRrO.ORO",
+  "...OLRRRRRRRrO.OWWO",
+  "...ORRRRRRRRrOOWWWWO",
+  "..OLRRRRRRRRrOWWWwwO",
+  "..ORRRRRRRRRrOWwwwwO",
+  ".OWWWWWWWWWWWWOOOOO.",
+  "OWWWwWWWWWwWWWWO....",
+  "OwwwwwwwwwwwwwwO....",
+  ".OOOOOOOOOOOOOO.....",
+};
+static uint16_t v2HatInk(char c) {
+  switch (c) {
+    case 'O': return C565(0x2a, 0x14, 0x1c);  // the outline
+    case 'R': return C565(0xe0, 0x38, 0x3c);  // red
+    case 'r': return C565(0xa8, 0x20, 0x2c);  // ...in shade
+    case 'L': return C565(0xff, 0x7a, 0x6e);  // ...lit
+    case 'W': return C565(0xf8, 0xf8, 0xf8);  // the fur
+    case 'w': return C565(0xc4, 0xce, 0xde);  // ...in shade
+  }
+  return 0;
+}
+
+// what the hat goes on, from an action's first frame: the body's middle column (the middle of all its pixels, by
+// column), how wide a row has to be to be its head, and how far off the middle that row's middle can be
+struct V2HatLook { int16_t cx, need, slack, W; };
+static bool v2HatLook(const uint8_t *fr, int w, int h, V2HatLook &k) {
+  static uint16_t perCol[256];
+  memset(perCol, 0, sizeof(perCol));
+  int n = 0, l = w, r = -1;
+  for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++)
+      if (fr[y * w + x] != 0xFF) {
+        perCol[x]++, n++;
+        if (x < l) l = x;
+        if (x > r) r = x;
+      }
+  if (!n) return false;
+  int cx = 0;
+  for (int acc = 0; cx < w; cx++)
+    if ((acc += perCol[cx]) > n / 2) break;
+  int W = r - l + 1;
+  k.cx = cx, k.W = W;
+  k.need = W / 3 < 5 ? 5 : W / 3 > 10 ? 10 : W / 3;
+  k.slack = W / 4 < 2 ? 2 : W / 4;
+  return true;
+}
+// the head on a frame: the highest run of pixels at least need wide, through the middle column, its middle near it
+// (a run much wider than a head, wings or arms with it, keeps the middle column). mid2: twice its middle column
+static bool v2HatHead(const uint8_t *fr, int w, int h, const V2HatLook &k, int &mid2, int &top, int &wid) {
+  for (int y = 0; y < h; y++) {
+    const uint8_t *row = fr + y * w;
+    for (int x = 0; x < w;) {
+      if (row[x] == 0xFF) {
+        x++;
+        continue;
+      }
+      int s = x;
+      while (x < w && row[x] != 0xFF) x++;
+      int e = x - 1, wd = e - s + 1, m2 = s + e;
+      if (wd < k.need || k.cx < s || k.cx > e || abs(m2 - 2 * k.cx) > 2 * k.slack) continue;
+      if (wd > 2 * k.need + 4) m2 = 2 * k.cx;
+      mid2 = m2, top = y, wid = wd;
+      return true;
+    }
+  }
+  return false;
+}
+// how far the head moved from the first frame f0 to frame f: the stretch of f0 round it (its top two rows above to a
+// head's height below) found again on f, where the most of its pixels match and the fewest go missing. Looked for
+// near a guess, so it's quick on the boards (Fedor: it mustn't slow the Knomi or the XL): how far the tops of the
+// columns over the head moved up or down (a hop, a bob), then 4 rows either side of that and 6 columns either way
+static int v2HatColTop(const uint8_t *fr, int w, int h, int x) {
+  for (int y = 0; y < h; y++)
+    if (fr[y * w + x] != 0xFF) return y;
+  return h;
+}
+static void v2HatTrack(const uint8_t *f0, const uint8_t *f, int w, int h, int ax, int ay, int need, int &bdx, int &bdy) {
+  int x0 = ax - need - 2, x1 = ax + need + 2, y0 = ay - 2, y1 = ay + need + 2, best = -1 << 30, bestPen = 0;
+  int t0 = h, t1 = h;
+  for (int x = ax - 1; x <= ax + 1; x++)
+    if (x >= 0 && x < w) {
+      int a = v2HatColTop(f0, w, h, x), b = v2HatColTop(f, w, h, x);
+      if (a < t0) t0 = a;
+      if (b < t1) t1 = b;
+    }
+  int gy = t0 < h && t1 < h ? t1 - t0 : 0, span = t0 < h && t1 < h ? 4 : 12;
+  if (gy < -16) gy = -16;
+  if (gy > 16) gy = 16;
+  bdx = bdy = 0;
+  for (int dy = gy - span; dy <= gy + span; dy++)
+    for (int dx = -6; dx <= 6; dx++) {
+      int sc = 0;
+      for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
+          uint8_t a = x >= 0 && x < w && y >= 0 && y < h ? f0[y * w + x] : 0xFF;
+          int xx = x + dx, yy = y + dy;
+          uint8_t b = xx >= 0 && xx < w && yy >= 0 && yy < h ? f[yy * w + xx] : 0xFF;
+          if (a == b) sc += a != 0xFF ? 2 : 0;
+          else if (a == 0xFF || b == 0xFF) sc--;
+        }
+      int pen = abs(dx) + abs(dy);
+      if (sc > best || (sc == best && pen < bestPen)) best = sc, bestPen = pen, bdx = dx, bdy = dy;
+    }
+}
+
+// each frame's hat, worked out once: the frame (and its species: another one loaded later may have a frame where
+// this one's was), where the hat's brim goes on it (twice its middle column, the head's top row) and its size (from
+// the Pokemon's standing frame, so it keeps one size whatever it does)
+// A frame's hat is worked out once and kept, 256 of them in PSRAM (nothing from the internal RAM the Knomi's Wi-Fi and
+// connections need), and at most two new ones a frame (v2HatBudget, set as the home's Pokemon are drawn): past that, a
+// frame borrows its action's first frame's place for once, so five Pokemon arriving together never hold a frame up
+struct V2HatAt { const uint8_t *fr; uint8_t dex; int16_t mid2, top; uint8_t size; bool ok; };
+#define V2_HAT_KEPT 256
+static V2HatAt *v2HatAts = nullptr;
+static uint16_t v2HatAtNext = 0;
+static uint8_t v2HatBudget = 2;
+static int v2HatSizeOf(const PmdMon &m) {
+  const PmdAct &i = m.acts[PMD_IDLE];
+  V2HatLook k;
+  int mid2, top, wid;
+  if (!i.frames || !v2HatLook(i.data, i.w, i.h, k) || !v2HatHead(i.data, i.w, i.h, k, mid2, top, wid)) return 1;
+  int head = 0;  // the head's widest row through the middle column, from its top down a head's height
+  for (int y = top; y < top + k.need && y < i.h; y++) {
+    const uint8_t *row = i.data + y * i.w;
+    if (row[k.cx] == 0xFF) continue;
+    int s = k.cx, e = k.cx;
+    while (s > 0 && row[s - 1] != 0xFF) s--;
+    while (e < i.w - 1 && row[e + 1] != 0xFF) e++;
+    if (e - s + 1 > 2 * k.need + 4) {  // the body (wings, arms) already: a head's width
+      if (2 * k.need > head) head = 2 * k.need;
+      break;
+    }
+    if (e - s + 1 > head) head = e - s + 1;
+  }
+  static const uint8_t BRIM[4] = { 8, 10, 13, 16 };
+  float fit = head - 1 < 0.55f * k.W ? head - 1 : 0.55f * k.W;
+  int size = 0;
+  for (int z = 1; z < 4; z++)
+    if (BRIM[z] <= fit) size = z;
+  return size;
+}
+// A few the rule gets a little wrong, from Fedor's look at them (2026-12-03): a hat a size up, or moved over (in the
+// sprite's own pixels), for one action or all of them (act 0xFF)
+struct V2HatTweak { uint8_t dex, act; int8_t size, dx; };
+static const V2HatTweak V2_HAT_TWEAKS[] = {
+  { 1, 0xFF, 1, 0 },         // Bulbasaur: "Bulbasaur's hat looks just a little bit too small"
+  { 133, PMD_IDLE, 0, -3 },  // Eevee standing: "Eevee's hat looks a little bit off to the side" (on its right ear's
+};                           // root: its head is in the middle)
+static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi) {
+  if (!v2HatAts) {
+    v2HatAts = (V2HatAt *)ps_malloc(V2_HAT_KEPT * sizeof(V2HatAt));
+    if (!v2HatAts) return nullptr;
+    memset(v2HatAts, 0, V2_HAT_KEPT * sizeof(V2HatAt));
+  }
+  const uint8_t *f0 = a.data, *f = a.data + (uint32_t)fi * a.w * a.h;
+  for (int i = 0; i < V2_HAT_KEPT; i++)
+    if (v2HatAts[i].fr == f && v2HatAts[i].dex == m.dex) return v2HatAts[i].ok ? &v2HatAts[i] : nullptr;
+  if (fi && !v2HatBudget) return v2HatAt(m, a, act, 0);  // (enough worked out this frame: the first frame's place)
+  if (fi) v2HatBudget--;
+  V2HatAt &c = v2HatAts[v2HatAtNext];
+  v2HatAtNext = (v2HatAtNext + 1) % V2_HAT_KEPT;
+  c.fr = f, c.dex = m.dex, c.ok = false;
+  V2HatLook k;
+  int mid2, top, wid;
+  if (!v2HatLook(f0, a.w, a.h, k) || !v2HatHead(f0, a.w, a.h, k, mid2, top, wid)) return nullptr;
+  if (fi) {
+    int dx, dy;
+    v2HatTrack(f0, f, a.w, a.h, mid2 / 2, top, k.need, dx, dy);
+    mid2 += 2 * dx, top += dy;
+  }
+  int size = v2HatSizeOf(m);
+  for (const V2HatTweak &t : V2_HAT_TWEAKS)
+    if (t.dex == m.dex) {
+      size += t.size;
+      if (t.act == act) mid2 += 2 * t.dx;
+    }
+  size = size < 0 ? 0 : size > 3 ? 3 : size;
+  c.mid2 = (int16_t)mid2, c.top = (int16_t)top, c.size = (uint8_t)size, c.ok = true;
+  return &c;
+}
+// the hat on frame fi of action a, drawn at (x0, y0) s px a pixel as drawPmdActM() drew the frame
+static void v2HatDraw(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi, int x0, int y0, int s) {
+  const V2HatAt *at = v2HatAt(m, a, act, fi);
+  if (!at) return;
+  static const char *const *const HATS[4] = { V2_HAT_X, V2_HAT_S, V2_HAT_M, V2_HAT_L };
+  static const uint8_t ROWS[4] = { 6, 10, 12, 15 };
+  const char *const *rows = HATS[at->size & 3];
+  int n = ROWS[at->size & 3], brim = (int)strlen(rows[n - 2]);
+  while (brim && rows[n - 2][brim - 1] == '.') brim--;
+  int ox = (at->mid2 - brim + 1 + 64) / 2 - 32, oy = at->top + 2 - n + 1;  // (the brim's middle over the head's)
+  for (int j = 0; j < n; j++)
+    for (int i = 0; rows[j][i];) {
+      char c = rows[j][i];
+      if (c == '.') {
+        i++;
+        continue;
+      }
+      int i0 = i;
+      while (rows[j][i] == c) i++;
+      gfx->fillRect(x0 + (ox + i0) * s, y0 + (oy + j) * s, (i - i0) * s, s, v2HatInk(c));
+    }
+}
+
+// ----- the snow -----
+// Flakes drifting down over the home, in front of the scene and the Pokemon and behind the words, the bars and the
+// icons: a few big ones, more small ones, many specks, each falling at its own pace (the big ones nearer, faster) and
+// swaying a little side to side. Everything from the time and each flake's number: nothing to keep. On the 2 px grid,
+// sharp on the Knomi
+#define V2_SNOW_N 60
+static const char *const V2_FLAKE_BIG[9] = {  // (bigger, Fedor: "a little tiny bit larger ... so they're very, very
+  "....#....",                                 // noticeable")
+  ".#..#..#.",
+  "..#.#.#..",
+  "...###...",
+  "#########",
+  "...###...",
+  "..#.#.#..",
+  ".#..#..#.",
+  "....#....",
+};
+static const char *const V2_FLAKE_MID[5] = { "..#..", ".###.", "#####", ".###.", "..#.." };
+static void v2SnowDraw(uint32_t now) {
+  const uint16_t white = C565(0xff, 0xff, 0xff), pale = C565(0xdc, 0xea, 0xf8);
+  for (int i = 0; i < V2_SNOW_N; i++) {
+    uint32_t h = (uint32_t)(i + 1) * 2654435761u;
+    h ^= h >> 15;
+    int kind = i % 6 == 0 ? 2 : i % 3 == 0 ? 1 : 0;  // 10 big, 10 small, the rest specks
+    int speed = (kind == 2 ? 30 : kind == 1 ? 22 : 15) + (int)(h % 9);  // px a second
+    int span = V2_W + 40;
+    int y = (int)(((h >> 4) % span + (uint64_t)now * speed / 1000) % span) - 20;
+    float ph = (h >> 12) % 628 / 100.0f, per = 2200 + (h >> 20) % 1800;
+    int x = (int)((h >> 8) % V2_W) + (int)(sinf(now / per * 6.2832f + ph) * (kind == 2 ? 14 : 9));
+    x = SNAP2(x), y = SNAP2(y);
+    if (kind == 0) {
+      gfx->fillRect(x, y, 6, 6, (i & 1) ? white : pale);
+    } else {
+      const char *const *rows = kind == 2 ? V2_FLAKE_BIG : V2_FLAKE_MID;
+      int n = kind == 2 ? 9 : 5;
+      for (int j = 0; j < n; j++)
+        for (int k = 0; rows[j][k]; k++)
+          if (rows[j][k] == '#') gfx->fillRect(x + (k - n / 2) * 2, y + (j - n / 2) * 2, 2, 2, white);
+    }
+  }
+}

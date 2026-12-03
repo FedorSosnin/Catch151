@@ -610,6 +610,7 @@ void Pet::checkMedals() {
   if (lv100Count >= 3) trainerMedals |= MED_LV100_3;
   if (lv100Count >= 5) trainerMedals |= MED_LV100_5;
   if (lv100Count >= 10) trainerMedals |= MED_LV100_10;
+  if (!(trainerMedals & MED_EVO_LINE) && evoLineBest() >= 3) trainerMedals |= MED_EVO_LINE;
   if (buddyPeak >= 1) trainerMedals |= MED_BUDDY;
   if (buddyPeak + 1 >= PARTY_SIZE) trainerMedals |= MED_PARTY;
   for (uint8_t z = 0; z < ZONE_COUNT; z++)
@@ -1936,6 +1937,17 @@ void Pet::keptWrite() {
   free(recs);
 }
 
+uint8_t Pet::evoLineBest() const {
+  uint8_t best = 0;
+  for (int16_t a = 1; a <= 151 && best < 3; a++) {
+    int16_t b = DEX_TBL[a].evolvesTo, c = b >= 1 && b <= 151 ? DEX_TBL[b].evolvesTo : 0;
+    if (c < 1 || c > 151) continue;  // (a first form with two forms after it: Eevee's line is two long)
+    uint8_t n = 0;
+    for (int16_t d : { a, b, c }) n += formLevel(d, false) >= LEVEL_MAX || formLevel(d, true) >= LEVEL_MAX;
+    if (n > best) best = n;
+  }
+  return best;
+}
 uint16_t Pet::formLevel(int16_t dex, bool sh) const {
   if (withYou(dex, sh)) return level();
   int i = keptFind(dex, sh);

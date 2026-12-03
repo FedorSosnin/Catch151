@@ -44,6 +44,8 @@ enum MusicTrack : uint8_t {
   MUS_PINBALL,     // Pinball
   MUS_BERRYMATCH,  // BerryMatch
   MUS_PICSNAP,     // Pic Snap
+  MUS_HOLIDAY,        // the home by day in the holidays (holiday_v2.h): its carol
+  MUS_HOLIDAY_NIGHT,  // ...in the evening and at night, slower and softer
   MUS_COUNT
 };
 

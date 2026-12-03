@@ -6,6 +6,12 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [Unreleased]
+
+- **The holidays: a Santa hat on every Pokémon, and snow** (every device). From 1 December to 6 January, every Pokémon on the home screen wears a Santa hat: yours, your buddies' and the daily visitor. Each hat is sized to its Pokémon's head and stays on as it moves, hops, walks and sleeps. Snowflakes drift slowly down over the home, behind the bars and icons. It goes by the game's own clock, so it starts and stops by itself.
+- **A holiday song for the home** (Mac, Windows and the web). In the same weeks, the home plays a new carol instead of its own tune. By day it's bells, a plucked bass and sleigh bells. In the evening and at night it's the same carol, slower, on a flute. Both are on the [soundtrack page](https://fedorsosnin.github.io/Catch151/music/). The Knomi has no speaker.
+- **A new medal: Evo Line** (every device). Raise all three forms of one evolution line to level 100, such as Squirtle, Wartortle and Blastoise. Regular or shiny forms both count, and so does the one with you. Its trophy stands on the cups' shelf in the trophy room as three gold steps, and its card shows how many of the three you have so far. Evolving keeps the old form at its level, so a Pokémon that evolves at 100 starts its new form at 100 too.
+
 ## [2.3.2] - 2026-12-02
 
 - **Who's That? scores points for speed** (every device). A right answer is worth 100 points at once, down to 0 at the ten seconds, and a wrong one 0, so a game of ten is worth up to 1,000. Each answer shows its points beside the round, and the end shows how many you got right over your points, with your record. Who's That? now has its own place on the leaderboard: its page in the Games menu shows the best three, and the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) its top 10.

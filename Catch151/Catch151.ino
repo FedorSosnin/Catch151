@@ -772,8 +772,8 @@ void ensureMon() {
 static bool v2Sliding();  // V2: a menu's page sliding (slide_v2.h, with the scene)
 // loop timing, for lag reports: the slowest pass since the last HEALTH line, and its parts
 static uint32_t loopNetMs = 0, loopDrawMs = 0, loopMaxMs = 0, loopSlowCount = 0;
-#ifdef BOARD_WS21
-static uint32_t gProfRenders = 0, gProfRenderMs = 0, gProfFrom = 0;  // the console's FPS
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
+static uint32_t gProfRenders = 0, gProfRenderMs = 0, gProfRenderMax = 0, gProfFrom = 0;  // the console's FPS (both boards)
 #endif
 
 void loopTiming(uint32_t start) {
@@ -789,6 +789,7 @@ void loopTiming(uint32_t start) {
 }
 
 static void v2RepelTick(uint32_t now);  // V2: minigame time earns Repels (repel_v2.h, included with the scene)
+static void v2HolidaySet(int v);        // V2: the holidays by the date (-1), off (0) or on (1) (holiday_v2.h)
 static bool v2AboutQrOpen();            // V2: a link's QR code is over the About page (about_v2.h)
 #if HAS_MUSIC
 static uint8_t v2MusicPick(uint32_t now);  // V2: the music this screen wants (music_v2.h, included with the scene)
@@ -986,9 +987,10 @@ void loop() {
     uint32_t drawT = millis();
     drewFrame = render();
     loopDrawMs = millis() - drawT;
-#ifdef BOARD_WS21
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
     gProfRenders++;
     gProfRenderMs += loopDrawMs;
+    if (loopDrawMs > gProfRenderMax) gProfRenderMax = loopDrawMs;
 #endif
   }
   loopTiming(loopStart);
@@ -1302,10 +1304,11 @@ void handleSerial() {
     return;
   } else if (line == "FPS") {  // frames drawn since the last FPS, and their time; flush()'s share of it
     uint32_t now = millis(), span = now - gProfFrom;
-    Serial.printf("fps=%.1f render=%.1f ms over %lu ms\n", gProfRenders * 1000.f / (span ? span : 1),
-                  gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f, (unsigned long)span);
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) over %lu ms\n", gProfRenders * 1000.f / (span ? span : 1),
+                  gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f, (unsigned long)gProfRenderMax,
+                  (unsigned long)span);
     gfx->profPrint();
-    gProfRenders = gProfRenderMs = 0;
+    gProfRenders = gProfRenderMs = gProfRenderMax = 0;
     gProfFrom = now;
     Serial.println("DONE");
     return;
@@ -1662,6 +1665,20 @@ void handleSerial() {
 #endif
     Serial.println("DONE");
 #endif
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_WS21) && !defined(BOARD_HOST)
+  } else if (line == "FPS") {  // the Knomi's: frames drawn since the last FPS, their average and slowest time
+    uint32_t now = millis(), span = now - gProfFrom;
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) over %lu ms heap=%u\n", gProfRenders * 1000.f / (span ? span : 1),
+                  gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f, (unsigned long)gProfRenderMax,
+                  (unsigned long)span, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    gProfRenders = gProfRenderMs = gProfRenderMax = 0;
+    gProfFrom = now;
+    Serial.println("DONE");
+#endif
+  } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date
+    String a = line.length() > 8 ? line.substring(8) : String("AUTO");
+    v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : -1);
+    Serial.println("DONE");
   } else if (line == "CLOUD") {  // the Save Code page in Settings (testing)
     openClock();
     clockPage = V2_CLOUD_PAGE;
@@ -3179,7 +3196,12 @@ bool render() {
     // is see-through (Fedor), so while it's open what it would show through stays out: the header, the band, the
     // icons and the pill (radial_v2.h)
     if (!v2RadialOpen && partyPillShown()) v2PartyBadge();  // the Party Boost, behind yours and the others (menus_v2.h)
+    const bool holiday = v2Holiday();  // the holidays (holiday_v2.h): a hat on each of them, the snow in front of them
+    v2HatOn = holiday;
+    v2HatBudget = 2;
     drawPet();
+    v2HatOn = false;
+    if (holiday) v2SnowDraw(millis());
     // (the header over the Pokemon, which stands higher now: a tall one never covers its words)
     // (V2, the Lv 100 Club: under the message at 3 days old, the scene and it alone, as under a game's how-to card)
     const bool bare = v2RadialOpen || lvCardUp();
@@ -10136,6 +10158,7 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
               if (top < 0) top = r;
             });
   }
+  if (v2HatOn && !sil && right > 0) v2HatDraw(m, a, actId, fi, x0, y0, s);  // V2: the holidays' hat (holiday_v2.h)
   if (m.shiny && !sil && right > 0) drawSparkles(x0 + left * s, y0 + top * s, x0 + right * s, groundY, millis());
 }
 void drawPmdAct(uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {

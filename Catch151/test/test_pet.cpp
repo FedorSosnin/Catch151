@@ -2616,6 +2616,30 @@ TEST(club, the_club_is_the_100s_with_you_or_waiting) {
   CHECK_MSG(p.hasForm(149, false) && p.hasForm(6, true), "one that waits is in the Pokedex");
 }
 
+// V2 (Fedor, 2026-12-03): a whole evolution line at 100, its first, middle and last form, regular or shiny, the one
+// with you or ones that wait: MED_EVO_LINE, once; a two-form line (Eevee's) never counts
+TEST(club, the_evolution_line_medal) {
+  Pet p;
+  makePet(p, 9);  // a BLASTOISE, with you
+  p.dbgOpen();
+  CHECK_EQ(p.evoLineBest(), (uint8_t)0);
+  KeptMon k;
+  k.ageMinutes = 99 * 60;  // (Lv 100)
+  k.dex = 7; p.dbgKeep(k);  // SQUIRTLE waits at 100
+  k.dex = 8; k.shiny = true; p.dbgKeep(k);  // a shiny WARTORTLE too
+  k.dex = 133; k.shiny = false; p.dbgKeep(k);  // EEVEE and VAPOREON: a line of two
+  k.dex = 134; p.dbgKeep(k);
+  k.dex = 1; p.dbgKeep(k);  // BULBASAUR alone of its line
+  CHECK_EQ(p.evoLineBest(), (uint8_t)2);  // BLASTOISE isn't at 100 yet
+  advance(p, 1);
+  CHECK(!p.hasMedal(MED_EVO_LINE));
+  lvLevelTo(p, 100);
+  CHECK_EQ(p.evoLineBest(), (uint8_t)3);
+  advance(p, 1);
+  CHECK(p.hasMedal(MED_EVO_LINE));
+  CHECK(p.newMedal & MED_EVO_LINE);
+}
+
 TEST(club, medals_count_each_once) {
   Pet p;
   makePet(p, 25);

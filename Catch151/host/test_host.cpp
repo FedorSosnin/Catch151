@@ -633,6 +633,7 @@ static void testGame() {
   std::string saveSub = save + "/a/b";  // also creates the intermediate folders
   hostInit(res.c_str(), saveSub.c_str());
   gGameOn = true;
+  hostSerialPush("HOLIDAY 0");  // the home without the holidays' hats and snow, whatever the date (they're checked below)
   CHECK(!readFile(saveSub + "/" SAVE_NS_NEW ".prefs").empty());
   // every game's how-to card, landed, drawn from what's kept as the boards do (not on a computer: its button lifts under
   // the mouse), and each such frame drawn the old way too: the same picture
@@ -1505,9 +1506,28 @@ static void testGame() {
     extern void closeBattle();
     extern Pet pet;
     hostSerialPush("AWAKE");
+    hostSerialPush("HOLIDAY 0");  // (out of the holidays, whatever the date the test runs on)
     lastInteract = millis();
     runTicks(200);
     CHECK(hostMusicWanted() == MUS_HOME || hostMusicWanted() == MUS_NIGHT);
+    // the holidays (holiday_v2.h): the home's carol instead, a hat on the Pokemon (its red), the snow (white specks)
+    extern ScaledCanvas *gfx;
+    auto holidayPx = [](uint16_t col) {
+      const uint16_t *fb = gfx->getFramebuffer();
+      int n = 0;
+      for (int i = 0; i < 466 * 466; i++) n += fb[i] == col;
+      return n;
+    };
+    const uint16_t hatRed = (0xe0 >> 3) << 11 | (0x38 >> 2) << 5 | 0x3c >> 3;  // the hat's red, #e0383c
+    CHECK(holidayPx(hatRed) == 0);
+    hostSerialPush("HOLIDAY 1");
+    runTicks(200);  // (a frame drawn since, whatever the timing)
+    CHECK(hostMusicWanted() == MUS_HOLIDAY || hostMusicWanted() == MUS_HOLIDAY_NIGHT);
+    CHECK(holidayPx(hatRed) > 40);
+    hostSerialPush("HOLIDAY 0");
+    runTicks(200);
+    CHECK(hostMusicWanted() == MUS_HOME || hostMusicWanted() == MUS_NIGHT);
+    CHECK(holidayPx(hatRed) == 0);
     hostSerialPush("ZONES");
     runTicks(200);
     CHECK(hostMusicWanted() == MUS_TRAVEL);

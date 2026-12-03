@@ -62,6 +62,7 @@ DRUMS = [
     ('S', 'shaker',    0, 0, 1, 0, 0, 30000, 0, 0.20, 50),
     ('w', 'wood',      900, 820, 20, 0.55, 45, 0, 0, 0, 1),
     ('x', 'clap',      0, 0, 1, 0, 0, 9000, 0, 0.70, 110),
+    ('j', 'sleigh bells', 2900, 2800, 10, 0.12, 60, 36000, 1, 0.34, 80),  # the holidays': a ring over a metallic shake
 ]
 C.DRUM_KEYS.update({d[0]: i + 1 for i, d in enumerate(DRUMS)})
 
@@ -669,6 +670,47 @@ s.section('A2', 8, PS_CA, PS_A, 'thirds', PS_BASS, [CRASH] + [DRIVE] * 2 + [PS_S
           insts=('lead', 'soft25', 'bass'))
 s.form(['I'], ['A', 'B', 'A2', 'B'])
 
+# ------------------------------------------------------------------ the holidays: the home's carol (holiday_v2.h)
+# From 1 December to 6 January the home plays this instead of its own (Fedor: "let's compose a Christmas-style song
+# for the main UI"). An original carol, nothing borrowed: G major, a music box's bell on a tune that climbs its chords
+# and runs up into the fifth bar, the minor iv (Cm) for the wistful turn every carol has, the E7 and B7 leading home;
+# a plucked bass going oom-pah, sleigh bells on the beat and a shaker between. The second time round a third under
+# the tune; the middle part a rounder pulse with the bell a sixth under it. At night (HOLIDAY_NIGHT) the same carol,
+# slower, on a flute over held chords, the sleigh bells only on two and four.
+HOL_A = """
+  o5 g4 d8 e8 g4 b4 | a4. g8 e2 | f+4 a8 o6 c8 o5 a4 f+4 | g2 r8 g8 a8 b8 |
+  o6 c4 o5 b8 a8 g4 e4 | e-4. d8 c2 | d4 g8 b8 o6 d4 o5 b4 | o6 c4 o5 a4 f+4 a4 |"""
+HOL_A2 = """
+  o5 g4 d8 e8 g4 b4 | a4. g8 e2 | f+4 a8 o6 c8 o5 a4 f+4 | g2 r8 g8 a8 b8 |
+  o6 e4 d8 c8 o5 g4 o6 c4 | e-4 d8 c8 o5 g2 | b4 g8 b8 a4 f+4 | g2. r4 |"""
+HOL_B = """
+  o5 e4 g8 o6 c8 e4 d4 | d4. o5 b8 g4 b4 | o6 c4 o5 a8 o6 c8 e4 c4 | d2. o5 a8 b8 |
+  b4 g8 b8 o6 e4 o5 b4 | o6 d+4 c8 o5 b8 a4 f+4 | g4 e4 a4 f+4 | a4 b4 o6 c4 o5 a4 |"""
+HOL_CA = 'G | Am | D7 | G | C | Cm | G/D E7 | Am7 D7'
+HOL_CA2 = 'G | Am | D7 | G | C | Cm | G/D D7 | G'
+HOL_CB = 'C | G/B | Am7 | D | Em | B7 | C D | D7'
+SLEIGH = '16: j . S . j . S . j . S . j . S .'
+SLEIGH_END = '16: j . S . j . S . j . j . j j j j'
+HOL_PICK = '8: 1 2 3 2 4 3 2 3'
+HOL_BASS = '8: R . 5 . O . 5 A'
+s = add(song('HOLIDAY', 'Holiday', 124, key=('G', 'major'), insts=('bell25', 'pluck12', 'basspl'), vols=(14, 7, 14, 9)))
+s.section('I', 2, 'G | D7', None, HOL_PICK, HOL_BASS, [SLEIGH, SLEIGH_END])
+s.section('A', 8, HOL_CA, HOL_A, HOL_PICK, HOL_BASS, [SLEIGH] * 7 + [SLEIGH_END])
+s.section('A2', 8, HOL_CA2, HOL_A2, 'thirds', HOL_BASS, [SLEIGH] * 7 + [SLEIGH_END],
+          insts=('bell25', 'soft', 'basspl'), vols=(14, 6, 14, 9))
+s.section('B', 8, HOL_CB, HOL_B, 'sixths', '4: R 5 O 5', [SLEIGH] * 7 + [SLEIGH_END],
+          insts=('lead50', 'bell', 'basspl'), vols=(12, 7, 14, 9))
+s.form(['I'], ['A', 'A2', 'B', 'A2'])
+
+s = add(song('HOLIDAY_NIGHT', 'Holiday Night', 84, key=('G', 'major'), insts=('flute', 'pad12', 'bassleg'),
+             vols=(12, 6, 12, 6)))
+SLEIGH_SOFT = '16: . . . . j . . . . . . . j . . .'
+s.section('I', 2, 'G | D7', None, '1: x', '2: R 5', [SLEIGH_SOFT])
+s.section('A', 8, HOL_CA, HOL_A, '1: x', '2: R 5', [SLEIGH_SOFT])
+s.section('A2', 8, HOL_CA2, HOL_A2, '1: x', '2: R 5', [SLEIGH_SOFT])
+s.section('B', 8, HOL_CB, HOL_B, 'sixths', '2: R 5', [SLEIGH_SOFT], insts=('flute', 'soft', 'bassleg'), vols=(12, 5, 12, 6))
+s.form(['I'], ['A', 'A2', 'B', 'A2'])
+
 # ------------------------------------------------------------------ Tiptoe: kept for later (no screen plays it)
 # Pic Snap's first song, kept for another game (Fedor: "Keep the song for future games/needs"): creeping up on a wild
 # one, a soft swing at a stroll, the tune in short steps with rests between them, looking about, and a plucked bass
@@ -708,6 +750,7 @@ GAINS = {
     'EVOLVE': 0.90, 'GOODBYE': 0.86,
     'ZONE_FOREST': 0.95, 'ZONE_BEACH': 1.10, 'ZONE_CAVE': 1.55, 'ZONE_MANSION': 1.50, 'ZONE_FIELD': 0.84,
     'FISH': 1.16, 'FISH_FIGHT': 0.85, 'PINBALL': 0.87, 'PICSNAP': 0.86,
+    'HOLIDAY': 1.30, 'HOLIDAY_NIGHT': 0.78,
 }
 
 

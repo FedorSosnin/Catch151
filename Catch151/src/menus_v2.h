@@ -790,7 +790,7 @@ static void v2DexInfo(int16_t dex, bool withFact) {
 }
 
 // ----- the trophy room (the achievements) and a medal's card -----
-// All 25 medals as things in one room: the five zone badges in a case, the Pokedex statues (a Poke, Great, Ultra
+// All 28 medals as things in one room: the five zone badges in a case, the Pokedex statues (a Poke, Great, Ultra
 // and Master Ball on marble) and a golden Pikachu under a glass dome (the shiny medal) on the top shelf, the level 100 cups on the next, three
 // photos in gold frames on the lower wall and the pet's eight rosettes beside them. A medal not won yet is its shape
 // in shadow. Tap for a card (medal_won(), medal_locked()): the room dimmed under a spotlight, the medal big on a
@@ -844,13 +844,13 @@ static void trArt(const TrArt &a, int x, int base, int s, bool won, Rgb sil = TR
 }
 // where each medal stands in the room: the middle of its bottom edge (V2_TROPHY_ORDER walks them in this order)
 static void trSpot(int m, int &x, int &base) {
-  static const int16_t STATUE_X[4] = { 118, 176, 234, 292 }, CUP_X[5] = { 112, 170, 230, 292, 350 };  // (the golden cartridge last)
+  static const int16_t STATUE_X[4] = { 118, 176, 234, 292 }, CUP_X[6] = { 92, 140, 192, 250, 311, 368 };  // (the steps, then the golden cartridge, last)
   if ((m >= 17 && m <= 21) || m == 25) {  // the badges, each in the middle of its place in the case (25: Knomi Tower's, last)
     x = 148 + (m == 25 ? 5 : m - 17) * 34;
     base = 80 + TR_ART_SMALL[m].h;  // (2 px a pixel: half its height under the middle, 80)
   } else if (m >= 9 && m <= 12) x = STATUE_X[m - 9], base = 170;
   else if (m == 8) x = 350, base = 170;
-  else if (m == 13 || (m >= 22 && m <= 24) || m == 26) x = CUP_X[m == 13 ? 0 : m == 26 ? 4 : m - 21], base = 246;
+  else if (m == 13 || (m >= 22 && m <= 24) || m >= 26) x = CUP_X[m == 13 ? 0 : m == 27 ? 4 : m == 26 ? 5 : m - 21], base = 246;
   else if (m >= 14 && m <= 16) x = 72 + (m - 14) * 58, base = 308;  // three photos in a row
   else x = 268 + (m % 4) * 38 + (m < 4 ? 0 : 19), base = m < 4 ? 298 : 334;  // the rosettes: two rows of four, the
 }                                                                            // second between the first's tails
@@ -879,11 +879,11 @@ static void trRoom(bool bare) {
   scRR(126, 56, 340, 104, 0x3A2414);  // the badges' case, velvet inside
   scRR(130, 60, 336, 100, 0x6E1E2A);
   scRR(130, 60, 336, 64, 0x8A2A38);
-  for (int sy : { 170, 246 }) {  // two shelves
-    scRR(84, sy, 382, sy + 8, 0x5A3A22);
-    scRR(84, sy, 382, sy + 2, TR_WALL_L);
-    scRR(92, sy + 8, 100, sy + 18, 0x3A2414);
-    scRR(366, sy + 8, 374, sy + 18, 0x3A2414);
+  for (int sy : { 170, 246 }) {  // two shelves (wider since the evolution line's steps joined the cups)
+    scRR(64, sy, 402, sy + 8, 0x5A3A22);
+    scRR(64, sy, 402, sy + 2, TR_WALL_L);
+    scRR(76, sy + 8, 84, sy + 18, 0x3A2414);
+    scRR(382, sy + 8, 390, sy + 18, 0x3A2414);
   }
   for (int i = 0; i < MED_COUNT; i++)
     if (v2TrophyGroup(V2_TROPHY_ORDER[i]) != trHoverGroup) trMedal(V2_TROPHY_ORDER[i], bare);
@@ -1014,12 +1014,14 @@ struct TrPlate {
   char a[48], b[48];  // its lines (b empty: one line)
   int wa, wb, w, h;   // their widths, and the plate's own size
 };
-static void v2PlateFit(const char *s, int maxW, TrPlate &p) {
+// split: on two lines even if it fits on one (a name with a space, beside plates that have two: Fedor, "Evo line should
+// be two lines")
+static void v2PlateFit(const char *s, int maxW, TrPlate &p, bool split = false) {
   char *a = p.a, *b = p.b;
   b[0] = 0;
   snprintf(a, sizeof(p.a), "%s", s);
   setSize(2);
-  if (textW(a, 2) > maxW) {
+  if (split || textW(a, 2) > maxW) {
     int best = -1, bestW = 9999;
     for (int i = 1; s[i]; i++) {
       if (s[i] != ' ') continue;
@@ -1088,6 +1090,15 @@ static void v2TrophyShelf(int g) {
       if (p.w > pw) pw = p.w;
       if (p.h > ph) ph = p.h;
     }
+    for (int k = k0; k < k1 && ph > 24; k++) {  // a row with a name on two lines: its others with a space on two too
+      TrPlate &p = pl[k - k0];
+      const char *nm = medalName(V2_TROPHY_ORDER[first + k]);
+      if (p.b[0] || !strchr(nm, ' ')) continue;
+      int x0, y0, w, h;
+      v2ShelfCell(g, k, x0, y0, w, h);
+      v2PlateFit(nm, w - 8, p, true);
+      if (p.w > pw) pw = p.w;
+    }
     for (int k = k0; k < k1; k++) {
       int x0, y0, w, h;
       v2ShelfCell(g, k, x0, y0, w, h);
@@ -1123,6 +1134,7 @@ static bool v2MedalProgress(int m, int &cur, int &goal) {
     case 22: cur = pet.lv100Count, goal = 3; return true;
     case 23: cur = pet.lv100Count, goal = 5; return true;
     case 24: cur = pet.lv100Count, goal = 10; return true;
+    case 27: cur = pet.evoLineBest(), goal = 3; return true;
   }
   return false;
 }

@@ -111,11 +111,14 @@ enum : uint32_t {
   // V2: a game's best score on the leaderboard, the first of its ten (the relay says so: Fedor, "a badge/achievement
   // for holding a global high score. Make it a golden game cart trophy"); on the shelf with the cups
   MED_HISCORE = 1UL << 26,
+  // V2: a whole evolution line raised to level 100, its first form, its middle one and its last (Fedor, 2026-12-03:
+  // "a Pokemon with 3 evolutions: base, middle, and top, to 100, all 3 of them"); on the shelf with the cups
+  MED_EVO_LINE = 1UL << 27,
 };
 #define MED_PET_COUNT 8  // medals 0..7 belong to the individual, the rest to the trainer (V2: all kept, earned once)
 #define MED_FIRST_ZONE 17  // MED_ZONE_FOREST's bit: the zone medals have their own card page
 #define MED_FIRST_LV100 22  // MED_LV100_3's bit: the level 100 medals too
-#define MED_COUNT 27  // (V2: with Knomi Tower's, and the high score's golden cartridge)
+#define MED_COUNT 28  // (V2: with Knomi Tower's, the high score's golden cartridge and the evolution line's steps)
 #define LEVEL_MAX 100  // past it a Pokemon would be too strong to battle: it stays at 100
 // Every form in the Pokedex has 1-3 stars: its genes, kept simple. A raised one's are the band of its
 // genes' average (90-96, 97-103, 104-110); a catch rolls them: 1 star 50%, 2 stars 35%, 3 stars 15%
@@ -417,6 +420,9 @@ public:
   bool sendToDex();
   // the Lv 100 Club: the forms at 100 (that wait, or the one with you), by dex, regular first
   uint16_t clubCount() const;
+  // the most forms of one three-form line (Bulbasaur, Ivysaur, Venusaur...) at level 100, each regular or shiny, with
+  // you or waiting: MED_EVO_LINE at 3 (its card's 2 / 3)
+  uint8_t evoLineBest() const;
   int16_t clubAt(int idx, bool &shiny) const;
   // the pick's choices (after SEND, a runaway): the kept ones first, then the four starters (before a Pokedex pick)
   // or the first forms caught, each form once. Choosing a kept one brings it back

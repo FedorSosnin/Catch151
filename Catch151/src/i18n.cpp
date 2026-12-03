@@ -1598,69 +1598,69 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
 
 // Medal names in their three lengths [language][medal].
 // every medal's words, V2's Knomi Tower badge's too: V1 counts one fewer (MED_COUNT) and never asks for it
-#define MED_TEXTS 27
+#define MED_TEXTS 28
 static_assert(MED_COUNT <= MED_TEXTS, "a medal without words");
 static const char *const MED_NAME[LANG_COUNT][MED_TEXTS] = {
   { "Nv.10", "Nv.25", "Nv.50", "BAYA", "RACHA 7", "VINCULO", "FORMA TOPE", "EN FORMA",
-    "VARIOCOLOR", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Nv.100", "AMIGO", "FIESTA", "JUGAR", "BOSQUE", "PLAYA", "CUEVA", "MANSION", "CAMPO", "Nv.100 x3", "Nv.100 x5", "Nv.100 x10", "TORRE KNOMI", "RECORD" },
+    "VARIOCOLOR", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Nv.100", "AMIGO", "FIESTA", "JUGAR", "BOSQUE", "PLAYA", "CUEVA", "MANSION", "CAMPO", "Nv.100 x3", "Nv.100 x5", "Nv.100 x10", "TORRE KNOMI", "RECORD", "LINEA EVO" },
   { "Lv.10", "Lv.25", "Lv.50", "BERRY", "7 STREAK", "BOND", "TOP FORM", "IN SHAPE",
-    "SHINY!", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "BUDDY", "PARTY", "PLAYMATE", "FOREST", "BEACH", "CAVE", "MANSION", "FIELD", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TOWER MASTER", "HIGH SCORE" },
+    "SHINY!", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "BUDDY", "PARTY", "PLAYMATE", "FOREST", "BEACH", "CAVE", "MANSION", "FIELD", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TOWER MASTER", "HIGH SCORE", "EVO LINE" },
   { "Niv.10", "Niv.25", "Niv.50", "BAIE", "SERIE 7", "LIEN", "FORME MAX", "EN FORME",
-    "CHROMATIQUE", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Niv.100", "COPAIN", "FETE", "JOUER", "FORET", "PLAGE", "GROTTE", "MANOIR", "CHAMP", "Niv.100 x3", "Niv.100 x5", "Niv.100 x10", "MAITRE TOUR", "RECORD" },
+    "CHROMATIQUE", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Niv.100", "COPAIN", "FETE", "JOUER", "FORET", "PLAGE", "GROTTE", "MANOIR", "CHAMP", "Niv.100 x3", "Niv.100 x5", "Niv.100 x10", "MAITRE TOUR", "RECORD", "LIGNEE EVO" },
   { "Lv.10", "Lv.25", "Lv.50", "BEERE", "7 SERIE", "BINDUNG", "ENDFORM", "FIT",
-    "SCHILLERND", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "KUMPEL", "PARTY", "SPIELEN", "WALD", "STRAND", "HOEHLE", "SPUKHAUS", "WIESE", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TURMMEISTER", "BESTWERT" },
+    "SCHILLERND", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "KUMPEL", "PARTY", "SPIELEN", "WALD", "STRAND", "HOEHLE", "SPUKHAUS", "WIESE", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TURMMEISTER", "BESTWERT", "EVO LINIE" },
   { "Lv.10", "Lv.25", "Lv.50", "BACCA", "SERIE 7", "LEGAME", "FORMA MAX", "IN FORMA",
-    "CROMATICO", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "AMICO", "FESTA", "GIOCARE", "FORESTA", "SPIAGGIA", "GROTTA", "VILLA", "PRATO", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TORRE KNOMI", "RECORD" },
+    "CROMATICO", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Lv.100", "AMICO", "FESTA", "GIOCARE", "FORESTA", "SPIAGGIA", "GROTTA", "VILLA", "PRATO", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "TORRE KNOMI", "RECORD", "LINEA EVO" },
   { "Niv.10", "Niv.25", "Niv.50", "BAGA", "SEQ 7", "LACO", "FORMA MAX", "EM FORMA",
-    "BRILHANTE", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Niv.100", "AMIGO", "FESTA", "JOGAR", "FLORESTA", "PRAIA", "CAVERNA", "SOLAR", "CAMPO", "Niv.100 x3", "Niv.100 x5", "Niv.100 x10", "MESTRE TORRE", "RECORDE" },
+    "BRILHANTE", "DEX 10", "DEX 50", "DEX 100", "DEX 151", "Niv.100", "AMIGO", "FESTA", "JOGAR", "FLORESTA", "PRAIA", "CAVERNA", "SOLAR", "CAMPO", "Niv.100 x3", "Niv.100 x5", "Niv.100 x10", "MESTRE TORRE", "RECORDE", "LINHA EVO" },
   { "Lv.10", "Lv.25", "Lv.50", "きのみ", "7にち", "なかよし", "さいしゅう", "げんき",
-    "いろちがい", "ずかん 10", "ずかん 50", "ずかん 100", "ずかん 151", "Lv.100", "ともだち", "パーティ", "あそぼう", "もり", "うみべ", "どうくつ", "やかた", "のはら", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "タワーマスター", "ハイスコア" },
+    "いろちがい", "ずかん 10", "ずかん 50", "ずかん 100", "ずかん 151", "Lv.100", "ともだち", "パーティ", "あそぼう", "もり", "うみべ", "どうくつ", "やかた", "のはら", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "タワーマスター", "ハイスコア", "しんか 3だん" },
   { "Lv.10", "Lv.25", "Lv.50", "열매", "연속 7일", "유대", "최고 컨디션", "건강함",
-    "이로치", "도감 10", "도감 50", "도감 100", "도감 151", "Lv.100", "친구", "파티", "놀이", "숲", "해변", "동굴", "저택", "들판", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "타워 마스터", "최고 기록" },
+    "이로치", "도감 10", "도감 50", "도감 100", "도감 151", "Lv.100", "친구", "파티", "놀이", "숲", "해변", "동굴", "저택", "들판", "Lv.100 x3", "Lv.100 x5", "Lv.100 x10", "타워 마스터", "최고 기록", "진화 3단계" },
 };
 static const char *const MED_LBL[LANG_COUNT][MED_TEXTS] = {
   { "Nv10", "Nv25", "Nv50", "BAYA", "7DIAS", "VINC", "TOPE", "SANO",
-    "VARIO", "DEX10", "DEX50", "DEX100", "DEX151", "Nv100", "AMIGO", "FIESTA", "JUEGO", "BOSQUE", "PLAYA", "CUEVA", "MANS", "CAMPO", "100x3", "100x5", "100x10", "TORRE", "No.1" },
+    "VARIO", "DEX10", "DEX50", "DEX100", "DEX151", "Nv100", "AMIGO", "FIESTA", "JUEGO", "BOSQUE", "PLAYA", "CUEVA", "MANS", "CAMPO", "100x3", "100x5", "100x10", "TORRE", "No.1", "EVO3" },
   { "Lv10", "Lv25", "Lv50", "BERRY", "7DAYS", "BOND", "TOP", "FIT",
-    "SHINY", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "BUDDY", "PARTY", "PLAY", "FOREST", "BEACH", "CAVE", "MANSN", "FIELD", "100x3", "100x5", "100x10", "TOWER", "No.1" },
+    "SHINY", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "BUDDY", "PARTY", "PLAY", "FOREST", "BEACH", "CAVE", "MANSN", "FIELD", "100x3", "100x5", "100x10", "TOWER", "No.1", "EVO3" },
   { "Niv10", "Niv25", "Niv50", "BAIE", "7JRS", "LIEN", "MAX", "FORME",
-    "CHROMA", "DEX10", "DEX50", "DEX100", "DEX151", "Niv100", "COPAIN", "FETE", "JEU", "FORET", "PLAGE", "GROTTE", "MANOIR", "CHAMP", "100x3", "100x5", "100x10", "TOUR", "No.1" },
+    "CHROMA", "DEX10", "DEX50", "DEX100", "DEX151", "Niv100", "COPAIN", "FETE", "JEU", "FORET", "PLAGE", "GROTTE", "MANOIR", "CHAMP", "100x3", "100x5", "100x10", "TOUR", "No.1", "EVO3" },
   { "Lv10", "Lv25", "Lv50", "BEERE", "7TAGE", "BND", "END", "FIT",
-    "SHINY", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "KUMPEL", "PARTY", "SPIEL", "WALD", "STRAND", "HOEHLE", "SPUK", "WIESE", "100x3", "100x5", "100x10", "TURM", "Nr.1" },
+    "SHINY", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "KUMPEL", "PARTY", "SPIEL", "WALD", "STRAND", "HOEHLE", "SPUK", "WIESE", "100x3", "100x5", "100x10", "TURM", "Nr.1", "EVO3" },
   { "Lv10", "Lv25", "Lv50", "BACCA", "7GG", "LEG", "MAX", "FIT",
-    "CROMA", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "AMICO", "FESTA", "GIOCO", "FOREST", "SPIAGG", "GROTTA", "VILLA", "PRATO", "100x3", "100x5", "100x10", "TORRE", "N.1" },
+    "CROMA", "DEX10", "DEX50", "DEX100", "DEX151", "Lv100", "AMICO", "FESTA", "GIOCO", "FOREST", "SPIAGG", "GROTTA", "VILLA", "PRATO", "100x3", "100x5", "100x10", "TORRE", "N.1", "EVO3" },
   { "Niv10", "Niv25", "Niv50", "BAGA", "7DIAS", "LACO", "MAX", "FIT",
-    "BRILHO", "DEX10", "DEX50", "DEX100", "DEX151", "Niv100", "AMIGO", "FESTA", "JOGO", "FLORES", "PRAIA", "CAVERN", "SOLAR", "CAMPO", "100x3", "100x5", "100x10", "TORRE", "N.1" },
+    "BRILHO", "DEX10", "DEX50", "DEX100", "DEX151", "Niv100", "AMIGO", "FESTA", "JOGO", "FLORES", "PRAIA", "CAVERN", "SOLAR", "CAMPO", "100x3", "100x5", "100x10", "TORRE", "N.1", "EVO3" },
   { "Lv10", "Lv25", "Lv50", "きのみ", "7にち", "なかよし", "しんか", "げんき",
-    "いろ", "ずかん10", "ずかん50", "ずかん100", "ずかん151", "Lv100", "とも", "パーティ", "あそび", "もり", "うみべ", "どうくつ", "やかた", "のはら", "100x3", "100x5", "100x10", "タワー", "1い" },
+    "いろ", "ずかん10", "ずかん50", "ずかん100", "ずかん151", "Lv100", "とも", "パーティ", "あそび", "もり", "うみべ", "どうくつ", "やかた", "のはら", "100x3", "100x5", "100x10", "タワー", "1い", "しんか3" },
   { "Lv10", "Lv25", "Lv50", "열매", "7일", "유대", "최고", "건강",
-    "이로치", "도감10", "도감50", "도감100", "도감151", "Lv100", "친구", "파티", "놀이", "숲", "해변", "동굴", "저택", "들판", "100x3", "100x5", "100x10", "타워", "1위" },
+    "이로치", "도감10", "도감50", "도감100", "도감151", "Lv100", "친구", "파티", "놀이", "숲", "해변", "동굴", "저택", "들판", "100x3", "100x5", "100x10", "타워", "1위", "진화3" },
 };
 static const char *const MED_DSC[LANG_COUNT][MED_TEXTS] = {
   { "NIVEL 10", "NIVEL 25", "NIVEL 50", "BAYA HALLADA",
     "RACHA 7 DIAS", "VINCULO MAX", "FORMA FINAL", "EN FORMA",
-    "VARIOCOLOR", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEL 100", "PRIMER AMIGO", "FIESTA DE 5", "JUGAR JUNTOS", "BOSQUE 100%", "PLAYA 100%", "CUEVA 100%", "MANSION 100%", "CAMPO 100%", "NV.100 x3", "NV.100 x5", "NV.100 x10", "TORRE SUPERADA", "MEJOR RECORD" },
+    "VARIOCOLOR", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEL 100", "PRIMER AMIGO", "FIESTA DE 5", "JUGAR JUNTOS", "BOSQUE 100%", "PLAYA 100%", "CUEVA 100%", "MANSION 100%", "CAMPO 100%", "NV.100 x3", "NV.100 x5", "NV.100 x10", "TORRE SUPERADA", "MEJOR RECORD", "LINEA EVO NV.100" },
   { "LEVEL 10", "LEVEL 25", "LEVEL 50", "BERRY FOUND",
     "7 DAY STREAK", "MAX BOND", "FINAL FORM", "IN SHAPE",
-    "SHINY FOUND", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LEVEL 100", "FIRST BUDDY", "PARTY OF 5", "PLAY TOGETHER", "FOREST 100%", "BEACH 100%", "CAVE 100%", "MANSION 100%", "FIELD 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TOWER MASTER", "TOP HIGH SCORE" },
+    "SHINY FOUND", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LEVEL 100", "FIRST BUDDY", "PARTY OF 5", "PLAY TOGETHER", "FOREST 100%", "BEACH 100%", "CAVE 100%", "MANSION 100%", "FIELD 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TOWER MASTER", "TOP HIGH SCORE", "EVO LINE LV.100" },
   { "NIVEAU 10", "NIVEAU 25", "NIVEAU 50", "BAIE TROUVEE",
     "SERIE 7 JOURS", "LIEN MAX", "FORME FINALE", "EN FORME",
-    "CHROMATIQUE", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEAU 100", "1ER COPAIN", "FETE A 5", "JOUER ENSEMBLE", "FORET 100%", "PLAGE 100%", "GROTTE 100%", "MANOIR 100%", "CHAMP 100%", "NIV.100 x3", "NIV.100 x5", "NIV.100 x10", "TOUR VAINCUE", "MEILLEUR SCORE" },
+    "CHROMATIQUE", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEAU 100", "1ER COPAIN", "FETE A 5", "JOUER ENSEMBLE", "FORET 100%", "PLAGE 100%", "GROTTE 100%", "MANOIR 100%", "CHAMP 100%", "NIV.100 x3", "NIV.100 x5", "NIV.100 x10", "TOUR VAINCUE", "MEILLEUR SCORE", "LIGNEE NIV.100" },
   { "LEVEL 10", "LEVEL 25", "LEVEL 50", "BEERE GEFUNDEN",
     "7 TAGE SERIE", "MAX BINDUNG", "ENDFORM", "FIT",
-    "SCHILLERND", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LEVEL 100", "1. KUMPEL", "PARTY ZU 5", "MITSPIELEN", "WALD 100%", "STRAND 100%", "HOEHLE 100%", "SPUKHAUS 100%", "WIESE 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TURM BEZWUNGEN", "BESTWERT NR.1" },
+    "SCHILLERND", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LEVEL 100", "1. KUMPEL", "PARTY ZU 5", "MITSPIELEN", "WALD 100%", "STRAND 100%", "HOEHLE 100%", "SPUKHAUS 100%", "WIESE 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TURM BEZWUNGEN", "BESTWERT NR.1", "EVO-LINIE LV.100" },
   { "LIVELLO 10", "LIVELLO 25", "LIVELLO 50", "BACCA TROVATA",
     "SERIE 7 GIORNI", "LEGAME MAX", "FORMA FINALE", "IN FORMA",
-    "CROMATICO", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LIVELLO 100", "PRIMO AMICO", "FESTA DA 5", "GIOCO INSIEME", "FORESTA 100%", "SPIAGGIA 100%", "GROTTA 100%", "VILLA 100%", "PRATO 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TORRE VINTA", "RECORD N.1" },
+    "CROMATICO", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "LIVELLO 100", "PRIMO AMICO", "FESTA DA 5", "GIOCO INSIEME", "FORESTA 100%", "SPIAGGIA 100%", "GROTTA 100%", "VILLA 100%", "PRATO 100%", "LV.100 x3", "LV.100 x5", "LV.100 x10", "TORRE VINTA", "RECORD N.1", "LINEA EVO LV.100" },
   { "NIVEL 10", "NIVEL 25", "NIVEL 50", "BAGA ACHADA",
     "SEQ 7 DIAS", "LACO MAX", "FORMA FINAL", "EM FORMA",
-    "BRILHANTE", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEL 100", "AMIGO NOVO", "FESTA DE 5", "JOGAR JUNTOS", "FLORESTA 100%", "PRAIA 100%", "CAVERNA 100%", "SOLAR 100%", "CAMPO 100%", "NIV.100 x3", "NIV.100 x5", "NIV.100 x10", "TORRE VENCIDA", "RECORDE N.1" },
+    "BRILHANTE", "POKEDEX 10", "POKEDEX 50", "POKEDEX 100", "POKEDEX 151", "NIVEL 100", "AMIGO NOVO", "FESTA DE 5", "JOGAR JUNTOS", "FLORESTA 100%", "PRAIA 100%", "CAVERNA 100%", "SOLAR 100%", "CAMPO 100%", "NIV.100 x3", "NIV.100 x5", "NIV.100 x10", "TORRE VENCIDA", "RECORDE N.1", "LINHA EVO NV.100" },
   { "レベル 10", "レベル 25", "レベル 50", "きのみ はっけん",
     "7にち れんぞく", "なかよし MAX", "さいしゅうしんか", "げんきいっぱい",
-    "いろちがい", "ずかん 10", "ずかん 50", "ずかん 100", "ずかん 151", "レベル 100", "はじめての ともだち", "5ひき パーティ", "いっしょに あそぶ", "もり 100%", "うみべ 100%", "どうくつ 100%", "やかた 100%", "のはら 100%", "レベル100 x3", "レベル100 x5", "レベル100 x10", "タワー せいは", "ハイスコア 1い" },
+    "いろちがい", "ずかん 10", "ずかん 50", "ずかん 100", "ずかん 151", "レベル 100", "はじめての ともだち", "5ひき パーティ", "いっしょに あそぶ", "もり 100%", "うみべ 100%", "どうくつ 100%", "やかた 100%", "のはら 100%", "レベル100 x3", "レベル100 x5", "レベル100 x10", "タワー せいは", "ハイスコア 1い", "しんか3だん レベル100" },
   { "레벨 10", "레벨 25", "레벨 50", "열매 발견",
     "연속 7일", "유대감 최대", "최종 진화", "건강함",
-    "이로치", "도감 10", "도감 50", "도감 100", "도감 151", "레벨 100", "첫 친구", "5마리 파티", "함께 놀기", "숲 100%", "해변 100%", "동굴 100%", "저택 100%", "들판 100%", "레벨100 x3", "레벨100 x5", "레벨100 x10", "타워 정복", "최고 기록 1위" },
+    "이로치", "도감 10", "도감 50", "도감 100", "도감 151", "레벨 100", "첫 친구", "5마리 파티", "함께 놀기", "숲 100%", "해변 100%", "동굴 100%", "저택 100%", "들판 100%", "레벨100 x3", "레벨100 x5", "레벨100 x10", "타워 정복", "최고 기록 1위", "진화 3단계 레벨100" },
 };
 
 // How to earn each medal, a sentence or two for its card on the achievements [language][medal].
@@ -1692,6 +1692,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Cr\241a 5 Pokemon hasta el nivel 100.",
     "Cr\241a 10 Pokemon hasta el nivel 100.", "Sube la Torre Knomi y vence a la Leyenda de arriba.",
     "Ten el mejor puntaje de un juego en la clasificacion.",
+    "Cr\241a las 3 formas de una l\241nea evolutiva hasta el nivel 100.",
   },
   {  // EN
     "Reach level 10.",
@@ -1720,6 +1721,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Raise 5 Pokemon to level 100.",
     "Raise 10 Pokemon to level 100.", "Climb Knomi Tower and beat the Legend at its top.",
     "Hold a game's best score on the leaderboard.",
+    "Raise all 3 forms of one evolution line to level 100.",
   },
   {  // FR
     "Atteins le niveau 10.",
@@ -1748,6 +1750,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Fais monter 5 Pokemon au niveau 100.",
     "Fais monter 10 Pokemon au niveau 100.", "Grimpe la Tour Knomi et bats la L\202gende au sommet.",
     "Aie le meilleur score d'un jeu au classement.",
+    "Fais monter les 3 formes d'une lign\202e d'\202volution au niveau 100.",
   },
   {  // DE
     "Erreiche Level 10.",
@@ -1776,6 +1779,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Bring 5 Pokemon auf Level 100.",
     "Bring 10 Pokemon auf Level 100.", "Erklimme den Knomi-Turm und besiege oben die Legende.",
     "Halte den Bestwert eines Spiels in der Bestenliste.",
+    "Bring alle 3 Formen einer Entwicklungsreihe auf Level 100.",
   },
   {  // IT
     "Raggiungi il livello 10.",
@@ -1804,6 +1808,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Porta 5 Pokemon al livello 100.",
     "Porta 10 Pokemon al livello 100.", "Scala la Torre Knomi e batti la Leggenda in cima.",
     "Fai il miglior punteggio di un gioco in classifica.",
+    "Porta le 3 forme di una linea evolutiva al livello 100.",
   },
   {  // PT
     "Chega ao n\241vel 10.",
@@ -1832,6 +1837,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "Leva 5 Pokemon ao n\241vel 100.",
     "Leva 10 Pokemon ao n\241vel 100.", "Suba a Torre Knomi e ven\207a a Lenda no topo.",
     "Tenha o melhor placar de um jogo no ranking.",
+    "Leva as 3 formas de uma linha evolutiva ao n\241vel 100.",
   },
   {  // JA
     "レベル10に しよう!",
@@ -1860,6 +1866,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "ポケモン 5ひきを レベル100まで そだてよう!",
     "ポケモン 10ぴきを レベル100まで そだてよう!", "ノーミタワーを のぼって てっぺんの でんせつに かとう!",
     "ランキングで ゲームの 1いに なろう!",
+    "ひとつの しんかの 3だんかいを ぜんぶ レベル100まで そだてよう!",
   },
   {  // KO
     "레벨 10에 도달해요.",
@@ -1888,6 +1895,7 @@ static const char *const MED_HOW[LANG_COUNT][MED_TEXTS] = {
     "포켓몬 5마리를 레벨 100까지 키워요.",
     "포켓몬 10마리를 레벨 100까지 키워요.", "노미 타워를 올라 꼭대기의 전설을 이기자!",
     "순위표에서 게임 1위가 되자!",
+    "한 진화 계열의 3단계를 모두 레벨 100까지 키워요.",
   },
 };
 

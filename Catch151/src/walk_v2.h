@@ -122,7 +122,10 @@ static void v2StripBlit(const V2Strip &s, int dx, int dy) {
 // flowers on the near hill: the stream replaces them)
 static uint8_t v2LandTod(uint8_t zone, uint8_t tod) { return zone == Z_CAVE || zone == Z_MANSION ? 0 : tod; }
 static void v2PaintFar(uint8_t zone, uint8_t tod) {
-  if (zone == Z_BEACH) return;  // the sea is behind the dunes, drawn every frame
+  if (zone == Z_BEACH) {  // the sea is behind the dunes, drawn every frame
+    scSnowmanFar(zone);
+    return;
+  }
   ScPal p = scZonePal(zone);
   scGradeTod = v2LandTod(zone, tod);
   ScLayer L[1] = { { p.far, SC_FAR, (uint8_t)(zone == Z_MANSION ? 3 : 2) } };
@@ -137,6 +140,7 @@ static void v2PaintFar(uint8_t zone, uint8_t tod) {
   } else if (zone == Z_MANSION) {
     scMansionFar(p);
   }
+  scSnowmanFar(zone);  // the holidays' snowman, on the far hill (the Beach's on its dune: the dunes cover its feet)
 }
 static void v2PaintMid(uint8_t zone, uint8_t tod) {
   ScPal p = scZonePal(zone);
@@ -243,13 +247,15 @@ static void v2PaintSkyUp(int key) {
 }
 static bool v2DrawWalkScene(uint8_t zone, uint8_t tod) {
   if (zone == Z_CAVE || zone == Z_MANSION) tod = 0;
-  int key = zone * 4 + tod;
-  if (key != v2StripKey) {
+  int key = zone * 4 + tod, layers = key + (V2_SNOWMAN && v2Holiday() ? V2_SNOWMAN_KEY : 0);  // (the holidays: a snowman in them)
+  if (layers != v2StripKey) {
     v2StripKey = -1;
-    if (!v2StripPaint(v2Far, v2PaintFar, zone, tod) || !v2StripPaint(v2Mid, v2PaintMid, zone, tod) ||
-        !v2StripPaint(v2Near, v2PaintNear, zone, tod))
-      return false;
-    v2StripKey = key;
+    scSnowman = layers >= V2_SNOWMAN_KEY;
+    bool ok = v2StripPaint(v2Far, v2PaintFar, zone, tod) && v2StripPaint(v2Mid, v2PaintMid, zone, tod) &&
+              v2StripPaint(v2Near, v2PaintNear, zone, tod);
+    scSnowman = false;
+    if (!ok) return false;
+    v2StripKey = layers;
   }
   v2Cached(700 + key, v2PaintSkyUp, key, V2_WALK_SKY_ROWS);  // the sky, from the buffer
   scScreen();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V2's trophies: the trophy room's 27 medals as pixel art in the game's own style, drawn the way the food and the
+"""V2's trophies: the trophy room's 28 medals as pixel art in the game's own style, drawn the way the food and the
 Pokemon are: a dark outline, four or five shades lit from the top left, a white glint. Each is drawn twice from the
 same shapes: small for the room (2 screen px a pixel, a Knomi pixel each) and big for its card (3 px a pixel, the
 food's size).
@@ -900,6 +900,82 @@ def gold_cart(big):
     return cv
 
 
+# ---------------------------------------------------------------- a whole evolution line at level 100
+def evo_line(big):
+    """MED_EVO_LINE (Fedor: "an achievement for getting a 3-level evolution ... base, middle, and top, to 100, all 3 of
+    them"): three gold steps on the cups' ebony base, each higher than the last as the forms are, 1, 2 and 3 cut in
+    their fronts, a gem on each (an emerald, a sapphire, a ruby); a sparkle over the top one when it's won"""
+    metal = GOLD
+    W, H = (38, 46) if big else (25, 30)
+    cv = Cv(W, H)
+    cx = (W - 1) / 2
+    hb = 6 if big else 4  # the base, as the cups have it: two tiers of ebony, a gold plate on the lower
+    yb0 = H - 1 - hb
+    wb = W - (2 if big else 1)
+    lower = {(x, y) for x in range(int(cx - wb / 2 + .5), int(cx + wb / 2 + .5)) for y in range(yb0, H - 1)}
+    ht = 3 if big else 2
+    wu = W - (6 if big else 4)
+    upper = {(x, y) for x in range(int(cx - wu / 2 + .5), int(cx + wu / 2 + .5)) for y in range(yb0 - ht, yb0)}
+
+    def ebc(x, y, s):
+        xs = sorted(xx for xx, yy in s if yy == y)
+        ys = sorted(yy for xx, yy in s if xx == x)
+        if y == ys[0]:
+            return EBONY[1]
+        if x == xs[-1] or y == ys[-1]:
+            return EBONY[3]
+        return EBONY[2]
+    cv.over(part(W, H, lower, lambda x, y: ebc(x, y, lower)))
+    pw = max(4, round(wb * .4))
+    ph = 2 if big else 1
+    py = yb0 + (hb - ph) // 2
+    for x in range(int(cx - pw / 2 + .5), int(cx + pw / 2 + .5)):
+        for y in range(py, py + ph):
+            cv.put(x, y, metal[1] if y == py else metal[3])
+    cv.over(part(W, H, upper, lambda x, y: ebc(x, y, upper)))
+    # the steps, left to right, each a gold block lit along its top and left, in shade along its right and bottom
+    bw, gap = (10, 2) if big else (6, 1)
+    hs = (11, 18, 25) if big else (7, 11, 15)
+    gems = (GREEN, BLUE, RED)
+    x0 = int(round(cx - (3 * bw + 2 * gap) / 2 + .5))
+    yfoot = yb0 - ht - 1  # the blocks' bottom row
+    font = DIG_B if big else DIG_S
+    for i in range(3):
+        bx0, bx1 = x0 + i * (bw + gap), x0 + i * (bw + gap) + bw - 1
+        by0 = yfoot - hs[i] + 1
+        blk = {(x, y) for x in range(bx0, bx1 + 1) for y in range(by0, yfoot + 1)}
+
+        def bc(x, y, bx0=bx0, bx1=bx1, by0=by0):
+            if y == by0:
+                return metal[1]
+            if x == bx1 or y == yfoot:
+                return metal[3]
+            if x <= bx0 + (1 if big else 0):
+                return metal[1]
+            return metal[2]
+        cv.over(part(W, H, blk, bc))
+        rows = font[str(i + 1)]
+        mw = len(rows[0])
+        engrave(cv, rows, bx0 + (bw - mw) // 2 + (0 if big else 0), by0 + (3 if big else 2), metal[4], metal[0])
+        # its gem, sitting on its top
+        gr = 2.2 if big else 1.2
+        gx, gy = (bx0 + bx1) / 2, by0 - gr - .3
+        gem = {(x, y) for y in range(H) for x in range(W) if abs(x + .5 - gx - .5) / gr + abs(y + .5 - gy) / gr <= 1.05}
+        cv.over(part(W, H, gem, lambda x, y, gx=gx, gy=gy, g=gems[i]: g[sph((x - gx) / gr, (y + .5 - gy) / gr)]))
+    cv.outline()
+    glint(cv, [(x0 + 1, yfoot - hs[0] + 2)] + ([(x0 + 2, yfoot - hs[0] + 2)] if big else []))
+    # a sparkle over the top step, on a medal won
+    sp = C('#ffffff', 255, won=True)
+    r = 2 if big else 1
+    sxp, syp = W - 1 - r, yfoot - hs[2] - (4 if big else 2)
+    for d in range(-r, r + 1):
+        if cv.get(sxp + d, syp) is None:
+            cv.put(sxp + d, syp, sp)
+        if cv.get(sxp, syp + d) is None:
+            cv.put(sxp, syp + d, sp)
+    return cv
+
+
 # ---------------------------------------------------------------- the buddy frames
 CRIT = {  # a little Pokemon in a photo: its colours, ears, cheeks
     'pika': (YELLOW, 'pika'), 'eevee': (R('#f8e0c0', '#d8a670', '#b07a46', '#86562c', '#5a3818'), 'eevee'),
@@ -1155,11 +1231,13 @@ def art_(m, big):
         return frame(m - 14, big)
     if m == 26:  # the high score: a golden cartridge, on the shelf with the cups
         return gold_cart(big)
+    if m == 27:  # a whole evolution line at level 100: three steps, on the shelf with the cups
+        return evo_line(big)
     return rosette(m, big)
 
 
-MED_COUNT = 27
-ORDER = [17, 18, 19, 20, 21, 25, 9, 10, 11, 12, 8, 13, 22, 23, 24, 26, 14, 15, 16, 0, 1, 2, 3, 4, 5, 6, 7]  # the room's
+MED_COUNT = 28
+ORDER = [17, 18, 19, 20, 21, 25, 9, 10, 11, 12, 8, 13, 22, 23, 24, 27, 26, 14, 15, 16, 0, 1, 2, 3, 4, 5, 6, 7]  # the room's
 
 
 # ---------------------------------------------------------------- looking at them
