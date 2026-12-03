@@ -362,7 +362,19 @@ static const char *const V2_FLAKE_BIG[9] = {  // (bigger, Fedor: "a little tiny 
   "....#....",
 };
 static const char *const V2_FLAKE_MID[5] = { "..#..", ".###.", "#####", ".###.", "..#.." };
+// a block of the frame in one colour, straight into the frame (clipped): the flakes are many small squares, and drawn
+// one by one through gfx they cost the Knomi 3 ms a frame (measured 2026-12-03: 63.0 ms a frame without the holidays,
+// 66.3 with them)
+static inline void v2SnowBlock(uint16_t *fb, int x, int y, int w, int h, uint16_t c) {
+  int x0 = x < 0 ? 0 : x, x1 = x + w > V2_W ? V2_W : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > V2_W ? V2_W : y + h;
+  for (int yy = y0; yy < y1; yy++) {
+    uint16_t *row = fb + yy * V2_W;
+    for (int xx = x0; xx < x1; xx++) row[xx] = c;
+  }
+}
 static void v2SnowDraw(uint32_t now) {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  if (!fb) return;
   const uint16_t white = C565(0xff, 0xff, 0xff), pale = C565(0xdc, 0xea, 0xf8);
   for (int i = 0; i < V2_SNOW_N; i++) {
     uint32_t h = (uint32_t)(i + 1) * 2654435761u;
@@ -374,14 +386,15 @@ static void v2SnowDraw(uint32_t now) {
     float ph = (h >> 12) % 628 / 100.0f, per = 2200 + (h >> 20) % 1800;
     int x = (int)((h >> 8) % V2_W) + (int)(sinf(now / per * 6.2832f + ph) * (kind == 2 ? 14 : 9));
     x = SNAP2(x), y = SNAP2(y);
+    if (x < -20 || x > V2_W + 20 || y < -20 || y > V2_W + 20) continue;
     if (kind == 0) {
-      gfx->fillRect(x, y, 6, 6, (i & 1) ? white : pale);
+      v2SnowBlock(fb, x, y, 6, 6, (i & 1) ? white : pale);
     } else {
       const char *const *rows = kind == 2 ? V2_FLAKE_BIG : V2_FLAKE_MID;
       int n = kind == 2 ? 9 : 5;
       for (int j = 0; j < n; j++)
         for (int k = 0; rows[j][k]; k++)
-          if (rows[j][k] == '#') gfx->fillRect(x + (k - n / 2) * 2, y + (j - n / 2) * 2, 2, 2, white);
+          if (rows[j][k] == '#') v2SnowBlock(fb, x + (k - n / 2) * 2, y + (j - n / 2) * 2, 2, 2, white);
     }
   }
 }
