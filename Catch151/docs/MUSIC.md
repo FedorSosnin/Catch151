@@ -1,8 +1,9 @@
 # Music (V2: the Mac, Windows and the web)
 
 Background music for every screen: the home, the menus, Travel and each of its zones, Knomi Tower, a battle theme
-for each zone, the legends, the tower's guardians, a buddy, the minigames, evolving and a goodbye. All of it is original, written
-for this game as chiptune in the same square-wave family as the effects. No tune comes from any other game.
+for each zone, the legends, the tower's guardians, a buddy, the minigames, evolving, a goodbye and two for the holidays. All of
+it is original, written for this game as chiptune in the same square-wave family as the effects, but for the holidays' day
+song, Jingle Bells (1857, in the public domain), arranged here. No tune comes from any other game.
 
 The Knomi has no speaker, so it gets none of it: no music code and no songs go into its firmware (`HAS_MUSIC` is 0),
 and its settings page is unchanged. The Waveshare has a speaker, but its audio task plays one effect at a time and
@@ -18,6 +19,7 @@ it's left for later.
 | Choosing a starter or your next Pokémon | Hello |
 | Home by day | Home, in the manner of the old handhelds' hometowns: fades out after 2 minutes untouched, back on the next tap |
 | Home from dusk to dawn, the pet awake | Night: Home's tune, slower, on a bell |
+| Home in the holidays (1 December to 6 January, Holiday FX on), in place of the two above | Holiday by day: Jingle Bells over sleigh bells and a clip-clop trot. Holiday Night from dusk to dawn: a quiet carol of the game's own, on a flute |
 | The pet asleep | nothing |
 | Card, Pokédex, trophies, settings, buddies, games menu, trade | Menu |
 | Knomi Island | Travel |

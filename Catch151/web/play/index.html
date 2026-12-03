@@ -73,6 +73,7 @@
   <button id="crtBtn" type="button" hidden>CRT: On</button>
   <button id="sound" type="button">Sound: On</button>
   <button id="music" type="button" hidden>Music: High</button>
+  <button id="holidays" type="button">Holiday FX: On</button>
   <button id="auto" type="button">Auto-update: On</button>
   <button id="vibe" type="button" hidden>Vibration: On</button>
   <button id="export" type="button">Export save</button>
@@ -89,7 +90,7 @@ const img = ctx.createImageData(SIDE, SIDE);
 const msg = document.getElementById('msg');
 let skipSave = false;  // an import replaces the save: the running game must not write over it
 
-const BUILD = '7a3fa408a5';  // stamped by build.sh: every file of one version is fetched together
+const BUILD = 'c064e29944';  // stamped by build.sh: every file of one version is fetched together
 var Module = {
   noInitialRun: false,
   locateFile: (path) => path + '?v=' + BUILD,
@@ -155,6 +156,7 @@ function startGame() {
     updateAutoButton();
     updateMusicButton();
     setInterval(updateMusicButton, 1000);  // (the game's own switch may change it)
+    setInterval(updateAutoButton, 1000);  // (and the Holiday FX switch on its Settings page)
   });
 }
 
@@ -711,7 +713,17 @@ setInterval(() => {
   if (newBuild && running && Module._webAutoUpdate() && Module._webQuietForUpdate()) newBuild = false, reloadToNew();
 }, 10000);
 const autoBtn = document.getElementById('auto');
-function updateAutoButton() { autoBtn.textContent = 'Auto-update: ' + (Module._webAutoUpdate() ? 'On' : 'Off'); }
+function updateAutoButton() {
+  autoBtn.textContent = 'Auto-update: ' + (Module._webAutoUpdate() ? 'On' : 'Off');
+  holidaysBtn.textContent = 'Holiday FX: ' + (Module._webHolidays() ? 'On' : 'Off');  // (the game's Settings can change it too)
+}
+// the holidays' decorations (the hats, the snow, the carol): the same switch as the game's Settings page has
+const holidaysBtn = document.getElementById('holidays');
+holidaysBtn.addEventListener('click', () => {
+  if (!running) return;
+  Module._webSetHolidays(Module._webHolidays() ? 0 : 1);
+  updateAutoButton();
+});
 autoBtn.addEventListener('click', () => {
   if (!running) return;
   Module._webSetAutoUpdate(Module._webAutoUpdate() ? 0 : 1);
@@ -747,6 +759,6 @@ document.getElementById('import').addEventListener('change', async (e) => {
   sync(() => location.reload());
 });
 </script>
-<script src="pokewebgochi.js?v=7a3fa408a5"></script>
+<script src="pokewebgochi.js?v=c064e29944"></script>
 </body>
 </html>

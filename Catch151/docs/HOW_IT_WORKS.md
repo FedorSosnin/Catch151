@@ -380,6 +380,7 @@ The game counts its own minutes, and only a clock nobody can set adds time away.
 | 📅 **A new day** | Candies, the visitor and the streak move on at midnight, once 12 hours have been played since the last day began. The day never goes back, so a clock that's wrong and then corrected loses nothing and keeps the streak going. |
 | 🌍 **Time zone** | The Knomi uses the city you pick (**Settings** in the hold menu, tap the city). Mac, Windows and the web use the computer's. |
 | ✋ **Setting the time** | Only on a Knomi without Wi-Fi: on Wi-Fi, and on Mac, Windows and the web, the time screen just shows the clock. |
+| 🎄 **The holidays** | From 1 December to 6 January, by the game's own date: a Santa hat on every Pokémon at home and snow over it, and on Mac, Windows and the web Jingle Bells by day and a carol at night. **Holiday FX** on the first **Settings** page turns it all off, and on again. On a Mac or PC it's also in the right-click menu, and on the web the button under the game. |
 
 ## Growing up
 
@@ -397,7 +398,7 @@ The game counts its own minutes, and only a clock nobody can set adds time away.
 
 ## Medals
 
-Hold your Pokémon and tap **Medals** for the trophy room: all 27 medals as things in one room (the zone badges and Knomi Tower's in a case, the Pokédex statues, the shiny gem, the level 100 cups and the high score's golden cartridge, and the care rosettes), and one not won yet is its shape in shadow. Every medal is earned once and kept through every Pokémon you raise. Tap anywhere for each medal's card: how to earn it, "Earned!" or how far along you are, and the side arrows step through all 27. A new medal drops in from the top of the screen on a ribbon; tap it to see its card.
+Hold your Pokémon and tap **Medals** for the trophy room: all 28 medals as things in one room (the zone badges and Knomi Tower's in a case, the Pokédex statues, the shiny gem, the level 100 cups, the Evo Line's gold steps and the high score's golden cartridge, and the care rosettes), and one not won yet is its shape in shadow. Every medal is earned once and kept through every Pokémon you raise. Tap anywhere for each medal's card: how to earn it, "Earned!" or how far along you are, and the side arrows step through all 28. A new medal drops in from the top of the screen on a ribbon; tap it to see its card.
 
 | Medal | How to earn it |
 |---|---|
@@ -439,6 +440,7 @@ For the end game: each Pokémon you raise to level 100 counts once, and these st
 | 🏆 **Level 100 ×3** | Raise 3 Pokémon to level 100 |
 | 🏆 **Level 100 ×5** | Raise 5 Pokémon to level 100 |
 | 👑 **Level 100 ×10** | Raise 10 Pokémon to level 100 |
+| 🥇 **Evo Line** | Raise all 3 forms of one evolution line to level 100, such as Squirtle, Wartortle and Blastoise: regular or shiny, and the one with you counts. Its card shows how many of the 3 you have |
 
 ### The high score
 

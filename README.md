@@ -15,6 +15,10 @@
 
 **Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), take your game to any device with a three-word [save code](#new-save-codes), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play nine mini games by tapping and tilting, the newest Pic Snap, a camera on Knomi Island, then BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
 
+<p align="center"><img src="Catch151/docs/images/v2/holiday.gif" width="360" alt="The holidays at home: Pikachu in a Santa hat in the Forest by day, with Eevee, Squirtle and a visiting Grimer each in a hat of their own, while snow drifts down over the home"></p>
+
+<p align="center"><b>New in 2.3.3: <a href="#new-holiday-fx">Holiday FX</a>.</b> Until 6 January, every Pokémon at home wears a Santa hat and snow drifts down, with Jingle Bells on the Mac, PC and web. Don't want it? Turn off <b>Holiday FX</b> in Settings.</p>
+
 <p align="center"><img src="Catch151/docs/images/v2/save-codes.gif" width="704" alt="Save codes: the old device's Save Code page shows HEAD LUCK CONE; on the new device, LOAD A GAME and the code typed in; BLAZE Lv.41 is here, with a new code; the old device says BLAZE was loaded on another device and goes back to the four starters, while BLAZE the Charizard walks on the new one"></p>
 
 <p align="center"><b>New in 2.3.0: <a href="#new-save-codes">save codes</a>.</b> Every game has a code of three words. Type it on another Knomi, Mac, PC or browser and your game is there, every Pokémon with it. It's your cloud save too.</p>
@@ -28,7 +32,7 @@
 
 **No Knomi? [Play it in your browser](https://catch151.3dprintsos.com)** on a computer, phone or tablet, or get the [Mac app](#catch-151-for-mac) or the [Windows app](#catch-151-for-windows).
 
-**[Listen to the soundtrack](https://fedorsosnin.github.io/Catch151/music/)**: 33 original chiptune songs, written for the game and played live in your browser by its own synthesizer, with a scope for each of the four voices. See [Original music and sound](#original-music-and-sound).
+**[Listen to the soundtrack](https://fedorsosnin.github.io/Catch151/music/)**: 34 original chiptune songs written for the game, plus Jingle Bells for the holidays, played live in your browser by its own synthesizer, with a scope for each of the four voices. See [Original music and sound](#original-music-and-sound).
 
 **[Catch 151 Dex](https://fedorsosnin.github.io/Catch151/sprites/)**: all 151, regular and shiny, in every view the game has (standing, turning, walking, from behind, asleep, attacking and more), sorted by number or type, each credited to its artists. Each one's page says what the game's Pokédex says about it, with its stats and every move it learns; pick a few to see their match-ups, and tick the ones you have. Its **Catching** tab gives the chances of each star, 1★ to 3★, regular and shiny: of a catch, and of a Search in its zone or a Wild Encounter turning it up that way.
 
@@ -102,7 +106,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **The backpack** | **Bath time** | **New medals** |
 | ![Pikachu walking with Eevee and Squirtle visiting, and the Party Boost button](Catch151/docs/images/v2/buddies.gif) | ![A buddy's menu over the home: Battle, Trade, Play](Catch151/docs/images/v2/buddy-menu.png) | ![Play together with Pikachu: Volley Ball, Showdown and PikaSurf for two, the Game Boy's power light flickering](Catch151/docs/images/v2/play-together.gif) |
 | **Buddies visit** | **Battle, trade or play** | **Games for two** |
-| ![The name keyboard, PIKACHU already typed in, opened by a tap on the name at home](Catch151/docs/images/v2/name-keyboard.png) | ![Charizard's page in the Pokédex, gold for a 100: Swap to BLAZE? Back at Lv.100. PIKACHU goes to your Pokédex, Lv.73. YES or BACK](Catch151/docs/images/v2/lv100-swap-ask.png) | ![Settings: the clock, set automatically, Sound and Music each on a slider from 0 to 3, the language, and Start Over](Catch151/docs/images/v2/settings.png) |
+| ![The name keyboard, PIKACHU already typed in, opened by a tap on the name at home](Catch151/docs/images/v2/name-keyboard.png) | ![Charizard's page in the Pokédex, gold for a 100: Swap to BLAZE? Back at Lv.100. PIKACHU goes to your Pokédex, Lv.73. YES or BACK](Catch151/docs/images/v2/lv100-swap-ask.png) | ![Settings: the clock, set automatically, the language, the Holiday FX switch, and Start Over](Catch151/docs/images/v2/settings.png) |
 | **Tap its name to rename it** | **Swap to one you raised** | **Settings** |
 
 ## What's in it
@@ -123,6 +127,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Fill the Pokédex.** All 151, with their shiny forms, each caught with 1 to 3 stars. Every entry turns round to show its Pokémon from all sides. **[View the Pokédex](https://fedorsosnin.github.io/Catch151/sprites/)**: all of them, regular and shiny, in every view.
 
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Dressed for the holidays.** New: **[Holiday FX](#new-holiday-fx)**. Until 6 January, every Pokémon at home wears a Santa hat sized to its head, snow drifts down, and the Mac, PC and web play Jingle Bells by day and a carol at night. One switch in Settings turns it all off.
+
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Take your game anywhere.** New: **[save codes](#new-save-codes)**. Every game has a code of three words: type it on another Knomi, Mac, PC or browser and your game is there, every Pokémon with it. It's your cloud save too.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Keep every one you raise.** New: the **[Lv 100 Club](#new-the-lv-100-club)**. Every Pokémon you raise stays in your Pokédex at its level, resting until you want it back. Swap back to any of them, raise a new one from any form you've caught, and the ones you take to 100 join the club.
@@ -139,17 +145,40 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Nine mini games.** Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Who's That Pokémon?, Reel Fishing, Pinball, BerryMatch and Pic Snap, on cartridges in a Game Boy, four a page, each with its own page and leaderboard. Every one trains your Pokémon's speed, and the end says by how much. **Play Again!** at the end.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Buddies.** Knomis, Macs, PCs and browsers on the same Wi-Fi visit each other. Their Pokémon walk beside yours, give it a Party Boost, and battle, trade and play games for two.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Buddies.** Knomis, Macs, PCs and browsers on the same Wi-Fi visit each other. Their Pokémon walk beside yours, give it a Party Boost, and battle, trade (even the ones you've raised, levels and all) and play games for two.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **A trophy room.** All 27 medals as things in one room: badges in a case (Knomi Tower's too), statues, cups, a golden cartridge for holding a high score, a shiny gem, a gleam sweeping over the ones you've won. Tap a group for its shelf, then a medal for how to earn it.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **A trophy room.** All 28 medals as things in one room: badges in a case (Knomi Tower's too), statues, cups, three gold steps for raising a whole evolution line to 100, a golden cartridge for holding a high score, a shiny gem, a gleam sweeping over the ones you've won. Tap a group for its shelf, then a medal for how to earn it.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Care for it.** Feed it berries from the backpack, give it a bath and turn the lights off for bed. It evolves when it's ready, and every form it was stays in your Pokédex at its level.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Music and cries.** On the Mac, Windows and the web, original chiptune plays on every screen: a home tune that turns slow and dreamy at night, a Travel tune and a battle theme for each zone, Knomi Tower, the legends, the mini games and more, 33 tracks in all. Every Pokémon has its own cry, when you pet it and when it wins. Hold your Pokémon and tap **Sound** for a slider for the music and one for the effects and cries, each from 0 to 3, and a big **Mute** button. (The Knomi has no speaker, so it stays quiet.) **[Listen to the soundtrack](https://fedorsosnin.github.io/Catch151/music/)**, and see [Original music and sound](#original-music-and-sound).
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Music and cries.** On the Mac, Windows and the web, original chiptune plays on every screen: a home tune that turns slow and dreamy at night, a Travel tune and a battle theme for each zone, Knomi Tower, the legends, the mini games and more, 35 tracks in all, two of them for the holidays. Every Pokémon has its own cry, when you pet it and when it wins. Hold your Pokémon and tap **Sound** for a slider for the music and one for the effects and cries, each from 0 to 3, and a big **Mute** button. (The Knomi has no speaker, so it stays quiet.) **[Listen to the soundtrack](https://fedorsosnin.github.io/Catch151/music/)**, and see [Original music and sound](#original-music-and-sound).
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Hold it for a menu.** Hold your finger on your Pokémon for a ring of Stats, Medals, Settings and the Pokédex, and on a computer or the web, Sound.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Everywhere, in 8 languages.** The Knomi, Mac, Windows and the web, in English, Spanish, French, German, Italian, Portuguese, Japanese and Korean. Updates install themselves, and your Pokémon is kept.
+
+## New: Holiday FX
+
+<p align="center"><img src="Catch151/docs/images/v2/holiday-night.gif" width="360" alt="A holiday night in the Field: Charmander in a Santa hat, its tail flame lit, with Bulbasaur and Jigglypuff visiting in theirs, the house on the hill and snow falling"></p>
+
+From 1 December to 6 January, every Pokémon on the home screen wears a Santa hat: yours, your buddies' and the daily visitor. Each hat is sized to its Pokémon's head and stays on as it walks, hops, eats and sleeps. Doduo and Dodrio wear theirs on one head, and Exeggcute on one egg. Snowflakes drift down over the home, behind the bars and icons, by day and by night.
+
+On the Mac, Windows and the web, the home plays its own songs in those weeks: [▶&nbsp;Jingle Bells](https://fedorsosnin.github.io/Catch151/music/#holiday) by day, over sleigh bells and a clip-clop trot, and [▶&nbsp;a quiet carol](https://fedorsosnin.github.io/Catch151/music/#holiday-night) of the game's own in the evening and at night. The Knomi has no speaker.
+
+It goes by the game's own clock, so it starts and stops by itself. **Don't want it?** Turn off **Holiday FX** on the first page of **Settings**: the hats, the snow and the holiday songs all go, and turning it back on brings them back. On a Mac or PC it's also in the right-click menu, and in the browser it's the **Holiday FX** button under the game.
+
+| | | |
+|:--:|:--:|:--:|
+| ![Blastoise in a Santa hat on the Beach at noon, palm trees behind it and snow falling](Catch151/docs/images/v2/holiday-blastoise.png) | ![Gengar in a Santa hat in front of the haunted Mansion at night, its windows lit, snow falling](Catch151/docs/images/v2/holiday-gengar.png) | ![Charizard in a Santa hat in the Field by day, the house and fence behind it](Catch151/docs/images/v2/holiday-charizard.png) |
+| **On the Beach** | **At the Mansion** | **In the Field** |
+| ![Settings, page 1: the clock, set automatically, the language, and Holiday FX switched on, then Start Over](Catch151/docs/images/v2/settings.png) | ![The Evo Line medal's card: three gold steps numbered 1, 2 and 3 in a spotlight. Raise all 3 forms of one evolution line to level 100. Earned!](Catch151/docs/images/v2/evo-line.png) | ![The cups' shelf: Lv.100, Lv.100 x3 and x5 on top; Lv.100 x10, the Evo Line's gold steps and the High Score cartridge below](Catch151/docs/images/v2/evo-line-shelf.png) |
+| **The Holiday FX switch** | **New medal: Evo Line** | **On the cups' shelf** |
+
+**Also new in 2.3.3:**
+
+- **The Evo Line medal.** Raise all three forms of one evolution line to level 100, such as Squirtle, Wartortle and Blastoise. Regular or shiny both count, and so does the one with you. Its card shows how many of the three you have so far.
+- **Trade the ones you've raised.** A Pokémon you raised that waits in your Pokédex can now be traded, with its level, training, stars and nickname. It waits in the other player's Pokédex at its level. Both of you need 2.3.3 or newer. If the other player has already raised that form, the trade says **You raised one already** and can't go ahead, so nobody loses one.
+- **Who's That?'s page in the Games menu shows its best three**, as the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) does.
 
 ## New: Save codes
 
@@ -270,7 +299,7 @@ How it all works, floor by floor: [Knomi Tower](Catch151/docs/HOW_IT_WORKS.md#kn
 
 https://github.com/user-attachments/assets/f82808d7-1e92-4fdf-b180-c83dea43f1dd
 
-Everything you hear in Catch 151 was made for it. **All 33 songs are original**: none comes from any other game. A home
+Everything you hear in Catch 151 was made for it. **Its 34 songs are original**: none comes from any other game. (For the holidays it also plays Jingle Bells, from 1857 and in the public domain, arranged for it.) A home
 tune that slows down at night, Knomi Tower, the legends, every minigame, evolving and a runaway's goodbye, and two songs for
 every zone of Knomi Island, one while you explore it and one for its wild battles. Reel Fishing has two: a lazy swing
 while you wait at the pier ([▶&nbsp;Reel Fishing](https://fedorsosnin.github.io/Catch151/music/#reel-fishing)), and
@@ -290,8 +319,8 @@ bursts of three like a shutter, [▶&nbsp;Pic Snap](https://fedorsosnin.github.i
 </table>
 
 - **Written as notes.** Each song is a melody, a harmony, a bassline and a drum pattern over its chords, written out in
-  [`tools/music/songs.py`](Catch151/tools/music/songs.py), checked bar by bar, and compiled into a few bytes: all 33 fit in
-  about 51 KB.
+  [`tools/music/songs.py`](Catch151/tools/music/songs.py), checked bar by bar, and compiled into a few bytes: all 35 fit in
+  about 55 KB.
 - **Played like the old handhelds.** There are no recordings or samples. A small synthesizer in the game
   ([`src/music_synth.h`](Catch151/src/music_synth.h)) makes every note as it plays, with the four voices those consoles had: two
   pulse waves for the tune and the harmony, a stepped triangle or 4-bit wave for the bass, and noise for the drums.
@@ -382,7 +411,7 @@ No one says goodbye: every Pokémon you raise is kept in your Pokédex at its le
 
 Until one of yours has been 3 days old, the next one is one of the four starters, after the ones that wait. After that, you choose from your Pokédex: any first form you've caught, so Pikachu, not Raichu, with that form's stars. A shiny you have is its own square with sparkles, and picking it gives you that shiny. If you neglect a Pokémon until it runs away, it isn't kept: its form stays in your Pokédex with no level, and you choose the same way.
 
-Levels stop at **100**, since a Pokémon past that would be too strong to battle; one that is already older stays at 100. For the end game, raising 3, 5 and 10 different Pokémon to level 100 earns the **Level 100 ×3**, **×5** and **×10** medals.
+Levels stop at **100**, since a Pokémon past that would be too strong to battle; one that is already older stays at 100. For the end game, raising 3, 5 and 10 different Pokémon to level 100 earns the **Level 100 ×3**, **×5** and **×10** medals, and all three forms of one evolution line at 100, such as Squirtle, Wartortle and Blastoise, earn **Evo Line**.
 
 ### Battles and catching
 
@@ -464,14 +493,14 @@ Tap the **handheld** icon, on the left, for the mini games: cartridges on a Game
 
 ### Medals
 
-**Medals** in the ring opens the trophy room: all 26 medals as things in one room, the zone badges and Knomi Tower's in a case, the Pokédex statues, the shiny gem, the level 100 cups and the care rosettes. Every medal is earned once and kept through every Pokémon you raise. Every few seconds a gleam sweeps over the ones you've won; one you haven't won yet is its shape in shadow. Tap anywhere for each medal's card: how to earn it, and how far along you are where the game counts it. A new medal drops in on a ribbon; tap it to see its card.
+**Medals** in the ring opens the trophy room: all 28 medals as things in one room, the zone badges and Knomi Tower's in a case, the Pokédex statues, the shiny gem, the level 100 cups, the Evo Line's gold steps, the High Score cartridge and the care rosettes. Every medal is earned once and kept through every Pokémon you raise. Every few seconds a gleam sweeps over the ones you've won; one you haven't won yet is its shape in shadow. Tap anywhere for each medal's card: how to earn it, and how far along you are where the game counts it. A new medal drops in on a ribbon; tap it to see its card.
 
 ### Buddies
 
 If another Catch 151 joins the same Wi-Fi network, its Pokémon comes over and walks beside yours, and a round Party Boost button (two balloons and **+2**) appears in the sky to the right of yours. Up to 4 buddies can visit at once. Whenever buddies or a daily visitor are around, yours stands in the middle and a size bigger than the rest, so you can always tell which one is yours, even among Pokémon of the same species; the others stand at the sides. Tap a buddy's Pokémon to open the buddy menu for it, and swipe left or right there to switch buddies. Having a buddy earns the **First buddy** medal, and a full party of 5 Pokémon on screen earns **Party of 5**.
 
 - **Battle:** a friendly match where each of you picks your own moves. It makes your Pokémon happy, with no training gained and no energy lost.
-- **Trade:** each of you picks a Pokémon from your Pokédex, and a green dot marks ones your buddy doesn't have yet. Once you both confirm, you swap: the one you gave leaves your Pokédex. A shiny is its own square, so you can trade it and keep the regular one. Your own partner can't be traded, so with only one Pokémon, Trade is greyed out. Changed your mind? The **✕** backs out at any point before the swap, and nothing changes hands.
+- **Trade:** each of you picks a Pokémon from your Pokédex, and a green dot marks ones your buddy doesn't have yet. Once you both confirm, you swap: the one you gave leaves your Pokédex. A shiny is its own square, so you can trade it and keep the regular one. One you raised goes with its level, training, stars and nickname, and waits in your buddy's Pokédex at its level (both devices need 2.3.3 or newer); if your buddy has already raised that form, the trade can't go ahead: **You raised one already**. Your own partner can't be traded, so with only one Pokémon, Trade is greyed out. Changed your mind? The **✕** backs out at any point before the swap, and nothing changes hands.
 - **Play:** games only buddies can play together, with joy and bond for both afterwards, a bit more for the winner, and the **Playmate** medal. Each opens under its how-to-play card, and starts once you've both pressed **Ready, GO!**
   - **Who's That? Showdown** shows you both the same silhouette at the same moment: the first to tap the right name gets the point, and a wrong tap is out for that round. 10 questions.
   - **Volley Ball:** your screen is your half of a volleyball court, with the net along the top, and your Pokémon is the paddle; tilt or drag to move, and it runs left and right with you, facing you when it stands still. A ball over the top of your screen drops in on your buddy's. Every shot curves and the ball slowly speeds up, so a match to 3 points lasts about a minute.

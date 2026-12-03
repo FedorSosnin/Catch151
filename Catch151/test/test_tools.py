@@ -63,7 +63,7 @@ class TestSoundtrackPage(unittest.TestCase):
             page = f.read()
         block = re.search(r'const TRACKS = \[(.*?)\n\];', page, re.S).group(1)
         names = [n.replace("\\'", "'") for n in re.findall(r"^  \['((?:[^'\\]|\\.)*)', ", block, re.M)]
-        self.assertEqual(len(games), 33)
+        self.assertEqual(len(games), 35)  # (with the holidays' two)
         self.assertEqual(names, games, 'web/music/index.html: TRACKS must follow src/music_data.h')
         zones = re.findall(r"^  \['(\w+)', (\d+), (\d+), ", page, re.M)
         self.assertEqual([z[0] for z in zones], ['Forest', 'Beach', 'Cave', 'Mansion', 'Field'])
@@ -652,7 +652,7 @@ class TestHowToPlayCards(unittest.TestCase):
             self.assertEqual(len(rows), len(self.LANGS))
             for li, row in enumerate(rows):  # a row per language, a medal per column
                 lang = self.LANGS[li]
-                self.assertEqual(len(row), 27)  # (with Knomi Tower's badge, and the high score's cartridge)
+                self.assertEqual(len(row), 28)  # (with Knomi Tower's badge, the high score's cartridge, Evo Line)
                 for m, lit in enumerate(row):
                     text = self.chars(lit)
                     n = self.lines(text, lang in ('JA', 'KO'))
