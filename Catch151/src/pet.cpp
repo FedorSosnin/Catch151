@@ -1070,14 +1070,36 @@ CatchResult Pet::catchWild(int16_t dex, bool shinyForm, uint8_t stars) {
   return r;
 }
 
-bool Pet::tradeAway(int16_t give, int16_t get, bool giveShiny, bool getShiny, uint8_t getStars) {
-  if (!canTrade(give, giveShiny) || get < 1 || get > 151) return false;
+bool Pet::tradeAway(int16_t give, int16_t get, bool giveShiny, bool getShiny, uint8_t getStars, const uint8_t *getRec) {
+  bool giveRaised = canTradeRaised(give, giveShiny);
+  if ((!canTrade(give, giveShiny) && !giveRaised) || get < 1 || get > 151) return false;
   if (give == get && giveShiny == getShiny) return false;  // the same both ways: nothing changes hands
+  KeptMon in;
+  if (getRec && (!keptUnpack(getRec, in) || in.dex != get || in.shiny != getShiny || !canTakeRaised(get, getShiny)))
+    return false;  // a raised one that doesn't make sense, or one of that form raised here already
+  if (getRec && !keptGrow()) return false;  // (no room for the kept list: nothing changes hands)
+  bool isNew = !hasForm(get, getShiny);
+  if (giveRaised) {  // yours leaves the Lv 100 Club, its record with it
+    keptRemove(keptFind(give, giveShiny));
+    keptDirty = true;
+  }
   removeForm(give, giveShiny);
-  bool isNew = addForm(get, getShiny, getStars);
+  if (getRec) {  // theirs waits here at its level, everything it was with them
+    keptPut(in);  // (its form into the Pokedex too, with its stars)
+    keptDirty = true;
+  } else {
+    isNew = addForm(get, getShiny, getStars);
+  }
+  if (keptDirty) keptWrite();
   checkMedals();
   save();
   return isNew;
+}
+bool Pet::keptRecord(int16_t dex, bool shiny, uint8_t *rec) const {
+  int i = keptFind(dex, shiny);
+  if (i < 0) return false;
+  keptPack(kept[i], rec);
+  return true;
 }
 
 void Pet::quizResult(uint8_t correct, uint16_t points) {

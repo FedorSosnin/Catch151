@@ -181,6 +181,8 @@ enum StrId : STRID_BASE {
   S_DN_DO_ORAN, S_DN_DO_RAZZ, S_DN_DO_PINAP, S_DN_DO_REPEL, S_DN_DO_CANDY, S_CANDY, S_DN_FAST,
   // V2: Settings' Holiday FX switch (holiday_v2.h: the hats, the snow, the carol)
   S_HOLIDAYS,
+  // 2.3.3: a raised one offered in a trade, where one of its form is raised here already (it can't come in)
+  S_TRADE_RAISED_HERE,
   STR_COUNT
 };
 

@@ -2363,8 +2363,9 @@ TEST(club, swap_brings_back_everything_but_the_bars) {
   CHECK_EQ(p.formLevel(25, false), (uint16_t)100);
   CHECK_EQ(p.formLevel(4, false), (uint16_t)1);
   CHECK_EQ(p.formLevel(7, false), (uint16_t)0);
-  CHECK_MSG(!p.canTrade(25, false), "one that waits isn't traded");
-  CHECK_MSG(!p.tradeAway(25, 7), "nor given away by a buddy's trade");
+  CHECK_MSG(!p.canTrade(25, false), "one that waits isn't traded as a form alone");
+  CHECK_MSG(p.canTradeRaised(25, false), "(2.3.3: it goes as a raised one, with a buddy that takes them)");
+  CHECK_MSG(!p.canTakeRaised(25, false), "and none of its form comes in over it");
   CHECK(p.hasForm(25, false));
   lvLevelTo(p, 23);
   setStats(p, 30, 20, 10, 5);
@@ -2578,6 +2579,57 @@ TEST(club, eevee_chooses_once_and_skips_what_waits) {
     CHECK_EQ(p.speciesId, t);
     CHECK(p.keptFind(133, false) >= 0);
   }
+}
+
+// 2.3.3 (Fedor: "If I trade a pokemon, does the level stay with it? If not, it should"): one you raised that waits in
+// the Pokedex goes in a trade with everything it is, and waits in the other Pokedex at its level; never the one with
+// you; never into a Pokedex with one of its form raised already; a record that doesn't make sense changes nothing
+TEST(club, a_raised_one_trades_with_its_level) {
+  Pet a;
+  makePet(a, 7);  // SQUIRTLE with you
+  a.dbgOpen();
+  KeptMon k;
+  k.dex = 4;  // CHARMANDER waits, Lv 58, trained, named
+  k.ageMinutes = 57 * MINUTES_PER_LEVEL;
+  k.trAtk = 40, k.bond = 77, k.battleWins = 123;
+  strcpy(k.nick, "EMBER");
+  a.dbgKeep(k);
+  CHECK(!a.canTrade(4, false) && a.canTradeRaised(4, false));
+  CHECK(!a.canTradeRaised(7, false));  // the one with you: never
+  uint8_t rec[KEPT_REC];
+  CHECK(a.keptRecord(4, false, rec));
+  a.catchWild(16);  // PIDGEY caught, to trade for
+  // the other side: a Pokedex with BULBASAUR raised
+  Pet b;
+  makePet(b, 1);
+  b.dbgOpen();
+  b.catchWild(19);  // RATTATA to give
+  CHECK(b.canTakeRaised(4, false));
+  CHECK(b.tradeAway(19, 4, false, false, 0, rec));  // RATTATA leaves, EMBER comes in
+  CHECK(!b.hasForm(19, false));
+  int i = b.keptFind(4, false);
+  CHECK(i >= 0);
+  const KeptMon *got = b.keptAt(i);
+  CHECK_EQ(got->level(), (uint16_t)58);
+  CHECK_EQ((int)got->trAtk, 40);
+  CHECK_EQ((int)got->bond, 77);
+  CHECK_EQ((int)got->battleWins, 123);
+  CHECK(!strcmp(got->nick, "EMBER"));
+  CHECK_EQ(b.formLevel(4, false), (uint16_t)58);
+  // ...and EMBER leaves the first Pokedex for good
+  CHECK(a.tradeAway(4, 19, false, false, 2));
+  CHECK(a.keptFind(4, false) < 0 && !a.hasForm(4, false));
+  CHECK(a.hasForm(19, false));
+  // one of its form raised already: it can't come in, and nothing changes hands
+  CHECK(!b.canTakeRaised(4, false));
+  b.catchWild(21);
+  CHECK(!b.tradeAway(21, 4, false, false, 0, rec));
+  CHECK(b.hasForm(21, false));
+  // nor where it's the one with you
+  CHECK(!b.canTakeRaised(1, false));
+  // a record that isn't the form offered changes nothing
+  CHECK(!b.tradeAway(21, 5, false, false, 0, rec));
+  CHECK(b.hasForm(21, false) && !b.hasForm(5, false));
 }
 
 TEST(club, one_per_form_and_shiny_is_another) {

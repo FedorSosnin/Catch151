@@ -70,6 +70,10 @@ inline bool buddyKeyBlank(const uint8_t *k) {
 // (relay/src/board.js SEASON); 2.2.9 sent its all-time records without it
 #define BOARD_SEASON 1
 enum BuddyKind : uint8_t { BK_BATTLE = 1, BK_TRADE, BK_SHOWDOWN, BK_VOLLEY, BK_SURF };
+// What a device can do, in its greetings' kind (older versions send 0 there and ignore it): BUDDY_FEAT_RAISED, it
+// trades raised Pokemon with their level (2.3.3; Fedor: "If I trade a pokemon, does the level stay with it? If not, it
+// should"). A raised one is only offered to a buddy that says so: an older one would take the form and drop the rest
+#define BUDDY_FEAT_RAISED 1
 
 struct __attribute__((packed)) BuddyMsg {
   char magic[4];
@@ -204,6 +208,7 @@ struct BuddyPeer {
   char nick[12] = "";
   uint8_t reg[19] = {};
   uint16_t hp = 0, atk = 0, def = 0, spe = 0;  // its battle stats, from its greetings (0: an older version)
+  uint8_t feat = 0;  // what it can do (BUDDY_FEAT_*), from its greetings (0: an older version)
 };
 
 // true if it has just arrived
@@ -224,7 +229,45 @@ inline bool buddyPeerHello(BuddyPeer &p, const BuddyMsg &m, uint32_t now) {
   p.atk = ok ? m.atk : 0;
   p.def = ok ? m.def : 0;
   p.spe = ok ? m.spe : 0;
+  p.feat = m.kind;
   return arrived;
+}
+
+// ----- a raised Pokemon in a trade (2.3.3) -----
+// A BM_OFFER with turn = BUDDY_OFFER_RAISED carries the offered one's whole record, as the Lv 100 Club keeps it (pet.cpp
+// keptPack(), its first 37 bytes: the form, its genes and training, its bond, weight, care, its battles, its age (the
+// level), the day it was met, its nickname): bytes 0-18 in reg, 19-25 in hp..spe with a checksum of 0-25 after them,
+// 26-36 (the nickname) in nick. Dex, shiny and level (its stars) as any offer's. Only to a buddy with BUDDY_FEAT_RAISED
+#define BUDDY_OFFER_RAISED 1
+#define BUDDY_TRADE_REC 37
+inline uint8_t buddyRecSum(const uint8_t *rec) {
+  uint8_t s = 0x5A;
+  for (int i = 0; i < 26; i++) s = (uint8_t)(s * 31 + rec[i]);
+  return s;
+}
+inline void buddyOfferPut(BuddyMsg &m, const uint8_t *rec) {
+  memcpy(m.reg, rec, 19);
+  uint8_t mid[8];
+  memcpy(mid, rec + 19, 7);
+  mid[7] = buddyRecSum(rec);
+  memcpy(&m.hp, mid, 8);  // (hp, atk, def, spe: eight bytes in a row on the wire)
+  memcpy(m.nick, rec + 26, 11);
+  m.nick[11] = 0;
+  m.turn = BUDDY_OFFER_RAISED;
+}
+// the record back out of an offer (rec: BUDDY_TRADE_REC bytes or more); false if it carries none, or it doesn't check
+// out, or it isn't the form offered
+inline bool buddyOfferGet(const BuddyMsg &m, uint8_t *rec) {
+  if (m.type != BM_OFFER || m.turn != BUDDY_OFFER_RAISED) return false;
+  memset(rec, 0, BUDDY_TRADE_REC);
+  memcpy(rec, m.reg, 19);
+  uint8_t mid[8];
+  memcpy(mid, &m.hp, 8);
+  memcpy(rec + 19, mid, 7);
+  memcpy(rec + 26, m.nick, 11);  // (buddyParse() emptied a nickname that won't print: it comes without one)
+  if (mid[7] != buddyRecSum(rec)) return false;
+  int16_t dex = (int16_t)(rec[0] | rec[1] << 8);
+  return dex == m.dex && (rec[2] & 1) == (m.shiny ? 1 : 0);
 }
 
 // what a buddy could trade: its pokedex minus the one it is raising (sent in its greetings)

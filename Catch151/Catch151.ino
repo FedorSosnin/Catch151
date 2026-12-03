@@ -459,6 +459,11 @@ TradePhase trPhase = TR_PICK;
 int16_t trMine = 0, trTheirs = 0;
 bool trMineShiny = false, trTheirsShiny = false;  // which form of each is traded
 uint8_t trTheirsStars = 0;  // their form's stars, sent in the offer's level (0: an older version, rolled on arrival)
+// 2.3.3: a raised one in the trade, with its level. Yours: what you picked is one that waits in your Pokedex. Theirs:
+// its record (pet.cpp keptPack()), its level, and whether it can't come in (one of its form raised here already)
+bool trMineRaised = false, trTheirsRaised = false, trTheirsBlocked = false;
+uint8_t trTheirsRec[KEPT_REC];
+uint16_t trTheirsLevel = 0;
 int trPage = 0;
 bool trTheirConfirm = false;
 uint32_t trT = 0;
@@ -1457,8 +1462,30 @@ void handleSerial() {
       for (int d = 1; d <= 151 && d <= 2 * p.level; d++) p.reg[(d - 1) >> 3] |= 1 << ((d - 1) & 7);  // a Pokedex to show
       strlcpy(p.nick, nick, sizeof(p.nick));
       p.seen = millis();
+      p.feat = BUDDY_FEAT_RAISED;  // (as this version: it trades raised ones)
       buddyFake = true;
     }
+    Serial.println("DONE");
+  } else if (line == "TRADETEST" && pet.noSave) {  // the trade with the first fake buddy, at its picking (testing)
+    buddySelect(0);
+    bsKind = BK_TRADE;
+    buddyStartSession();
+    Serial.println("DONE");
+  } else if (line.startsWith("TRADEOFFER ") && pet.noSave) {  // "TRADEOFFER dex level": the buddy offers one it raised (testing)
+    int dex = 0, lv = 1;
+    sscanf(line.c_str() + 11, "%d %d", &dex, &lv);
+    KeptMon k;
+    k.dex = dex;
+    k.ageMinutes = (uint32_t)(lv > 1 ? lv - 1 : 0) * MINUTES_PER_LEVEL;
+    k.geneAtk = k.geneDef = k.geneSpe = 104;
+    strcpy(k.nick, "SPARKY");
+    uint8_t rec[KEPT_REC];
+    keptPack(k, rec);
+    BuddyMsg m;
+    buddyInit(m, BM_OFFER, bPeers[bCur].id, buddyNetId(), bsId);
+    m.dex = dex, m.level = k.stars(), m.ack = 1;
+    buddyOfferPut(m, rec);
+    buddyHandle(m, millis());
     Serial.println("DONE");
   } else if (line == "VBBOT" && pet.noSave) {  // Volley Ball plays by itself (testing)
     vbBot = !vbBot;
@@ -8167,6 +8194,7 @@ void buddySendHello() {
   m.atk = f.atk;
   m.def = f.def;
   m.spe = f.spe;
+  m.kind = BUDDY_FEAT_RAISED;  // 2.3.3: trades raised ones with their level (older versions ignore it)
   buddyNetSend(m);
 }
 
@@ -8197,6 +8225,9 @@ void buddySendTrade(BuddyType type, int16_t dex, bool ack) {
   m.dex = dex;
   m.shiny = dex == trMine && trMineShiny;  // the form offered (older versions send 0: regular)
   m.level = dex == trMine ? pet.starsOf(trMine, trMineShiny) : 0;  // and its stars (older versions send 0)
+  uint8_t rec[KEPT_REC];
+  if (type == BM_OFFER && dex == trMine && trMineRaised && pet.keptRecord(trMine, trMineShiny, rec))
+    buddyOfferPut(m, rec);  // 2.3.3: a raised one, its whole record with it (only to a buddy that takes them)
   m.ack = ack;
   buddyNetSend(m);
 }
@@ -8252,6 +8283,8 @@ void buddyStartSession() {
   trMine = trTheirs = 0;
   trMineShiny = trTheirsShiny = false;
   trTheirsStars = 0;
+  trMineRaised = trTheirsRaised = trTheirsBlocked = false;
+  trTheirsLevel = 0;
   trPage = 0;
   trTheirConfirm = false;
   trT = millis();
@@ -8375,8 +8408,10 @@ void buddyHandle(const BuddyMsg &m, uint32_t now) {
   if (m.type == BM_INVITE && m.session != bsId && v2GameEnd() == V2_AGAIN_YB) v2BuddyGameClose(false);
   if (m.type == BM_INVITE) {
     if (bsState == BS_IDLE) {
+      int from = buddyFind(bPeers, m.from);
+      bool raisedOk = from >= 0 && (bPeers[from].feat & BUDDY_FEAT_RAISED) && pet.raisedTradeableCount() > 0;
       bool free = onMainScreen() && !pet.isEgg() && !pet.sleeping && !pet.ceremony && !choiceKind &&
-                  (m.kind != BK_TRADE || pet.tradeableCount() > 0);  // nothing to trade: no
+                  (m.kind != BK_TRADE || pet.tradeableCount() > 0 || raisedOk);  // nothing to trade: no
       if (!free) {
         bsId = m.session;
         buddyNetSend(buddyMsg(BM_DECLINE));
@@ -8474,6 +8509,16 @@ void buddyHandle(const BuddyMsg &m, uint32_t now) {
       trTheirs = m.dex;
       trTheirsShiny = m.shiny != 0;
       trTheirsStars = m.level >= 1 && m.level <= 3 ? m.level : 0;
+      trTheirsRaised = buddyOfferGet(m, trTheirsRec);  // 2.3.3: a raised one, with its record
+      trTheirsLevel = 0;
+      trTheirsBlocked = false;
+      if (trTheirsRaised) {
+        KeptMon k;
+        if (!keptUnpack(trTheirsRec, k)) trTheirsRaised = false;
+        else trTheirsLevel = k.level(), trTheirsStars = k.stars(), trTheirsBlocked = !pet.canTakeRaised(trTheirs, trTheirsShiny);
+      } else if (m.turn == BUDDY_OFFER_RAISED) {
+        trTheirsBlocked = true;  // a raised one whose record didn't come through: not taken as a form alone
+      }
       if (!m.ack && trMine) buddySendTrade(BM_OFFER, trMine, true);
       if (trPhase == TR_WAIT) trPhase = TR_REVIEW;
       break;
@@ -8487,7 +8532,8 @@ void buddyHandle(const BuddyMsg &m, uint32_t now) {
 }
 
 void tradeFinish() {
-  bool isNew = pet.tradeAway(trMine, trTheirs, trMineShiny, trTheirsShiny, trTheirsStars);  // yours leaves, theirs comes in
+  bool isNew = pet.tradeAway(trMine, trTheirs, trMineShiny, trTheirsShiny, trTheirsStars,  // yours leaves, theirs comes in
+                             trTheirsRaised ? trTheirsRec : nullptr);                        // (a raised one at its level)
   Serial.printf("buddy: trade, gives #%d%s receives #%d%s new=%d\n", trMine, trMineShiny ? " shiny" : "", trTheirs,
                 trTheirsShiny ? " shiny" : "", isNew);
   sfxPlay(SFX_MEDAL);
@@ -8883,7 +8929,10 @@ void partyTap(int16_t x, int16_t y) {
 }
 
 // both have something to trade: a Pokemon other than the one each is raising
-bool buddyTradeOk() { return pet.tradeableCount() > 0 && buddyTradeable(bPeers[bCur]) > 0; }
+bool buddyTradeOk() {
+  bool raisedOk = (bPeers[bCur].feat & BUDDY_FEAT_RAISED) && pet.raisedTradeableCount() > 0;  // (2.3.3)
+  return (pet.tradeableCount() > 0 || raisedOk) && buddyTradeable(bPeers[bCur]) > 0;
+}
 
 void buddyMenuTap(int16_t x, int16_t y) {
   if (int a = pageArrowAt(x, y, buddyPage, 2, V2_PAGE_ARROW_Y)) {  // V2: the side buttons turn its pages, as a swipe would
@@ -9470,9 +9519,11 @@ void renderVolley() {
 
 void renderTrade() {
   // V2: on the dimmed bedroom
-  if (trPhase == TR_PICK) v2TradePick(trPage, (pet.formCount() + 15) / 16, bPeers[bCur].reg);
+  bool raisedOk = bPeers[bCur].feat & BUDDY_FEAT_RAISED;
+  if (trPhase == TR_PICK) v2TradePick(trPage, (pet.formCount() + 15) / 16, bPeers[bCur].reg, raisedOk);
   else if (trPhase == TR_DONE) v2TradeDone(trTheirs, trTheirsShiny);
-  else v2TradeReview(trMine, trMineShiny, pet.starsOf(trMine, trMineShiny), trTheirs, trTheirsShiny, trTheirsStars, trPhase == TR_REVIEW);
+  else v2TradeReview(trMine, trMineShiny, pet.starsOf(trMine, trMineShiny), trMineRaised ? pet.formLevel(trMine, trMineShiny) : 0,
+                     trTheirs, trTheirsShiny, trTheirsStars, trTheirsRaised ? trTheirsLevel : 0, trTheirsBlocked, trPhase == TR_REVIEW);
   gfx->flush();
   return;
 }
@@ -9498,19 +9549,25 @@ void tradeTap(int16_t x, int16_t y) {
     bool shiny;
     int16_t dex = pet.formAt(trPage * 16 + r * 4 + c, shiny);
     if (!dex) return;
-    if (!pet.canTrade(dex, shiny)) {  // the one you are raising stays
+    bool raised = !pet.canTrade(dex, shiny) && (bPeers[bCur].feat & BUDDY_FEAT_RAISED) && pet.canTradeRaised(dex, shiny);
+    if (!pet.canTrade(dex, shiny) && !raised) {  // the one you are raising stays (and a raised one, with an older buddy)
       sfxPlay(SFX_DENY);
       return;
     }
     sfxPlay(SFX_TAP);
     trMine = dex;
     trMineShiny = shiny;
+    trMineRaised = raised;
     trT = millis();
     bsResendT = 0;
     trPhase = trTheirs ? TR_REVIEW : TR_WAIT;
     buddySendTrade(BM_OFFER, trMine, false);
   } else if (trPhase == TR_REVIEW) {
     if (y >= PICK_BTN_Y - 40 && y < PICK_BTN_Y - 40 + PICK_BTN_H && abs(x - CX) <= 110) {
+      if (trTheirsBlocked) {  // 2.3.3: one of that form raised here already: it can't come in
+        sfxPlay(SFX_DENY);
+        return;
+      }
       sfxPlay(SFX_TAP);
       trPhase = TR_WAITC;
       trT = millis();

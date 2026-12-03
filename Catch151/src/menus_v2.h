@@ -2285,7 +2285,10 @@ static void v2VisitorStats(uint8_t lvl, uint16_t hp, uint16_t atk, uint16_t def,
 #define V2_TRADE_X 81
 #define V2_TRADE_Y 70
 #define V2_TRADE_CELL 76
-static void v2TradePick(int page, int pages, const uint8_t *buddyReg) {
+static void lvLevelTag(int x, int y, int s, uint16_t level);  // (champions_v2.h)
+static int lvLevelTagW(uint16_t level, int s);
+// raisedOk: the buddy takes raised ones (2.3.3): those that wait in your Pokedex can go too, their level tag on them
+static void v2TradePick(int page, int pages, const uint8_t *buddyReg, bool raisedOk) {
   v2MenuBackdrop();
   char b[48];
   v2Sign(v2Caps(T(S_TRADE_PICK), b, sizeof(b)));
@@ -2295,8 +2298,10 @@ static void v2TradePick(int page, int pages, const uint8_t *buddyReg) {
     int16_t dex = pet.formAt(page * 16 + i, shiny);
     if (!dex) break;
     int x = V2_TRADE_X + (i % 4) * V2_TRADE_CELL, y = V2_TRADE_Y + (i / 4) * V2_TRADE_CELL;
-    if (const uint8_t *t = thumbs.getForm(dex, shiny)) drawThumb(t, x - 2, y - 2, 2, !pet.canTrade(dex, shiny));  // (centred in 80)
+    bool raised = raisedOk && pet.canTradeRaised(dex, shiny);
+    if (const uint8_t *t = thumbs.getForm(dex, shiny)) drawThumb(t, x - 2, y - 2, 2, !pet.canTrade(dex, shiny) && !raised);  // (centred in 80)
     if (shiny) drawShinyMark(x, y, V2_TRADE_CELL);
+    if (raised) lvLevelTag(x + 2, y + 56, 2, pet.formLevel(dex, shiny));
     if (!buddyRegHas(buddyReg, dex)) gfx->fillCircle(x + 62, y + 62, 7, UI_BAR_OK);  // the buddy hasn't got it
   }
   drawPageArrows(page, pages, V2_PAGE_ARROW_Y);
@@ -2328,8 +2333,9 @@ static void v2ThumbStand(const uint8_t *b, int cx, int feet, int s) {
   v2PetShadow(cx, feet - 4, 14 * s);
   drawThumbFit(b, cx, feet - bh + bh / 2, 400, 400, s, false, 0, nullptr);
 }
-// one side of the trade: what it is over it, it standing, its name on a tag, its stars
-static void v2TradeSide(int cx, const char *label, int16_t dex, bool shiny, uint8_t stars) {
+// one side of the trade: what it is over it, it standing, its name on a tag, its stars (and a raised one's level tag
+// over them: 2.3.3)
+static void v2TradeSide(int cx, const char *label, int16_t dex, bool shiny, uint8_t stars, uint16_t level = 0) {
   gfx->setTextColor(V2_ON_DARK);
   setSize(2);
   setCur(cx - textW(label, 2) / 2, 68);
@@ -2351,22 +2357,34 @@ static void v2TradeSide(int cx, const char *label, int16_t dex, bool shiny, uint
   gfx->setTextColor(UI_INK);
   setCur(cx - textW(nm, 2) / 2, 214);
   printT(nm);
-  drawStars(cx, 252, 7, stars);
+  if (level) {
+    lvLevelTag(cx - lvLevelTagW(level, 2) / 2, 240, 2, level);
+    drawStars(cx, 266, 7, stars);
+  } else {
+    drawStars(cx, 252, 7, stars);
+  }
 }
-// what you give on the left, what you get on the right, swap arrows between; TRADE in V1's box (or the wait)
-static void v2TradeReview(int16_t mine, bool mineShiny, uint8_t mineStars, int16_t theirs, bool theirsShiny, uint8_t theirsStars,
-                          bool review) {
+// what you give on the left, what you get on the right, swap arrows between; TRADE in V1's box (or the wait). A raised
+// one with its level (2.3.3); theirs blocked (one of its form raised here already): that said where TRADE would be
+static void v2TradeReview(int16_t mine, bool mineShiny, uint8_t mineStars, uint16_t mineLevel, int16_t theirs, bool theirsShiny,
+                          uint8_t theirsStars, uint16_t theirsLevel, bool blocked, bool review) {
   v2MenuBackdrop();
   char b[40];
   v2Sign(v2Caps(T(S_BUDDY_TRADE), b, sizeof(b)));
-  v2TradeSide(136, T(S_TRADE_GIVE), mine, mineShiny, mineStars);
-  v2TradeSide(330, T(S_TRADE_GET), theirs, theirsShiny, theirsStars);
+  v2TradeSide(136, T(S_TRADE_GIVE), mine, mineShiny, mineStars, mineLevel);
+  v2TradeSide(330, T(S_TRADE_GET), theirs, theirsShiny, theirsStars, theirsLevel);
   for (int k = 0; k < 2; k++) {  // the swap arrows
     int yy = 132 + k * 22, s = k ? -1 : 1, tip = s > 0 ? 262 : 204;
     gfx->fillRect(206, yy - 2, 54, 5, UI_WHITE);
     gfx->fillTriangle(tip + 8 * s, yy, tip - 2 * s, yy - 8, tip - 2 * s, yy + 8, UI_WHITE);
   }
-  if (review) {
+  if (review && blocked) {  // (one of that form raised here: the TRADE button isn't there)
+    v2Panel(CX - 150, 288, CX + 150, 336, 8);
+    gfx->setTextColor(V2_INK_MUTED);
+    setSize(2);
+    setCur(centerX(T(S_TRADE_RAISED_HERE), 2), 304);
+    printT(T(S_TRADE_RAISED_HERE));
+  } else if (review) {
     v2LabelButton(CX - 107, 279, CX + 107, 329, b, C565(0x58, 0xb8, 0x68));  // (the board's TRADE)
   } else {
     v2Panel(CX - 110, 296, CX + 110, 336, 8);

@@ -395,6 +395,56 @@ TEST(buddy, the_board_refuses_what_cant_be) {
   CHECK_EQ((int)b.n, 2);    // and what it had is kept
 }
 
+// 2.3.3: a raised one's record in a trade offer, there and back; refused when it's been changed on the way or isn't the
+// form offered; a nickname that won't print comes without it
+TEST(buddy, a_raised_one_travels_in_its_offer) {
+  uint8_t rec[40], back[40];
+  for (int i = 0; i < 40; i++) rec[i] = (uint8_t)(i * 7 + 3);
+  rec[0] = 25, rec[1] = 0, rec[2] = 1 | 4;  // PIKACHU, shiny
+  memcpy(rec + 26, "SPARKY", 7);
+  memset(rec + 33, 0, 4);
+  BuddyMsg m;
+  buddyInit(m, BM_OFFER, 11, 22, 33);
+  m.dex = 25, m.shiny = 1, m.level = 2;
+  buddyOfferPut(m, rec);
+  uint8_t wire[sizeof(BuddyMsg)];
+  memcpy(wire, &m, sizeof(m));
+  BuddyMsg in;
+  CHECK(buddyParse(wire, sizeof(wire), in));
+  CHECK(buddyOfferGet(in, back));
+  CHECK(memcmp(rec, back, BUDDY_TRADE_REC) == 0);
+  BuddyMsg bad = in;
+  bad.reg[5] ^= 1;
+  CHECK(!buddyOfferGet(bad, back));  // changed on the way
+  bad = in;
+  bad.dex = 26;
+  CHECK(!buddyOfferGet(bad, back));  // not the form offered
+  bad = in;
+  bad.shiny = 0;
+  CHECK(!buddyOfferGet(bad, back));
+  bad = in;
+  bad.turn = 0;
+  CHECK(!buddyOfferGet(bad, back));  // a form alone, as older versions offer
+  m.nick[2] = (char)200;  // a nickname that won't print
+  memcpy(wire, &m, sizeof(m));
+  CHECK(buddyParse(wire, sizeof(wire), in));
+  CHECK(buddyOfferGet(in, back));
+  CHECK(back[26] == 0);
+}
+
+// a buddy that trades raised ones says so in its greetings; an older one's say nothing
+TEST(buddy, a_greeting_says_it_trades_raised_ones) {
+  BuddyMsg m;
+  buddyInit(m, BM_HELLO, 7, 0, 0);
+  m.dex = 4, m.level = 10, m.kind = BUDDY_FEAT_RAISED;
+  BuddyPeer p;
+  buddyPeerHello(p, m, 1000);
+  CHECK(p.feat & BUDDY_FEAT_RAISED);
+  m.kind = 0;
+  buddyPeerHello(p, m, 2000);
+  CHECK(!(p.feat & BUDDY_FEAT_RAISED));
+}
+
 TEST(buddy, asking_for_the_board) {
   BuddyMsg m;
   boardAskMsg(m, 0x1234);

@@ -325,8 +325,19 @@ public:
     return hasForm(dex, shiny) && !(dex == speciesId && shiny == this->shiny) && keptFind(dex, shiny) < 0;
   }
   uint16_t tradeableCount() const;
-  // getStars: the received form's, from the buddy (outside 1-3, as older versions send: rolled)
-  bool tradeAway(int16_t give, int16_t get, bool giveShiny = false, bool getShiny = false, uint8_t getStars = 0);
+  // 2.3.3 (Fedor: "If I trade a pokemon, does the level stay with it? If not, it should"): one you raised that waits
+  // in the Pokedex can be traded too, with a buddy that takes them (BUDDY_FEAT_RAISED), its whole record going with it
+  // (keptRecord(): keptPack()'s bytes), to wait in their Pokedex at its level. Never the one with you. One can't come
+  // in where you have that form raised already (with you, or waiting): one of the two would be lost
+  bool canTradeRaised(int16_t dex, bool shiny) const { return !isEgg() && keptFind(dex, shiny) >= 0 && !withYou(dex, shiny); }
+  bool canTakeRaised(int16_t dex, bool shiny) const { return keptFind(dex, shiny) < 0 && !withYou(dex, shiny); }
+  uint16_t raisedTradeableCount() const { return isEgg() ? 0 : keptN; }
+  bool keptRecord(int16_t dex, bool shiny, uint8_t *rec) const;  // rec: KEPT_REC bytes; false if it isn't raised
+  // getStars: the received form's, from the buddy (outside 1-3, as older versions send: rolled). getRec: the received
+  // one's record when it's a raised one (2.3.3), nullptr for a form alone. Either can be a raised one: it leaves the
+  // kept list, or joins it. False (nothing changes hands) if either can't be
+  bool tradeAway(int16_t give, int16_t get, bool giveShiny = false, bool getShiny = false, uint8_t getStars = 0,
+                 const uint8_t *getRec = nullptr);
   void quizResult(uint8_t correct, uint16_t points = 0);  // who's that pokemon: right ones, and points for speed
   void showdownResult(uint8_t mine, uint8_t theirs);  // Who's That? Showdown with a buddy
   bool visitorDueNow() const;            // a visit is due today
