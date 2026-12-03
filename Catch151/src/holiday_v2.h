@@ -11,9 +11,9 @@
 // to (the head turns, bobs, hops), so the hat stays on as it moves. Each frame's place is worked out once and kept.
 // Drawn over the Pokemon in drawPmdActM() while v2HatOn is set: the home's Pokemon (yours, the buddies, the visitor).
 
-static int8_t v2HolidayForce = -1;  // the console's HOLIDAY: -1 by the date, 0 off, 1 on
+static int8_t v2HolidayForce = -1;  // the console's HOLIDAY: -1 by the date, 0 off, 1 on, 2 on without the snow
 static bool v2HatOn = false;        // drawPmdActM() puts the hat on (set round the home's Pokemon)
-static void v2HolidaySet(int v) { v2HolidayForce = (int8_t)(v < 0 ? -1 : v > 0); }
+static void v2HolidaySet(int v) { v2HolidayForce = (int8_t)(v < 0 ? -1 : v > 2 ? 1 : v); }  // (2: no snow, testing)
 
 // is it the holidays: December, or the first six days of January, by the game's clock
 extern bool holidaysOn;  // the Holidays switch (Settings, the apps' menu, the web page's button): off, never
@@ -127,8 +127,19 @@ static bool v2HatLook(const uint8_t *fr, int w, int h, V2HatLook &k) {
   k.slack = W / 4 < 2 ? 2 : W / 4;
   return true;
 }
-// the head on a frame: the highest run of pixels at least need wide, through the middle column, its middle near it
-// (a run much wider than a head, wings or arms with it, keeps the middle column). mid2: twice its middle column
+// the head on a frame: the highest run of pixels at least need wide, through the middle column, its middle near it,
+// with the three rows under it solid through that column too (a tail's tip curled over the head, Mew's, a horn's,
+// a crest's, a cloud of gas round it, Gastly's, is hollow or thin under its top); a run much wider than a head, wings
+// or arms with it, keeps the middle column. mid2: twice its middle column
+static bool v2HatSolidRow(const uint8_t *fr, int w, int h, const V2HatLook &k, int y) {
+  if (y >= h) return false;
+  const uint8_t *row = fr + y * w;
+  if (row[k.cx] == 0xFF) return false;
+  int s = k.cx, e = k.cx;
+  while (s > 0 && row[s - 1] != 0xFF) s--;
+  while (e < w - 1 && row[e + 1] != 0xFF) e++;
+  return e - s + 1 >= k.need - 1;
+}
 static bool v2HatHead(const uint8_t *fr, int w, int h, const V2HatLook &k, int &mid2, int &top, int &wid) {
   for (int y = 0; y < h; y++) {
     const uint8_t *row = fr + y * w;
@@ -141,6 +152,8 @@ static bool v2HatHead(const uint8_t *fr, int w, int h, const V2HatLook &k, int &
       while (x < w && row[x] != 0xFF) x++;
       int e = x - 1, wd = e - s + 1, m2 = s + e;
       if (wd < k.need || k.cx < s || k.cx > e || abs(m2 - 2 * k.cx) > 2 * k.slack) continue;
+      if (!v2HatSolidRow(fr, w, h, k, y + 1) || !v2HatSolidRow(fr, w, h, k, y + 2) || !v2HatSolidRow(fr, w, h, k, y + 3))
+        continue;
       if (wd > 2 * k.need + 4) m2 = 2 * k.cx;
       mid2 = m2, top = y, wid = wd;
       return true;

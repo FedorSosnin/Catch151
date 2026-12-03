@@ -1682,9 +1682,9 @@ void handleSerial() {
     gProfFrom = now;
     Serial.println("DONE");
 #endif
-  } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date
+  } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date, "HOLIDAY HATS" the hats without the snow
     String a = line.length() > 8 ? line.substring(8) : String("AUTO");
-    v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : -1);
+    v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : a == "HATS" ? 2 : -1);  // (HATS: the hats alone, no snow: their sheets)
     Serial.println("DONE");
   } else if (line == "CLOUD") {  // the Save Code page in Settings (testing)
     openClock();
@@ -3211,7 +3211,7 @@ bool render() {
     v2HatBudget = 2;
     drawPet();
     v2HatOn = false;
-    if (holiday) v2SnowDraw(millis());
+    if (holiday && v2HolidayForce != 2) v2SnowDraw(millis());
     // (the header over the Pokemon, which stands higher now: a tall one never covers its words)
     // (V2, the Lv 100 Club: under the message at 3 days old, the scene and it alone, as under a game's how-to card)
     const bool bare = v2RadialOpen || lvCardUp();
@@ -5951,6 +5951,7 @@ void boardTest() {
   struct G { uint8_t game; uint8_t n; E e[3]; int16_t dex; uint8_t shiny; };
   static const G B[] = {
     { 0, 3, { { "BCUT", 50, 11, 19 }, { "TESS", 49, 11, 19 }, { "3DPS", 1, 11, 19 } }, 0, 0 },
+    { 1, 2, { { "3DPS", 862, 12, 2 }, { "KLTZ", 818, 12, 2 } }, 0, 0 },  // (Who's That?: the relay's on 2026-12-03)
     { 2, 2, { { "TESS", 60, 11, 19 }, { "3DPS", 28, 11, 19 } }, 0, 0 },
     { 3, 1, { { "PIKA", 9, 11, 19 } }, 0, 0 },
     { 4, 2, { { "PIKA", 31, 11, 18 }, { "3DPS", 26, 11, 19 } }, 0, 0 },
