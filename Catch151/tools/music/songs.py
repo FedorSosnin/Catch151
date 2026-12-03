@@ -7,7 +7,8 @@
 Then `make -C host music` plays every song into build/music/*.wav, to listen to, and tools/build_music_page.sh
 rebuilds the soundtrack page's player (web/music/), so the page plays the songs as they are now.
 
-All of it is original: no tune here comes from any other game. compose.py explains the notation.
+All of it is original, no tune here comes from any other game, but for the holidays' daytime song: Jingle Bells (1857),
+in the public domain, arranged here. compose.py explains the notation.
 """
 import os
 import re
@@ -672,13 +673,12 @@ s.section('A2', 8, PS_CA, PS_A, 'thirds', PS_BASS, [CRASH] + [DRIVE] * 2 + [PS_S
 s.form(['I'], ['A', 'B', 'A2', 'B'])
 
 # ------------------------------------------------------------------ the holidays: the home's carol (holiday_v2.h)
-# From 1 December to 6 January the home plays this instead of its own (Fedor: "let's compose a Christmas-style song
-# for the main UI"). An original carol, nothing borrowed: G major, a music box's bell on a tune that climbs its chords
-# and runs up into the fifth bar, the minor iv (Cm) for the wistful turn every carol has, the E7 and B7 leading home;
-# a plucked bass going oom-pah, and the sleigh (Fedor: "it needs to have more sleigh"): the bells shaken all the way
-# through, a long shake on two and four, a wood block's clip-clop on one and three for the horse's trot. The second
-# time round a third under the tune; the middle part a rounder pulse with the bell a sixth under it. At night
-# (HOLIDAY_NIGHT) the same carol, slower, on a flute over held chords, the sleigh bells on every beat.
+# From 1 December to 6 January the home plays these instead of its own (Fedor: "let's compose a Christmas-style song
+# for the main UI"). At night (HOLIDAY_NIGHT) an original carol, nothing borrowed: G major, a tune that climbs its
+# chords and runs up into the fifth bar, the minor iv (Cm) for the wistful turn every carol has, the E7 and B7 leading
+# home; on a flute over held chords, a bass gliding root to fifth, the sleigh bells on every beat. By day (HOLIDAY)
+# Jingle Bells, below. The sleigh (Fedor: "it needs to have more sleigh"): the bells shaken all the way through, a
+# long shake on two and four, a wood block's clip-clop on one and three for the horse's trot.
 HOL_A = """
   o5 g4 d8 e8 g4 b4 | a4. g8 e2 | f+4 a8 o6 c8 o5 a4 f+4 | g2 r8 g8 a8 b8 |
   o6 c4 o5 b8 a8 g4 e4 | e-4. d8 c2 | d4 g8 b8 o6 d4 o5 b4 | o6 c4 o5 a4 f+4 a4 |"""
@@ -695,14 +695,31 @@ SLEIGH = '16: w . j j J . j j w . j j J . j j'      # the trot, the bells, a lon
 SLEIGH_END = '16: w . j j J . j j J . j j J j j j'  # ...shaken harder into the next phrase
 HOL_PICK = '8: 1 2 3 2 4 3 2 3'
 HOL_BASS = '8: R . 5 . O . 5 A'
-s = add(song('HOLIDAY', 'Holiday', 124, key=('G', 'major'), insts=('bell25', 'pluck12', 'basspl'), vols=(14, 7, 14, 9)))
-s.section('I', 2, 'G | D7', None, HOL_PICK, HOL_BASS, [SLEIGH, SLEIGH_END])
-s.section('A', 8, HOL_CA, HOL_A, HOL_PICK, HOL_BASS, [SLEIGH] * 7 + [SLEIGH_END])
-s.section('A2', 8, HOL_CA2, HOL_A2, 'thirds', HOL_BASS, [SLEIGH] * 7 + [SLEIGH_END],
+# By day (Fedor: the original carol "doesn't say holidays to me"): Jingle Bells, James Lord Pierpont's of 1857, in the
+# public domain, the one tune here that isn't written for the game, arranged in its voices: the verse on the old
+# handhelds' lead over picked chords, the chorus on a rounder pulse with a bell running the chords, then on the music
+# box's bell with a third under it; the plucked bass going oom-pah; the sleigh all through
+JB_VERSE = """
+  o5 d4 b4 a4 g4 | d2. d8 d8 | d4 b4 a4 g4 | e1 |
+  e4 o6 c4 o5 b4 a4 | f+1 | o6 d4 d4 c4 o5 a4 | b1 |
+  d4 b4 a4 g4 | d1 | d4 b4 a4 g4 | e2. e4 |
+  e4 o6 c4 o5 b4 a4 | o6 d4 d4 d4 d4 | e4 d4 c4 o5 a4 | g2 o6 d2 |"""
+JB_CHORUS = """
+  o5 b4 b4 b2 | b4 b4 b2 | b4 o6 d4 o5 g4. a8 | b1 |
+  o6 c4 c4 c4. c8 | c4 o5 b4 b4 b8 b8 | b4 a4 a4 b4 | a2 o6 d2 |
+  o5 b4 b4 b2 | b4 b4 b2 | b4 o6 d4 o5 g4. a8 | b1 |
+  o6 c4 c4 c4. c8 | c4 o5 b4 b4 b8 b8 | o6 d4 d4 c4 o5 a4 | g1 |"""
+JB_CV = 'G | G | G | C | C G | D | D7 | G | G | G | G | C | C G | D7 | A7 D7 | G D7'
+JB_CC = 'G | G | G | G | C | C:1 G:3 | G A7 | D7 | G | G | G | G | C | C:1 G:3 | D7 | G'
+JB_BASS = '4: R 5 R 5'
+s = add(song('HOLIDAY', 'Holiday', 132, key=('G', 'major'), insts=('gblead', 'gbpick', 'basspl'), vols=(13, 8, 14, 9)))
+s.section('I', 2, 'G | D7', None, HOL_PICK, JB_BASS, [SLEIGH, SLEIGH_END])
+s.section('V', 16, JB_CV, JB_VERSE, HOL_PICK, JB_BASS, [SLEIGH] * 7 + [SLEIGH_END] + [SLEIGH] * 7 + [SLEIGH_END])
+s.section('C', 16, JB_CC, JB_CHORUS, HOL_PICK, JB_BASS, [CRASH] + [SLEIGH] * 6 + [SLEIGH_END] + [SLEIGH] * 7 + [SLEIGH_END],
+          insts=('lead50', 'bell', 'basspl'), vols=(13, 7, 14, 9))
+s.section('C2', 16, JB_CC, JB_CHORUS, 'thirds', JB_BASS, [SLEIGH] * 7 + [SLEIGH_END] + [SLEIGH] * 7 + [SLEIGH_END],
           insts=('bell25', 'soft', 'basspl'), vols=(14, 6, 14, 9))
-s.section('B', 8, HOL_CB, HOL_B, 'sixths', '4: R 5 O 5', [SLEIGH] * 7 + [SLEIGH_END],
-          insts=('lead50', 'bell', 'basspl'), vols=(12, 7, 14, 9))
-s.form(['I'], ['A', 'A2', 'B', 'A2'])
+s.form(['I'], ['V', 'C', 'C2'])
 
 s = add(song('HOLIDAY_NIGHT', 'Holiday Night', 84, key=('G', 'major'), insts=('flute', 'pad12', 'bassleg'),
              vols=(12, 6, 12, 6)))
@@ -752,7 +769,7 @@ GAINS = {
     'EVOLVE': 0.90, 'GOODBYE': 0.86,
     'ZONE_FOREST': 0.95, 'ZONE_BEACH': 1.10, 'ZONE_CAVE': 1.55, 'ZONE_MANSION': 1.50, 'ZONE_FIELD': 0.84,
     'FISH': 1.16, 'FISH_FIGHT': 0.85, 'PINBALL': 0.87, 'PICSNAP': 0.86,
-    'HOLIDAY': 1.21, 'HOLIDAY_NIGHT': 0.78,
+    'HOLIDAY': 1.03, 'HOLIDAY_NIGHT': 0.78,
 }
 
 

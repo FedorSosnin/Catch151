@@ -235,13 +235,30 @@ static int v2HatSizeOf(const PmdMon &m) {
     if (BRIM[z] <= fit) size = z;
   return size;
 }
-// A few the rule gets a little wrong, from Fedor's look at them (2026-12-03): a hat a size up, or moved over (in the
-// sprite's own pixels), for one action or all of them (act 0xFF)
-struct V2HatTweak { uint8_t dex, act; int8_t size, dx; };
+// The ones the rule gets wrong, from Fedor's look at all 151 (2026-12-03): a hat a size up or down (whatever it does),
+// and moved over or down (in the sprite's own pixels) for one action or all of them (act 0xFF): off a crest, a mane, a
+// horn, a shell or leaves onto the head under it, onto one of several heads, to the middle
+struct V2HatTweak { uint8_t dex, act; int8_t size, dx, dy; };
 static const V2HatTweak V2_HAT_TWEAKS[] = {
-  { 1, 0xFF, 1, 0 },         // Bulbasaur: "Bulbasaur's hat looks just a little bit too small"
-  { 133, PMD_IDLE, 0, -3 },  // Eevee standing: "Eevee's hat looks a little bit off to the side" (on its right ear's
-};                           // root: its head is in the middle)
+  // too big: Butterfree, Fearow, Ninetales, Machamp, Kangaskhan, Aerodactyl, Moltres
+  { 12, 0xFF, -1, 0, 0 }, { 22, 0xFF, -1, 0, 0 }, { 38, 0xFF, -1, 0, 0 }, { 68, 0xFF, -1, 0, 0 },
+  { 115, 0xFF, -1, 0, 0 }, { 142, 0xFF, -1, 0, 0 }, { 146, 0xFF, -1, 0, 0 },
+  // a bit too small: Bulbasaur, Jigglypuff, Growlithe, Farfetch'd, Kabuto
+  { 1, 0xFF, 1, 0, 0 }, { 39, 0xFF, 1, 0, 0 }, { 58, 0xFF, 1, 0, 0 }, { 83, 0xFF, 1, 0, 0 }, { 140, 0xFF, 1, 0, 0 },
+  // too small and off to the side: Oddish, Voltorb
+  { 43, 0xFF, 1, -2, 0 }, { 100, 0xFF, 2, -1, 0 },
+  // too small and on top of something (a tuft, a mane, the Shellder): Poliwag, Ponyta, Rapidash, Slowbro
+  { 60, 0xFF, 2, 0, 5 }, { 77, 0xFF, 1, 1, 6 }, { 78, 0xFF, 1, 1, 4 }, { 80, 0xFF, 1, 0, 8 },
+  // in the wrong spot. Down off a shell, a horn, gas, leaves, a crest onto the head: Golem, Onix, Dewgong, Gastly,
+  // Exeggutor, Gyarados
+  { 76, 0xFF, -1, 0, 9 }, { 95, 0xFF, 0, 0, 3 }, { 87, 0xFF, 0, 0, 2 }, { 92, 0xFF, 0, 0, 3 }, { 103, 0xFF, -1, 0, 6 },
+  { 130, 0xFF, -1, 0, 5 },
+  // ...onto one head of several, or its middle: Doduo, Dodrio, Exeggcute, Weezing, Electabuzz
+  { 84, 0xFF, 0, -1, 2 }, { 85, 0xFF, -1, 0, 1 }, { 102, 0xFF, 0, 2, 0 }, { 110, 0xFF, -1, -2, 0 }, { 125, 0xFF, 0, -3, 1 },
+  { 132, PMD_IDLE, 0, 4, 0 }, { 132, PMD_HOP, 0, 4, 0 },  // Ditto: to its middle (walking, it's there already)
+  { 53, PMD_WALKD, 0, 0, 7 }, { 53, PMD_HOP, 0, 0, 7 },   // Persian: off its tail, curled over its head as it walks, hops
+  { 133, PMD_IDLE, 0, -3, 0 },  // Eevee standing: "a little bit off to the side" (on its right ear's root)
+};
 static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi) {
   if (!v2HatAts) {
     v2HatAts = (V2HatAt *)ps_malloc(V2_HAT_KEPT * sizeof(V2HatAt));
@@ -268,7 +285,7 @@ static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uin
   for (const V2HatTweak &t : V2_HAT_TWEAKS)
     if (t.dex == m.dex) {
       size += t.size;
-      if (t.act == act) mid2 += 2 * t.dx;
+      if (t.act == 0xFF || t.act == act) mid2 += 2 * t.dx, top += t.dy;
     }
   size = size < 0 ? 0 : size > 3 ? 3 : size;
   c.mid2 = (int16_t)mid2, c.top = (int16_t)top, c.size = (uint8_t)size, c.ok = true;
