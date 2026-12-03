@@ -91,6 +91,16 @@ static const char *const V2_HAT_L[15] = {
   "OwwwwwwwwwwwwwwO....",
   ".OOOOOOOOOOOOOO.....",
 };
+// a block of the frame in one colour, straight into the frame (clipped), as gfx->fillRect() would but without its
+// calls: the snow's flakes and the hats are many small blocks (the canvases are never turned, and draw nothing else
+// on a fillRect)
+static inline void v2FrameBlock(uint16_t *fb, int x, int y, int w, int h, uint16_t c) {
+  int x0 = x < 0 ? 0 : x, x1 = x + w > V2_W ? V2_W : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > V2_W ? V2_W : y + h;
+  for (int yy = y0; yy < y1; yy++) {
+    uint16_t *row = fb + yy * V2_W;
+    for (int xx = x0; xx < x1; xx++) row[xx] = c;
+  }
+}
 static uint16_t v2HatInk(char c) {
   switch (c) {
     case 'O': return C565(0x2a, 0x14, 0x1c);  // the outline
@@ -103,6 +113,9 @@ static uint16_t v2HatInk(char c) {
   return 0;
 }
 
+// the tracking's two stretches (v2HatTrack), in PSRAM with the kept places (v2HatAt): at most 24x14 and 36x38
+#define V2_HAT_SCRATCH 2048
+static uint8_t *v2HatScratch = nullptr;
 // what the hat goes on, from an action's first frame: the body's middle column (the middle of all its pixels, by
 // column), how wide a row has to be to be its head, and how far off the middle that row's middle can be
 struct V2HatLook { int16_t cx, need, slack, W; };
@@ -183,33 +196,71 @@ static void v2HatTrack(const uint8_t *f0, const uint8_t *f, int w, int h, int ax
   if (gy < -16) gy = -16;
   if (gy > 16) gy = 16;
   bdx = bdy = 0;
+  // f0's stretch and the part of f it can move to, copied out once, 0xFF past the sprite's edges: the search then
+  // reads them with no check a pixel (the checks were most of the hats' time on the boards). The same scores, the
+  // same pick, as reading the frames themselves
+  const int TW = x1 - x0, TH = y1 - y0, FW = TW + 12, FH = TH + 2 * span, fx0 = x0 - 6, fy0 = y0 + gy - span;
+  if (!v2HatScratch || TW * TH + FW * FH > V2_HAT_SCRATCH) return;  // (need is at most 10: never)
+  uint8_t *T = v2HatScratch, *F = v2HatScratch + TW * TH;
+  for (int y = 0; y < TH; y++)
+    for (int x = 0; x < TW; x++) {
+      int sx = x0 + x, sy = y0 + y;
+      T[y * TW + x] = sx >= 0 && sx < w && sy >= 0 && sy < h ? f0[sy * w + sx] : 0xFF;
+    }
+  for (int y = 0; y < FH; y++)
+    for (int x = 0; x < FW; x++) {
+      int sx = fx0 + x, sy = fy0 + y;
+      F[y * FW + x] = sx >= 0 && sx < w && sy >= 0 && sy < h ? f[sy * w + sx] : 0xFF;
+    }
   for (int dy = gy - span; dy <= gy + span; dy++)
     for (int dx = -6; dx <= 6; dx++) {
       int sc = 0;
-      for (int y = y0; y < y1; y++)
-        for (int x = x0; x < x1; x++) {
-          uint8_t a = x >= 0 && x < w && y >= 0 && y < h ? f0[y * w + x] : 0xFF;
-          int xx = x + dx, yy = y + dy;
-          uint8_t b = xx >= 0 && xx < w && yy >= 0 && yy < h ? f[yy * w + xx] : 0xFF;
+      for (int y = 0; y < TH; y++) {
+        const uint8_t *tr = T + y * TW, *fr = F + (y + dy - (gy - span)) * FW + dx + 6;
+        for (int x = 0; x < TW; x++) {
+          uint8_t a = tr[x], b = fr[x];
           if (a == b) sc += a != 0xFF ? 2 : 0;
           else if (a == 0xFF || b == 0xFF) sc--;
         }
+      }
       int pen = abs(dx) + abs(dy);
       if (sc > best || (sc == best && pen < bestPen)) best = sc, bestPen = pen, bdx = dx, bdy = dy;
     }
 }
 
-// each frame's hat, worked out once: the frame (and its species: another one loaded later may have a frame where
-// this one's was), where the hat's brim goes on it (twice its middle column, the head's top row) and its size (from
-// the Pokemon's standing frame, so it keeps one size whatever it does)
+// each frame's hat, worked out once: the frame (its species, action and number: another one loaded later may have a
+// frame where this one's was), where the hat's brim goes on it (twice its middle column, the head's top row) and its
+// size (from the Pokemon's standing frame, so it keeps one size whatever it does); on an action's first frame also
+// the head the rule found (before the tweaks) and how wide a head is, which its other frames are tracked from
 // A frame's hat is worked out once and kept, 256 of them in PSRAM (nothing from the internal RAM the Knomi's Wi-Fi and
-// connections need), and at most two new ones a frame (v2HatBudget, set as the home's Pokemon are drawn): past that, a
-// frame borrows its action's first frame's place for once, so five Pokemon arriving together never hold a frame up
-struct V2HatAt { const uint8_t *fr; uint8_t dex; int16_t mid2, top; uint8_t size; bool ok; };
-#define V2_HAT_KEPT 256
+// connections need), found again from a hash of the frame (no search through all 256 each time), and at most two new
+// ones a frame (v2HatBudget, set as the home's Pokemon are drawn): past that, a frame borrows its action's first
+// frame's place for once, so five Pokemon arriving together never hold a frame up
+struct V2HatAt { const uint8_t *fr; uint8_t dex, act, fi, size; int16_t mid2, top, head2, headTop, need; bool ok; };
+#define V2_HAT_KEPT 256  // (a power of 2)
 static V2HatAt *v2HatAts = nullptr;
-static uint16_t v2HatAtNext = 0;
 static uint8_t v2HatBudget = 2;
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)  // (the console's FPS: the hats' time working out new frames)
+#define V2_HAT_LEARN_FROM() const uint32_t learnT0 = micros()
+#define V2_HAT_LEARN_TO() (gProfHatLearnUs += micros() - learnT0)
+#else
+#define V2_HAT_LEARN_FROM()
+#define V2_HAT_LEARN_TO()
+#endif
+// a frame's kept place, or nullptr and where to keep it: one of 8 places from its hash (an empty one, else each in
+// turn)
+static V2HatAt *v2HatFind(const uint8_t *f, uint8_t dex, uint8_t act, uint8_t fi, V2HatAt *&slot) {
+  static uint8_t turn = 0;
+  const uint32_t h = ((uint32_t)(uintptr_t)f * 2654435761u) >> 24 ^ dex;
+  slot = nullptr;
+  for (uint32_t p = 0; p < 8; p++) {
+    V2HatAt &e = v2HatAts[(h + p) & (V2_HAT_KEPT - 1)];
+    if (e.fr == f && e.dex == dex && e.act == act && e.fi == fi) return &e;
+    if (!e.fr && !slot) slot = &e;
+  }
+  if (!slot) slot = &v2HatAts[(h + (turn++ & 7)) & (V2_HAT_KEPT - 1)];
+  return nullptr;
+}
 static int v2HatSizeOf(const PmdMon &m) {
   const PmdAct &i = m.acts[PMD_IDLE];
   V2HatLook k;
@@ -258,6 +309,7 @@ static const V2HatTweak V2_HAT_TWEAKS[] = {
   { 132, PMD_IDLE, 0, 4, 0 }, { 132, PMD_HOP, 0, 4, 0 },  // Ditto: to its middle (walking, it's there already)
   { 53, PMD_WALKD, 0, 0, 7 }, { 53, PMD_HOP, 0, 0, 7 },   // Persian: off its tail, curled over its head as it walks, hops
   { 133, PMD_IDLE, 0, -3, 0 },  // Eevee standing: "a little bit off to the side" (on its right ear's root)
+  { 25, PMD_BREATH, 0, -4, 0 },  // Pikachu, happy, its ears out sideways: "off to the side" (over its right ear)
 };
 // Heads placed by hand, pose by pose, where the rule can't find the one to use (Fedor: "duduo and dutrio need the hat
 // on one of the heads, same with exeggute", "Ponyta is off center"; "worth doing it now for later if we ever add more
@@ -288,43 +340,83 @@ static const V2HeadAt *v2HeadOf(uint8_t dex, uint8_t act) {
 }
 static const V2HatAt *v2HatAt(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi) {
   if (!v2HatAts) {
-    v2HatAts = (V2HatAt *)ps_malloc(V2_HAT_KEPT * sizeof(V2HatAt));
+    v2HatAts = (V2HatAt *)ps_malloc(V2_HAT_KEPT * sizeof(V2HatAt) + V2_HAT_SCRATCH);
     if (!v2HatAts) return nullptr;
     memset(v2HatAts, 0, V2_HAT_KEPT * sizeof(V2HatAt));
+    v2HatScratch = (uint8_t *)(v2HatAts + V2_HAT_KEPT);
   }
   const uint8_t *f0 = a.data, *f = a.data + (uint32_t)fi * a.w * a.h;
-  for (int i = 0; i < V2_HAT_KEPT; i++)
-    if (v2HatAts[i].fr == f && v2HatAts[i].dex == m.dex) return v2HatAts[i].ok ? &v2HatAts[i] : nullptr;
-  if (fi && !v2HatBudget) return v2HatAt(m, a, act, 0);  // (enough worked out this frame: the first frame's place)
-  if (fi) v2HatBudget--;
-  V2HatAt &c = v2HatAts[v2HatAtNext];
-  v2HatAtNext = (v2HatAtNext + 1) % V2_HAT_KEPT;
-  c.fr = f, c.dex = m.dex, c.ok = false;
+  V2HatAt *slot;
+  if (const V2HatAt *e = v2HatFind(f, m.dex, act, fi, slot)) return e->ok ? e : nullptr;
+  if (fi) {
+    // another frame: where the first frame's head went on it. Its size, tweaks and the head it's tracked from are the
+    // first frame's (worked out once for the action, not again for each of its frames)
+    if (!v2HatBudget) return v2HatAt(m, a, act, 0);  // (enough worked out this frame: the first frame's place)
+    v2HatBudget--;
+    const V2HatAt *z = v2HatAt(m, a, act, 0);
+    if (!z) return nullptr;
+    V2HatAt c = *z;
+    int dx, dy;
+    V2_HAT_LEARN_FROM();
+    v2HatTrack(f0, f, a.w, a.h, c.head2 / 2, c.headTop, c.need, dx, dy);
+    V2_HAT_LEARN_TO();
+    c.fr = f, c.fi = fi, c.mid2 = (int16_t)(c.mid2 + 2 * dx), c.top = (int16_t)(c.top + dy);
+    v2HatFind(f, m.dex, act, fi, slot);  // (where to keep it again: the first frame's may have just taken the place)
+    *slot = c;
+    return slot;
+  }
+  V2_HAT_LEARN_FROM();
+  V2HatAt c = {};
+  c.fr = f, c.dex = m.dex, c.act = act, c.fi = 0, c.ok = false;
   V2HatLook k;
   int mid2, top, wid;
   const V2HeadAt *byHand = v2HeadOf(m.dex, act);
-  if (!v2HatLook(f0, a.w, a.h, k)) return nullptr;
-  if (byHand) mid2 = byHand->mid2, top = byHand->top;
-  else if (!v2HatHead(f0, a.w, a.h, k, mid2, top, wid)) return nullptr;
-  if (fi) {
-    int dx, dy;
-    v2HatTrack(f0, f, a.w, a.h, mid2 / 2, top, k.need, dx, dy);
-    mid2 += 2 * dx, top += dy;
+  bool found = v2HatLook(f0, a.w, a.h, k);
+  if (found && byHand) mid2 = byHand->mid2, top = byHand->top;
+  else if (found) found = v2HatHead(f0, a.w, a.h, k, mid2, top, wid);
+  if (found) {
+    c.head2 = (int16_t)mid2, c.headTop = (int16_t)top, c.need = k.need;
+    int size = byHand ? byHand->size : v2HatSizeOf(m);
+    for (const V2HatTweak &t : V2_HAT_TWEAKS)
+      if (t.dex == m.dex) {
+        size += t.size;
+        if (t.act == 0xFF || t.act == act) mid2 += 2 * t.dx, top += t.dy;
+      }
+    size = size < 0 ? 0 : size > 3 ? 3 : size;
+    c.mid2 = (int16_t)mid2, c.top = (int16_t)top, c.size = (uint8_t)size, c.ok = true;
   }
-  int size = byHand ? byHand->size : v2HatSizeOf(m);
-  for (const V2HatTweak &t : V2_HAT_TWEAKS)
-    if (t.dex == m.dex) {
-      size += t.size;
-      if (t.act == 0xFF || t.act == act) mid2 += 2 * t.dx, top += t.dy;
-    }
-  size = size < 0 ? 0 : size > 3 ? 3 : size;
-  c.mid2 = (int16_t)mid2, c.top = (int16_t)top, c.size = (uint8_t)size, c.ok = true;
-  return &c;
+  *slot = c;
+  V2_HAT_LEARN_TO();
+  return c.ok ? slot : nullptr;
 }
+#ifdef BOARD_HOST
+// every Pokemon's hat on every frame of every pose, a line each: dex act frame mid2 top size, or "-" for none.
+// Two runs (before and after a change to how the hats are worked out) must print the same
+static void v2HatDump() {
+  for (int dex = 1; dex <= 151; dex++) {
+    PmdMon m;
+    if (!m.load((uint8_t)dex)) {
+      Serial.printf("%d no pack\n", dex);
+      continue;
+    }
+    for (int act = 0; act < PMD_NACTS; act++) {
+      const PmdAct &a = m.acts[act];
+      for (int fi = 0; fi < a.frames; fi++) {
+        v2HatBudget = 255;
+        const V2HatAt *at = v2HatAt(m, a, (uint8_t)act, (uint8_t)fi);
+        if (at) Serial.printf("%d %d %d %d %d %d\n", dex, act, fi, at->mid2, at->top, at->size);
+        else Serial.printf("%d %d %d -\n", dex, act, fi);
+      }
+    }
+  }
+  v2HatBudget = 2;
+}
+#endif
 // the hat on frame fi of action a, drawn at (x0, y0) s px a pixel as drawPmdActM() drew the frame
 static void v2HatDraw(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi, int x0, int y0, int s) {
   const V2HatAt *at = v2HatAt(m, a, act, fi);
-  if (!at) return;
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  if (!at || !fb) return;
   static const char *const *const HATS[4] = { V2_HAT_X, V2_HAT_S, V2_HAT_M, V2_HAT_L };
   static const uint8_t ROWS[4] = { 6, 10, 12, 15 };
   const char *const *rows = HATS[at->size & 3];
@@ -340,7 +432,7 @@ static void v2HatDraw(const PmdMon &m, const PmdAct &a, uint8_t act, uint8_t fi,
       }
       int i0 = i;
       while (rows[j][i] == c) i++;
-      gfx->fillRect(x0 + (ox + i0) * s, y0 + (oy + j) * s, (i - i0) * s, s, v2HatInk(c));
+      v2FrameBlock(fb, x0 + (ox + i0) * s, y0 + (oy + j) * s, (i - i0) * s, s, v2HatInk(c));
     }
 }
 
@@ -362,16 +454,6 @@ static const char *const V2_FLAKE_BIG[9] = {  // (bigger, Fedor: "a little tiny 
   "....#....",
 };
 static const char *const V2_FLAKE_MID[5] = { "..#..", ".###.", "#####", ".###.", "..#.." };
-// a block of the frame in one colour, straight into the frame (clipped): the flakes are many small squares, and drawn
-// one by one through gfx they cost the Knomi 3 ms a frame (measured 2026-12-03: 63.0 ms a frame without the holidays,
-// 66.3 with them)
-static inline void v2SnowBlock(uint16_t *fb, int x, int y, int w, int h, uint16_t c) {
-  int x0 = x < 0 ? 0 : x, x1 = x + w > V2_W ? V2_W : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > V2_W ? V2_W : y + h;
-  for (int yy = y0; yy < y1; yy++) {
-    uint16_t *row = fb + yy * V2_W;
-    for (int xx = x0; xx < x1; xx++) row[xx] = c;
-  }
-}
 // Each flake's own, worked out once from its number (they were every frame): its kind, its column, where it starts,
 // its pace (px a second), how far and how slowly it sways (the time of a sway, and where in it it starts). Its place
 // then needs only 32-bit sums and a sine from a table: the sway's sinf() of an angle that grew with the time since the
@@ -411,7 +493,7 @@ static inline void v2FlakeRow(uint16_t *fb, const char *row, int x, int y, uint1
     }
     int k0 = k;
     while (row[k] == '#') k++;
-    v2SnowBlock(fb, x + k0 * 2, y, (k - k0) * 2, 2, c);
+    v2FrameBlock(fb, x + k0 * 2, y, (k - k0) * 2, 2, c);
   }
 }
 static void v2SnowDraw(uint32_t now) {
@@ -428,7 +510,7 @@ static void v2SnowDraw(uint32_t now) {
     y = SNAP2(y);
     if (x < -20 || x > V2_W + 20) continue;
     if (f.kind == 0) {
-      v2SnowBlock(fb, x, y, 6, 6, (i & 1) ? white : pale);
+      v2FrameBlock(fb, x, y, 6, 6, (i & 1) ? white : pale);
     } else {
       const char *const *rows = f.kind == 2 ? V2_FLAKE_BIG : V2_FLAKE_MID;
       const int n = f.kind == 2 ? 9 : 5;

@@ -787,6 +787,7 @@ static uint32_t loopNetMs = 0, loopDrawMs = 0, loopMaxMs = 0, loopSlowCount = 0;
 #if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
 static uint32_t gProfRenders = 0, gProfRenderMs = 0, gProfRenderMax = 0, gProfFrom = 0;  // the console's FPS (both boards)
 static uint32_t gProfSnowUs = 0, gProfHatUs = 0;  // ...and the holidays' share of it: the snow's, the hats' (us)
+static uint32_t gProfHatLearnUs = 0;               // ...of the hats', working out where they go on new frames (us)
 #endif
 
 void loopTiming(uint32_t start) {
@@ -803,6 +804,9 @@ void loopTiming(uint32_t start) {
 
 static void v2RepelTick(uint32_t now);  // V2: minigame time earns Repels (repel_v2.h, included with the scene)
 static void v2HolidaySet(int v);        // V2: the holidays by the date (-1), off (0) or on (1) (holiday_v2.h)
+#ifdef BOARD_HOST
+static void v2HatDump();                // V2 host: every hat's place, a line a frame (holiday_v2.h)
+#endif
 static bool v2AboutQrOpen();            // V2: a link's QR code is over the About page (about_v2.h)
 #if HAS_MUSIC
 static uint8_t v2MusicPick(uint32_t now);  // V2: the music this screen wants (music_v2.h, included with the scene)
@@ -1317,12 +1321,13 @@ void handleSerial() {
     return;
   } else if (line == "FPS") {  // frames drawn since the last FPS, and their time; flush()'s share of it
     uint32_t now = millis(), span = now - gProfFrom;
-    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f ms over %lu ms\n",
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f (learning %.2f) ms over %lu ms\n",
                   gProfRenders * 1000.f / (span ? span : 1), gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f,
                   (unsigned long)gProfRenderMax, gProfRenders ? gProfSnowUs / 1000.f / gProfRenders : 0.f,
-                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f, (unsigned long)span);
+                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f,
+                  gProfRenders ? gProfHatLearnUs / 1000.f / gProfRenders : 0.f, (unsigned long)span);
     gfx->profPrint();
-    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = 0;
+    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = gProfHatLearnUs = 0;
     gProfFrom = now;
     Serial.println("DONE");
     return;
@@ -1704,12 +1709,13 @@ void handleSerial() {
 #if defined(BOARD_KNOMI_V2) && !defined(BOARD_WS21) && !defined(BOARD_HOST)
   } else if (line == "FPS") {  // the Knomi's: frames drawn since the last FPS, their average and slowest time
     uint32_t now = millis(), span = now - gProfFrom;
-    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f ms over %lu ms heap=%u\n",
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f (learning %.2f) ms over %lu ms heap=%u\n",
                   gProfRenders * 1000.f / (span ? span : 1), gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f,
                   (unsigned long)gProfRenderMax, gProfRenders ? gProfSnowUs / 1000.f / gProfRenders : 0.f,
-                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f, (unsigned long)span,
+                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f,
+                  gProfRenders ? gProfHatLearnUs / 1000.f / gProfRenders : 0.f, (unsigned long)span,
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = 0;
+    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = gProfHatLearnUs = 0;
     gProfFrom = now;
     Serial.println("DONE");
 #endif
@@ -1723,6 +1729,11 @@ void handleSerial() {
     String a = line.length() > 8 ? line.substring(8) : String("AUTO");
     v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : a == "HATS" ? 2 : -1);  // (HATS: the hats alone, no snow: their sheets)
     Serial.println("DONE");
+#ifdef BOARD_HOST
+  } else if (line == "HATDUMP") {  // V2 host: every Pokemon's hat, every pose and frame (a change must keep them)
+    v2HatDump();
+    Serial.println("DONE");
+#endif
   } else if (line == "CLOUD") {  // the Save Code page in Settings (testing)
     openClock();
     clockPage = V2_CLOUD_PAGE;
