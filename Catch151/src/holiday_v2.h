@@ -372,29 +372,66 @@ static inline void v2SnowBlock(uint16_t *fb, int x, int y, int w, int h, uint16_
     for (int xx = x0; xx < x1; xx++) row[xx] = c;
   }
 }
-static void v2SnowDraw(uint32_t now) {
-  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
-  if (!fb) return;
-  const uint16_t white = C565(0xff, 0xff, 0xff), pale = C565(0xdc, 0xea, 0xf8);
+// Each flake's own, worked out once from its number (they were every frame): its kind, its column, where it starts,
+// its pace (px a second), how far and how slowly it sways (the time of a sway, and where in it it starts). Its place
+// then needs only 32-bit sums and a sine from a table: the sway's sinf() of an angle that grew with the time since the
+// start was the slow part on the boards (Fedor: "Can we improve those FPS numbers with the snow? Especially on the
+// knomi?")
+struct V2Flake { int16_t x0, y0; uint8_t kind, speed, amp; uint16_t per, ph; };
+static V2Flake v2Flakes[V2_SNOW_N];
+static bool v2FlakesMade = false;
+static const int8_t V2_SIN64[64] = {  // a sine, 64 steps a turn, -127..127
+  0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126, 127, 126, 125, 122, 117, 112, 106, 98,
+  90, 81, 71, 60, 49, 37, 25, 12, 0, -12, -25, -37, -49, -60, -71, -81, -90, -98, -106, -112, -117, -122, -125, -126,
+  -127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12,
+};
+#define V2_SNOW_SPAN (V2_W + 40)  // a flake falls this far, from 20 over the top to 20 under the bottom, then again
+static void v2FlakesMake() {
   for (int i = 0; i < V2_SNOW_N; i++) {
     uint32_t h = (uint32_t)(i + 1) * 2654435761u;
     h ^= h >> 15;
-    int kind = i % 6 == 0 ? 2 : i % 3 == 0 ? 1 : 0;  // 10 big, 10 small, the rest specks
-    int speed = (kind == 2 ? 30 : kind == 1 ? 22 : 15) + (int)(h % 9);  // px a second
-    int span = V2_W + 40;
-    int y = (int)(((h >> 4) % span + (uint64_t)now * speed / 1000) % span) - 20;
-    float ph = (h >> 12) % 628 / 100.0f, per = 2200 + (h >> 20) % 1800;
-    int x = (int)((h >> 8) % V2_W) + (int)(sinf(now / per * 6.2832f + ph) * (kind == 2 ? 14 : 9));
-    x = SNAP2(x), y = SNAP2(y);
-    if (x < -20 || x > V2_W + 20 || y < -20 || y > V2_W + 20) continue;
-    if (kind == 0) {
+    V2Flake &f = v2Flakes[i];
+    f.kind = i % 6 == 0 ? 2 : i % 3 == 0 ? 1 : 0;  // 10 big, 10 small, the rest specks
+    f.speed = (uint8_t)((f.kind == 2 ? 30 : f.kind == 1 ? 22 : 15) + h % 9);  // the big ones nearer, faster
+    f.x0 = (int16_t)((h >> 8) % V2_W);
+    f.y0 = (int16_t)((h >> 4) % V2_SNOW_SPAN);
+    f.per = (uint16_t)(2200 + (h >> 20) % 1800);  // a sway every 2.2 to 4 s
+    f.ph = (uint16_t)((h >> 12) % 628 * f.per / 628);
+    f.amp = f.kind == 2 ? 14 : 9;
+  }
+  v2FlakesMade = true;
+}
+// a flake's row of pixel art, each run of #s one stretch of the frame (2 px a pixel)
+static inline void v2FlakeRow(uint16_t *fb, const char *row, int x, int y, uint16_t c) {
+  for (int k = 0; row[k];) {
+    if (row[k] != '#') {
+      k++;
+      continue;
+    }
+    int k0 = k;
+    while (row[k] == '#') k++;
+    v2SnowBlock(fb, x + k0 * 2, y, (k - k0) * 2, 2, c);
+  }
+}
+static void v2SnowDraw(uint32_t now) {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  if (!fb) return;
+  if (!v2FlakesMade) v2FlakesMake();
+  const uint16_t white = C565(0xff, 0xff, 0xff), pale = C565(0xdc, 0xea, 0xf8);
+  const uint32_t sec = now / 1000, ms = now % 1000;  // (sec * speed stays in 32 bits for 49 days)
+  for (int i = 0; i < V2_SNOW_N; i++) {
+    const V2Flake &f = v2Flakes[i];
+    int y = (int)((f.y0 + sec * f.speed + ms * f.speed / 1000) % V2_SNOW_SPAN) - 20;
+    int sway = V2_SIN64[((now + f.ph) % f.per) * 64 / f.per] * f.amp / 127;
+    int x = SNAP2(f.x0 + sway);
+    y = SNAP2(y);
+    if (x < -20 || x > V2_W + 20) continue;
+    if (f.kind == 0) {
       v2SnowBlock(fb, x, y, 6, 6, (i & 1) ? white : pale);
     } else {
-      const char *const *rows = kind == 2 ? V2_FLAKE_BIG : V2_FLAKE_MID;
-      int n = kind == 2 ? 9 : 5;
-      for (int j = 0; j < n; j++)
-        for (int k = 0; rows[j][k]; k++)
-          if (rows[j][k] == '#') v2SnowBlock(fb, x + (k - n / 2) * 2, y + (j - n / 2) * 2, 2, 2, white);
+      const char *const *rows = f.kind == 2 ? V2_FLAKE_BIG : V2_FLAKE_MID;
+      const int n = f.kind == 2 ? 9 : 5;
+      for (int j = 0; j < n; j++) v2FlakeRow(fb, rows[j], x - (n / 2) * 2, y + (j - n / 2) * 2, white);
     }
   }
 }

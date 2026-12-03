@@ -786,6 +786,7 @@ static bool v2Sliding();  // V2: a menu's page sliding (slide_v2.h, with the sce
 static uint32_t loopNetMs = 0, loopDrawMs = 0, loopMaxMs = 0, loopSlowCount = 0;
 #if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
 static uint32_t gProfRenders = 0, gProfRenderMs = 0, gProfRenderMax = 0, gProfFrom = 0;  // the console's FPS (both boards)
+static uint32_t gProfSnowUs = 0, gProfHatUs = 0;  // ...and the holidays' share of it: the snow's, the hats' (us)
 #endif
 
 void loopTiming(uint32_t start) {
@@ -1316,11 +1317,12 @@ void handleSerial() {
     return;
   } else if (line == "FPS") {  // frames drawn since the last FPS, and their time; flush()'s share of it
     uint32_t now = millis(), span = now - gProfFrom;
-    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) over %lu ms\n", gProfRenders * 1000.f / (span ? span : 1),
-                  gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f, (unsigned long)gProfRenderMax,
-                  (unsigned long)span);
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f ms over %lu ms\n",
+                  gProfRenders * 1000.f / (span ? span : 1), gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f,
+                  (unsigned long)gProfRenderMax, gProfRenders ? gProfSnowUs / 1000.f / gProfRenders : 0.f,
+                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f, (unsigned long)span);
     gfx->profPrint();
-    gProfRenders = gProfRenderMs = gProfRenderMax = 0;
+    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = 0;
     gProfFrom = now;
     Serial.println("DONE");
     return;
@@ -1702,10 +1704,12 @@ void handleSerial() {
 #if defined(BOARD_KNOMI_V2) && !defined(BOARD_WS21) && !defined(BOARD_HOST)
   } else if (line == "FPS") {  // the Knomi's: frames drawn since the last FPS, their average and slowest time
     uint32_t now = millis(), span = now - gProfFrom;
-    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) over %lu ms heap=%u\n", gProfRenders * 1000.f / (span ? span : 1),
-                  gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f, (unsigned long)gProfRenderMax,
-                  (unsigned long)span, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-    gProfRenders = gProfRenderMs = gProfRenderMax = 0;
+    Serial.printf("fps=%.1f render=%.1f ms (slowest %lu) snow=%.2f hats=%.2f ms over %lu ms heap=%u\n",
+                  gProfRenders * 1000.f / (span ? span : 1), gProfRenders ? (float)gProfRenderMs / gProfRenders : 0.f,
+                  (unsigned long)gProfRenderMax, gProfRenders ? gProfSnowUs / 1000.f / gProfRenders : 0.f,
+                  gProfRenders ? gProfHatUs / 1000.f / gProfRenders : 0.f, (unsigned long)span,
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    gProfRenders = gProfRenderMs = gProfRenderMax = gProfSnowUs = gProfHatUs = 0;
     gProfFrom = now;
     Serial.println("DONE");
 #endif
@@ -3244,7 +3248,15 @@ bool render() {
     v2HatBudget = 2;
     drawPet();
     v2HatOn = false;
-    if (holiday && v2HolidayForce != 2) v2SnowDraw(millis());
+    if (holiday && v2HolidayForce != 2) {
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
+      uint32_t t0 = micros();
+      v2SnowDraw(millis());
+      gProfSnowUs += micros() - t0;
+#else
+      v2SnowDraw(millis());
+#endif
+    }
     // (the header over the Pokemon, which stands higher now: a tall one never covers its words)
     // (V2, the Lv 100 Club: under the message at 3 days old, the scene and it alone, as under a game's how-to card)
     const bool bare = v2RadialOpen || lvCardUp();
@@ -10238,7 +10250,15 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
               if (top < 0) top = r;
             });
   }
-  if (v2HatOn && !sil && right > 0) v2HatDraw(m, a, actId, fi, x0, y0, s);  // V2: the holidays' hat (holiday_v2.h)
+  if (v2HatOn && !sil && right > 0) {  // V2: the holidays' hat (holiday_v2.h)
+#if defined(BOARD_KNOMI_V2) && !defined(BOARD_HOST)
+    uint32_t t0 = micros();
+    v2HatDraw(m, a, actId, fi, x0, y0, s);
+    gProfHatUs += micros() - t0;
+#else
+    v2HatDraw(m, a, actId, fi, x0, y0, s);
+#endif
+  }
   if (m.shiny && !sil && right > 0) drawSparkles(x0 + left * s, y0 + top * s, x0 + right * s, groundY, millis());
 }
 void drawPmdAct(uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
