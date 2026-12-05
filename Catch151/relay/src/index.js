@@ -33,7 +33,7 @@
 // about who or where. A device's Games menu shows each game's best three on its leaderboard pages: it asks (a BM_BOARD,
 // to the relay alone) and the relay answers each game in a BM_BOARD of its own, to it alone (board.js boardReply()).
 
-import { BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply, removeId, removeRecordsOf, BM_CLOUD, cloudNudge } from './board.js';
+import { MON, BM_SCORE, GAMES, SEASON, seasonOf, scoreReport, boardAdd, recordAdd, boardSvg, tagOf, idHash, tagShown, named, topReply, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply, removeId, removeRecordsOf, BM_CLOUD, cloudNudge } from './board.js';
 
 const MSG_SIZE = 65;
 const MAX_PER_GROUP = 16;  // a home has a few devices: more is someone filling a group on purpose
@@ -120,7 +120,8 @@ export function boardPublic(scores, fishTop, fishKinds = {}) {
   return {
     games: Object.keys(GAMES).map((g) => ({
       game: +g, name: GAMES[g].name,
-      top: named(scores[g] || []).map((e) => ({ tag: tagShown(e.tag), score: e.score, shown: GAMES[g].show(e.score), day: e.day })),
+      top: named(scores[g] || []).map((e) => ({ tag: tagShown(e.tag), score: e.score, shown: GAMES[g].show(e.score), day: e.day,
+        ...(GAMES[g].with && e.dex ? { dex: e.dex, mon: MON[e.dex] } : {}) })),  // (Rush Defend: the Pokemon it was made with)
     })),
     fish: named(fishTop).map((e) => ({ tag: tagShown(e.tag), lb: lb(e.score), kind: FISH[e.dex][0], shiny: e.shiny, day: e.day })),
     kinds: Object.keys(FISH).map((d) => {

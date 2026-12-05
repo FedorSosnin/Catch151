@@ -27,7 +27,26 @@ export const GAMES = {
   6: { name: 'Pinball', max: 9999999, show: (v) => num(v) },
   7: { name: 'BerryMatch', max: 999999, show: (v) => num(v) },
   8: { name: 'Pic Snap', max: 1000, show: (v) => num(v) },
+  9: { name: 'Rush Defend', max: 999999, show: (v) => num(v), with: true },  // its entries carry the Pokemon (dex)
 };
+// the 151 by dex, as src/dex.h names them: Rush Defend's board says which Pokemon each score was made with (Fedor:
+// "Maybe we would have to add which pokemon the score is with so people would know?")
+export const MON = ['', 'Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander', 'Charmeleon', 'Charizard', 'Squirtle',
+ 'Wartortle', 'Blastoise', 'Caterpie', 'Metapod', 'Butterfree', 'Weedle', 'Kakuna', 'Beedrill', 'Pidgey', 'Pidgeotto',
+ 'Pidgeot', 'Rattata', 'Raticate', 'Spearow', 'Fearow', 'Ekans', 'Arbok', 'Pikachu', 'Raichu', 'Sandshrew',
+ 'Sandslash', 'Nidoran F', 'Nidorina', 'Nidoqueen', 'Nidoran M', 'Nidorino', 'Nidoking', 'Clefairy', 'Clefable',
+ 'Vulpix', 'Ninetales', 'Jigglypuff', 'Wigglytuff', 'Zubat', 'Golbat', 'Oddish', 'Gloom', 'Vileplume', 'Paras',
+ 'Parasect', 'Venonat', 'Venomoth', 'Diglett', 'Dugtrio', 'Meowth', 'Persian', 'Psyduck', 'Golduck', 'Mankey',
+ 'Primeape', 'Growlithe', 'Arcanine', 'Poliwag', 'Poliwhirl', 'Poliwrath', 'Abra', 'Kadabra', 'Alakazam', 'Machop',
+ 'Machoke', 'Machamp', 'Bellsprout', 'Weepinbell', 'Victreebel', 'Tentacool', 'Tentacruel', 'Geodude', 'Graveler',
+ 'Golem', 'Ponyta', 'Rapidash', 'Slowpoke', 'Slowbro', 'Magnemite', 'Magneton', 'Farfetchd', 'Doduo', 'Dodrio',
+ 'Seel', 'Dewgong', 'Grimer', 'Muk', 'Shellder', 'Cloyster', 'Gastly', 'Haunter', 'Gengar', 'Onix', 'Drowzee',
+ 'Hypno', 'Krabby', 'Kingler', 'Voltorb', 'Electrode', 'Exeggcute', 'Exeggutor', 'Cubone', 'Marowak', 'Hitmonlee',
+ 'Hitmonchan', 'Lickitung', 'Koffing', 'Weezing', 'Rhyhorn', 'Rhydon', 'Chansey', 'Tangela', 'Kangaskhan', 'Horsea',
+ 'Seadra', 'Goldeen', 'Seaking', 'Staryu', 'Starmie', 'Mr. Mime', 'Scyther', 'Jynx', 'Electabuzz', 'Magmar', 'Pinsir',
+ 'Tauros', 'Magikarp', 'Gyarados', 'Lapras', 'Ditto', 'Eevee', 'Vaporeon', 'Jolteon', 'Flareon', 'Porygon', 'Omanyte',
+ 'Omastar', 'Kabuto', 'Kabutops', 'Aerodactyl', 'Snorlax', 'Articuno', 'Zapdos', 'Moltres', 'Dratini', 'Dragonair',
+ 'Dragonite', 'Mewtwo', 'Mew'];
 const FISH_GAME = 5;
 const num = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const mmss = (v) => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
@@ -77,14 +96,20 @@ export function idHash(from) {
   return h.toString(16);
 }
 
-// a BM_SCORE message ({ game, score, tag, id }), or null if it isn't one, or the score couldn't be real
+// a BM_SCORE message ({ game, score, tag, id }, and Rush Defend's dex), or null if it isn't one, or the score couldn't be
+// real
 export function scoreReport(data, MSG_SIZE = 65) {
   if (!(data instanceof ArrayBuffer) || data.byteLength !== MSG_SIZE) return null;
   const v = new DataView(data);
   if (v.getUint8(5) !== BM_SCORE || v.getUint8(20) !== SEASON) return null;
   const game = v.getUint8(18), score = v.getUint32(14, true), g = GAMES[game];
   if (!g || score < 1 || score > g.max) return null;
-  return { game, score, tag: tagOf(new Uint8Array(data, 34, 12)), id: idHash(v.getUint32(6, true)) };
+  const e = { game, score, tag: tagOf(new Uint8Array(data, 34, 12)), id: idHash(v.getUint32(6, true)) };
+  if (g.with) {  // the Pokemon it was made with, at the dex's place (offset 22); one that can't be is none
+    const dex = v.getInt16(22, true);
+    e.dex = dex >= 1 && dex <= 151 ? dex : 0;
+  }
+  return e;
 }
 
 // the relay's answer to a device whose best is the first of its game's ten (Fedor: "a badge/achievement for holding a
@@ -120,7 +145,7 @@ export function cloudNudge() {
 }
 export const BOARD_ALL = 0xff;
 export const BOARD_TOP = 3;   // the best three a game
-export const BOARD_GAMES = [0, 1, 2, 3, 4, FISH_GAME, 6, 7, 8];  // the games with a board, as the Games menu numbers them
+export const BOARD_GAMES = [0, 1, 2, 3, 4, FISH_GAME, 6, 7, 8, 9];  // the games with a board, as the Games menu numbers them
 // a device asking for the board ({ from, kind }), or null if it isn't one
 export function boardAsk(data, MSG_SIZE = 65) {
   if (!(data instanceof ArrayBuffer) || data.byteLength !== MSG_SIZE) return null;
@@ -133,7 +158,7 @@ export function boardAsk(data, MSG_SIZE = 65) {
 // the answer for one game: BM_BOARD from RELAY_ID to the device, its best three ({ tag, score, day, dex?, shiny? }, best
 // first) as the board shows them. session = the first's score, offsets 26 and 30 the second's and third's (32 bits
 // each), move = how many, 34 the first two tags, 46 the third's, 50.. each one's month and day; Reel Fishing's first
-// fish at 22 (its kind) and 25 (shiny)
+// fish at 22 (its kind) and 25 (shiny); Rush Defend's three Pokemon at 56, 57 and 58 (src/buddy.h boardFrom())
 export function boardReply(to, game, top) {
   const b = new ArrayBuffer(65), v = new DataView(b);
   [0x50, 0x4b, 0x47, 0x31].forEach((c, i) => v.setUint8(i, c));  // "PKG1"
@@ -159,6 +184,7 @@ export function boardReply(to, game, top) {
     v.setInt16(22, list[0].dex, true);
     v.setUint8(25, list[0].shiny ? 1 : 0);
   }
+  if (GAMES[game]?.with) list.forEach((e, i) => v.setUint8(56 + i, e.dex || 0));  // Rush Defend: each one's Pokemon
   return b;
 }
 
@@ -267,7 +293,8 @@ export function boardSvg(board) {
       rows.push({ g, name: 'Reel Fishing', best: f ? `${f.lb.toFixed(1)} LB` : null, sub: f ? `${f.shiny ? 'SHINY ' : ''}${f.kind}, BIGGEST FISH` : null, e: f });
     } else {
       const e = (board.games.find((o) => o.game === g) || { top: [] }).top[0];
-      rows.push({ g, name: GAMES[g].name, best: e ? GAMES[g].show(e.score) : null, sub: e ? GAMES[g].sub : null, e });
+      const sub = e && GAMES[g].with ? (e.dex ? `WITH ${MON[e.dex]}` : null) : e ? GAMES[g].sub : null;
+      rows.push({ g, name: GAMES[g].name, best: e ? GAMES[g].show(e.score) : null, sub, e });
     }
   }
   const W = 760, ROW = 84, TOPY = 132, H = TOPY + rows.length * ROW + 50;

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STRONG, MILD, tagRude, tagShown, tagOf, scoreReport, boardAdd, recordAdd, boardSvg, idHash, named, BM_SCORE, TOP, topReply, RELAY_ID, SEASON, seasonOf, GAMES, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply } from '../src/board.js';
+import { MON, STRONG, MILD, tagRude, tagShown, tagOf, scoreReport, boardAdd, recordAdd, boardSvg, idHash, named, BM_SCORE, TOP, topReply, RELAY_ID, SEASON, seasonOf, GAMES, BM_BOARD, BOARD_ALL, BOARD_GAMES, boardAsk, boardReply } from '../src/board.js';
 import { CART } from '../src/board_art.js';
 import { boardPublic, fishReport, FISH, liveSince, Lobby } from '../src/index.js';
 
@@ -58,17 +58,22 @@ test('a score message is read, and one past what a game can score is ignored', (
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 7, session: 1000000 })), null);  // far past any game of 20 moves
   assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 8, session: 830, nick: 'ZOE' })), { game: 8, score: 830, tag: 'ZOE', id: idHash(1234) });  // Pic Snap
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 8, session: 1001 })), null);     // past a roll of ten perfect photos
-  assert.equal(scoreReport(msg(BM_SCORE, { kind: 9, session: 50 })), null);       // no such game
+  assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 9, session: 2905, nick: 'ZOE', dex: 4 })),  // Rush Defend, with its Pokemon
+    { game: 9, score: 2905, tag: 'ZOE', id: idHash(1234), dex: 4 });
+  assert.equal(scoreReport(msg(BM_SCORE, { kind: 9, session: 2905, nick: 'ZOE', dex: 200 })).dex, 0);  // one that can't be: none
+  assert.equal(scoreReport(msg(BM_SCORE, { kind: 10, session: 50 })), null);      // no such game
 });
 
 test('the board\'s games are the ones the game sends (scoreReportAll() in Catch151.ino), each with its cartridge', () => {
   const ino = readFileSync(HERE + '../../Catch151.ino', 'utf8');
   const match = +ino.match(/#define GAME_MATCH (\d+)/)[1], snap = +ino.match(/#define GAME_SNAP (\d+)/)[1];
-  const named = { GAME_MATCH: match, GAME_SNAP: snap };
+  const rush = +ino.match(/#define GAME_RUSH (\d+)/)[1];
+  const named = { GAME_MATCH: match, GAME_SNAP: snap, GAME_RUSH: rush };
   const sent = ino.match(/static const uint8_t G\[\] = \{([^}]*)\}/)[1].split(',').map((s) => named[s.trim()] ?? +s);
   assert.deepEqual(Object.keys(GAMES).map(Number), sent);
   assert.equal(GAMES[match].name, 'BerryMatch');
   assert.equal(GAMES[snap].name, 'Pic Snap');
+  assert.equal(GAMES[rush].name, 'Rush Defend');
   for (const g of [...sent, 5]) assert.ok(CART[g]?.startsWith('data:image/png;base64,'), `game ${g}'s cartridge`);
 });
 
@@ -146,11 +151,12 @@ test('the board as /stats shows it hides ids and rude tags, and the picture is d
   assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
   assert.ok(svg.includes('<image') && svg.includes('id="c87"'));  // a W, drawn
   assert.ok(!/playing/i.test(svg) && !svg.includes('<circle'));  // no count of players: the page has the one
-  assert.equal(svg.match(/<image /g).length, 9);  // nine games, each with its cartridge (Who's That? since 2.3.2)
+  assert.equal(svg.match(/<image /g).length, 10);  // ten games, each with its cartridge (Who's That? since 2.3.2)
   assert.ok(svg.includes(`href="${CART[1]}"`));   // ...Who's That?'s among them
   assert.ok(svg.includes(`href="${CART[7]}"`));   // BerryMatch's among them
-  assert.ok(svg.includes(`href="${CART[8]}"`));   // ...and Pic Snap's
-  assert.ok(svg.includes('height="938"'));        // the page's <img> is sized so (web/leaderboard/index.html)
+  assert.ok(svg.includes(`href="${CART[8]}"`));   // ...Pic Snap's
+  assert.ok(svg.includes(`href="${CART[9]}"`));   // ...and Rush Defend's
+  assert.ok(svg.includes('height="1022"'));       // the page's <img> is sized so (web/leaderboard/index.html)
 });
 
 test('BerryMatch\'s row: none yet, then its best with thousands commas, as Pinball\'s', () => {
@@ -162,7 +168,7 @@ test('BerryMatch\'s row: none yet, then its best with thousands commas, as Pinba
   assert.equal(gold(boardSvg(none)), 0);
   assert.equal(gold(boardSvg(b)), 1);
   const page = readFileSync(HERE + '../../web/leaderboard/index.html', 'utf8');
-  assert.match(page, /width="760" height="938"/);
+  assert.match(page, /width="760" height="1022"/);
 });
 
 test('the first of a game is told so: a BM_SCORE from the relay to it, as src/buddy.h reads one', () => {
@@ -243,7 +249,8 @@ test('a device asking for the board: one game or all of them, never the relay it
   assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: BOARD_ALL })), { from: 77, kind: BOARD_ALL });
   assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: 5 })), { from: 77, kind: 5 });
   assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: 1 })), { from: 77, kind: 1 });  // Who's That?'s board (2.3.2)
-  assert.equal(boardAsk(msg(BM_BOARD, { from: 77, kind: 9 })), null);  // no game 9
+  assert.deepEqual(boardAsk(msg(BM_BOARD, { from: 77, kind: 9 })), { from: 77, kind: 9 });  // Rush Defend
+  assert.equal(boardAsk(msg(BM_BOARD, { from: 77, kind: 10 })), null);  // no game 10
   assert.equal(boardAsk(msg(BM_BOARD, { from: 0 })), null);
   assert.equal(boardAsk(msg(BM_BOARD, { from: RELAY_ID })), null);
   assert.equal(boardAsk(msg(BM_SCORE, { from: 77 })), null);
@@ -270,6 +277,22 @@ test('a game\'s best three, as a device reads them: scores past 16 bits, short a
   assert.equal(readBoard(boardReply(42, 0, [{ tag: '', score: 9, day: '2026-11-19' }])).n, 0);  // a tagless one: not shown
   const f = readBoard(boardReply(42, 5, [{ tag: '3DPS', score: 2486, dex: 131, shiny: true, day: '2026-11-17' }]));
   assert.deepEqual([f.dex, f.shiny, f.top[0].score], [131, 1, 2486]);
+  // Rush Defend's: each of the three with the Pokemon it was made with, at 56, 57 and 58 (src/buddy.h boardFrom())
+  const rd = new Uint8Array(boardReply(42, 9, [{ tag: 'ZOE', score: 2905, dex: 4, day: '2026-12-05' },
+    { tag: 'KAI', score: 2100, dex: 25, day: '2026-12-05' }, { tag: 'TESS', score: 900, day: '2026-12-05' }]));
+  assert.deepEqual([rd[56], rd[57], rd[58]], [4, 25, 0]);
+  assert.equal(new Uint8Array(boardReply(42, 6, [{ tag: 'ZOE', score: 5, dex: 4, day: '2026-12-05' }]))[56], 0);  // (only its)
+});
+
+test('Rush Defend\'s Pokemon: the 151 named as the game names them, on /stats and in the picture', () => {
+  const dex = readFileSync(HERE + '../../src/dex.h', 'utf8');
+  const names = [...dex.matchAll(/^\s*\{ "([^"]+)", .*?\},\s*\/\/ (\d+)/gm)].filter((m) => +m[2] >= 1 && +m[2] <= 151);
+  assert.equal(names.length, 151);
+  for (const m of names) assert.equal(MON[+m[2]].toUpperCase().replace('NIDORAN F', 'NIDORAN H'), m[1], `#${m[2]}`);
+  const b = boardPublic({ 9: [{ id: 'a', tag: 'ZOE', score: 2905, dex: 4, day: '2026-12-05' }] }, []);
+  assert.deepEqual(b.games.find((g) => g.game === 9).top, [{ tag: 'ZOE', score: 2905, shown: '2,905', day: '2026-12-05', dex: 4, mon: 'Charmander' }]);
+  const plain = boardPublic({ 9: [{ id: 'a', tag: 'ZOE', score: 2905, day: '2026-12-05' }] }, []);
+  assert.ok(boardSvg(b).length > boardSvg(plain).length);  // WITH CHARMANDER under its score
 });
 
 test('the relay answers a device\'s ask with each game\'s best three, to it alone', async () => {

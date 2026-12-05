@@ -202,7 +202,7 @@ test('the board\'s admin: only with the right key; takes an id\'s entries off an
   // and the devices' own pages, from the board as it is now
   b.got.length = 0;
   await again.lobby.webSocketMessage(b, msg(BM_BOARD, { from: 7, kind: BOARD_ALL }));
-  assert.equal(b.got.length, 9);  // (one a game: Who's That? has one since 2.3.2)
+  assert.equal(b.got.length, 10);  // (one a game: Who's That? has one since 2.3.2, and Rush Defend)
 });
 
 test('/stats\'s biggest fish is the first with a tag (one kept from before without a tag isn\'t shown)', async () => {

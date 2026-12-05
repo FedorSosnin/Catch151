@@ -66,7 +66,7 @@
   <p class="live" id="live" hidden><i></i><span></span></p>
 </header>
 <main>
-  <img class="board" src="https://catch151-relay.fedor-dd0.workers.dev/board.svg" width="760" height="938"
+  <img class="board" src="https://catch151-relay.fedor-dd0.workers.dev/board.svg" width="760" height="1022"
     alt="The leaderboard: each game's best, with its gamer tag and day">
   <div class="games" id="games"><p class="none">Loading the board...</p></div>
   <section class="kinds" id="kinds" hidden>
@@ -105,6 +105,8 @@ async function load() {
     cards.push(card('Reel Fishing: biggest fish', b.fish.map((f) => ({
       tag: f.tag, best: `${(+f.lb).toFixed(1)} lb<small>${f.shiny ? 'shiny ' : ''}${esc(f.kind)}</small>`, day: f.day }))));
     for (const g of [6, 7, 8]) if (by[g]) cards.push(card(by[g].name, by[g].top.map((e) => ({ tag: e.tag, best: esc(e.shown), day: e.day }))));
+    if (by[9]) cards.push(card(by[9].name, by[9].top.map((e) => ({  // Rush Defend: the Pokemon each score was made with
+      tag: e.tag, best: `${esc(e.shown)}${e.mon ? `<small>${esc(e.mon)}</small>` : ''}`, day: e.day }))));
     document.getElementById('games').innerHTML = cards.filter(Boolean).join('');
     const kinds = b.kinds || [];
     document.getElementById('kinds').hidden = !kinds.length;
