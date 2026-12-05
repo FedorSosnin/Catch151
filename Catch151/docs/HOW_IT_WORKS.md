@@ -66,9 +66,10 @@ Games don't raise anything if you quit by swiping up.
 | 🕹️ **Pinball** | +5, plus 2 per 400 points | −10, more for high scores | −5 | Yes | +2 | Yes |
 | 🫐 **BerryMatch** | +5, plus 2 per 200 points | −10, more for high scores | −5 | Yes | +2 | Yes |
 | 📷 **Pic Snap** | +5, plus 2 per 40 points | −10, more for high scores | −5 | Yes | +2 | Yes |
+| 🛡️ **Rush Defend** | +5, plus 2 per 150 points | −10, more for high scores | −5 | Yes | +2 | Yes |
 | ❓ **Who's That?** | +3, plus 3 per right answer | | | | +1 | |
 
-Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, BerryMatch and Pic Snap each add at most +35 joy per game. Who's That? adds at most +33, with ten seconds for each silhouette: out of time counts as wrong. Its score is points for speed (since 2.3.2): 100 for a right answer at once, down to 0 at ten seconds, 0 for a wrong one, so up to 1,000 a game, kept as its record and sent to the leaderboard. Energy and food won't drop below 5 from a game.
+Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, BerryMatch, Pic Snap and Rush Defend each add at most +35 joy per game. Who's That? adds at most +33, with ten seconds for each silhouette: out of time counts as wrong. Its score is points for speed (since 2.3.2): 100 for a right answer at once, down to 0 at ten seconds, 0 for a wrong one, so up to 1,000 a game, kept as its record and sent to the leaderboard. Energy and food won't drop below 5 from a game.
 
 At the end, **Play Again!** starts the same game again and the ✕ goes back to the games; a tap on the Repel bar under them opens the Repel's page on your Pokémon's card. Every second you actually play counts toward a Repel (see [Items](#items)): not the how-to card or the end, and only while you're touching, tilting or pressing keys, so sitting in the dungeon earns nothing. The games with a buddy count too.
 
@@ -160,6 +161,23 @@ A camera on Knomi Island. Ten places, two in each zone, and a wild Pokémon show
 - **Rewards:** joy and speed training from the score, a point for every 40, as the table above. Waiting for the moment scores about 750 to 850; tapping at any old moment, about 400.
 - **Its song:** on a computer and the web it plays its own, **Pic Snap**, a race for the shot, its tune going off in bursts of three like a shutter ([listen](https://fedorsosnin.github.io/Catch151/music/#pic-snap)). The Knomi has no speaker.
 - **The leaderboard:** your best roll goes on the [online leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) with your gamer tag.
+
+### Rush Defend
+
+Wild Pokémon rush out of the tall grass in waves, and your Pokémon holds the ridge. It's the tenth cartridge, beside Pic Snap on the Games menu's third page.
+
+- **The field:** the tall grass along the top, where they come out, a sandstone hill down the left and a lake down the right. Near the bottom a low ridge runs across: they mustn't cross it. Your Pokémon walks along the bottom with its back to you.
+- **Moving:** tilt the Knomi, or hold a finger to one side and your Pokémon walks toward it. On a computer, the left and right arrows. A phone tilts too, on the web.
+- **Attacking:** by itself, twice a second, straight up. A dotted line in your Pokémon's type colour runs up to a crosshair on the first one in its way, once that one is past the dashed line (its reach). Your move's own pieces fly up the line (flames, water, sparks, leaves), the way they do in a battle. With nothing in its way, the line goes up to the dashed line in white.
+- **Who comes:** each wave comes out of the grass one at a time and walks down the field. Wave 1 is 6 basic Pokémon, always with Rattata's line; each wave brings 2 more, and walks a little faster. From wave 3 some are evolved ones (2 hits, two dots over them), one more each wave, and every 4th wave brings a big one: Snorlax, Tauros, Onix, Gyarados, Rhydon, Machamp, Exeggutor, Magmar or Electabuzz, slower but 12 hits, its HP bar under its feet. A new wave starts every 15 seconds, or sooner once the last one is cleared. Every other wave one of the three families in play is swapped for a new one.
+- **Hearts:** 3. Each one that crosses the ridge takes one, a big one two; the screen's edge flashes red. The last heart gone ends the game.
+- **Points:** 10 for a basic, 25 for an evolved one, 100 for a big one, and a bonus when a whole wave is knocked out with none getting past: 50 times the wave's number.
+- **The special move:** knocking them out fills the badge by the hearts: +1 for a basic, +2 for an evolved one, +5 for a big one, full at 20. Full, the badge glows and your Pokémon sparkles. Tap the badge (or press the Knomi's button, or Space) to let it go: your Pokémon's strongest move of its own type (Ember for Charmander, Thundershock for Pikachu), across the whole field. Everything out of the grass takes 3 hits, so basic and evolved ones are knocked out, and a big one loses 3 of its 12; the rest are pushed back. Knock-outs by the special score as usual but don't fill the badge again. It can't fill past full, so use it.
+- **Types:** a hit that's super effective does double (one hit knocks out an evolved one, six a big one). Nothing does less than normal, so no Pokémon is left far behind: over all 151, played the same way, the best scores about 1.2 times the worst. With full matchups (half damage too) it was 4 times, so the board shows which Pokémon each score was made with.
+- **How hard:** made to get really hard at about two minutes (Fedor). A good player is overrun around wave 9, 2:00 to 2:30, with about 2,500 to 3,500 points and 3 or 4 specials.
+- **Rewards:** joy and speed training from the score, a point for every 150, as the table above.
+- **Its song:** on a computer and the web it plays its own, **Rush Defend**, a brass call over a galloping bass, a little faster each wave ([listen](https://fedorsosnin.github.io/Catch151/music/#rush-defend)). The Knomi has no speaker.
+- **The leaderboard:** your best game goes on the [online leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) with your gamer tag and the Pokémon you played it with.
 
 ## Battles
 

@@ -298,6 +298,7 @@ const char *lvPickLine(int16_t dex, bool shiny, char *buf, size_t n);
 bool lvPickBoard(int16_t dex, bool shiny);
 void drawDexArtEx(PmdMon &a, uint8_t starsA, PmdMon *b, uint8_t starsB, int16_t dex, bool shinyA, bool buttons);
 void pinEvents(uint32_t ev);  // (Pinball's, further on: the console's PINGRASS)
+void rdEvents(uint32_t ev);   // (Rush Defend's, further on: the console's RDFULL)
 void towerJump(uint8_t step);
 bool towerClimbing();
 bool bFromIsland = false;  // V2: a Wild Encounter from Knomi Island: its end goes back there, as a zone's does (Fedor:
@@ -6763,7 +6764,6 @@ void renderSnap() {
 // attacks by itself, straight up, the first one in its way past the reach line. Each that crosses the ridge near the
 // bottom takes a heart; the third gone ends it. Knock-outs fill a meter; full, a tap on its badge (the Knomi's button,
 // Space) lets yours' special move go across the whole field.
-void rdEvents(uint32_t ev);
 // yours' special: the strongest of its moves at its level of its own type (Fedor picked it from the mockups: Ember for
 // Charmander), or its strongest if it has none of its type
 uint8_t rushSpecialMove(int16_t dex) {

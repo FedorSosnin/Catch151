@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [Unreleased]
+
+- **A new mini game: Rush Defend** (every device). Wild Pokémon rush out of the tall grass in waves, and your Pokémon holds the ridge. It walks along the bottom with its back to you (tilt, hold a finger to one side, or use the arrow keys) and attacks by itself, twice a second: a dotted line in its type's colour up to a crosshair on the first one in its way, once that one is close enough. Each wave brings more, a little faster, evolved ones that take two hits and now and then a big one like Snorlax or Onix. Each one that crosses the ridge takes one of your three hearts. Knock-outs fill a badge by the hearts; when it glows, tap it (or press the Knomi's button, or Space) for your Pokémon's strongest move across the whole field. Super-effective hits do double. It's the tenth cartridge, beside Pic Snap on the Games menu's third page, with its own leaderboard, which shows the Pokémon each best was made with, and its own song on a computer and the web, a galloping march that speeds up each wave.
+
 ## [2.3.3] - 2026-12-03
 
 - **The holidays: a Santa hat on every Pokémon, and snow** (every device). From 1 December to 6 January, every Pokémon on the home screen wears a Santa hat: yours, your buddies' and the daily visitor. Each hat is sized to its Pokémon's head and stays on as it moves, hops, walks and sleeps. Snowflakes drift slowly down over the home, behind the bars and icons. It goes by the game's own clock, so it starts and stops by itself. Don't want it? Turn off **Holiday FX** on the **Settings** page. On a Mac or PC it's also in the right-click menu, and on the web it's the **Holiday FX** button under the game. It's on by default, and it turns off the holiday song too.
