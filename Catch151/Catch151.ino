@@ -47,6 +47,7 @@
 #include "src/pinball.h"   // Pinball: its rules and physics (drawn by pinball_v2.h)
 #include "src/berrymatch.h"  // BerryMatch: its rules (drawn by berrymatch_v2.h)
 #include "src/picsnap.h"  // Pic Snap: its rules (drawn by picsnap_v2.h)
+#include "src/rushdefend.h"  // Rush Defend: its rules (drawn by rushdefend_v2.h)
 // each game's events by their own names: in 2.2.15..17 Pic Snap's #define PE_END (64) turned Pinball's PE_END into
 // its PE_ORBIT here, so an orbit ended the game and the real end went unseen
 static_assert(PE_END == (1u << 21) && PSE_END == 64u, "a game's event name taken by another's");
@@ -377,6 +378,19 @@ uint32_t psLast = 0, psOverT = 0;
 bool psBot = false;                    // PSBOT on the console: it snaps by itself (testing, screenshots)
 bool psCapture = false;                // a photo was just taken: the next frame keeps the picture
 int8_t psFreeze = 0;                   // PSHOLD: the lens and the camera held still (testing, pictures)
+// Rush Defend (rushdefend.h, drawn by rushdefend_v2.h)
+RdState rd;
+bool rdOpen = false, rdNewHi = false;
+uint32_t rdLast = 0, rdOverT = 0;
+bool rdBot = false;                    // RDBOT on the console: it plays by itself (testing, screenshots)
+RdBot rdBotState;
+uint32_t rdBotRnd = 1;
+uint8_t rdTypesMode = RD_TYPES;        // RDTYPES n on the console: the matchups off (0), full (1), the good side (2)
+uint8_t rdSpMove = 0;                  // yours' special (MOVE_TBL): rushSpecialMove()
+uint32_t rdSayT = 0, rdSayMs = 1300;   // the word over the field (rushSay())
+char rdSayBuf[40] = "";
+uint8_t rdSayCol = 0, rdSayRank = 0;
+bool rdUseShown = false;               // the special's first time ready this game: how to let it go, not just READY
 uint32_t fishBotT = 0;
 uint32_t gBacklightFlashUntil = 0;     // the Knomi's backlight to full until then (the bite; too tight)
 // a PikaSurf duel with a buddy (BK_SURF): both on the same course (the session id is the seed), each
@@ -820,7 +834,7 @@ static void v2SayDex();
 static const char *ws21ScreenNow() {
   static char b[96];
   snprintf(b, sizeof(b), "%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s(zone %d)", battleOpen ? "battle " : "", pinOpen ? "pinball " : "",
-           psOpen ? "picsnap " : "", bmOpen ? "berrymatch " : "", fishOpen ? "fishing " : "", surfOpen ? "surf " : "",
+           psOpen ? "picsnap " : rdOpen ? "rushdefend " : "", bmOpen ? "berrymatch " : "", fishOpen ? "fishing " : "", surfOpen ? "surf " : "",
            runOpen ? "run " : "", dungeonOpen ? "dungeon " : "", quizOpen ? "quiz " : "", gameOpen ? "tiltcatch " : "",
            vbOpen ? "volley " : "", sdOpen ? "showdown " : "", gamesMenuOpen ? "gamesmenu " : "", galleryOpen ? "pokedex " : "",
            cardOpen ? "card " : "", v2RadialOpen ? "radial " : "", introCard >= 0 ? "howto " : "", v2Sliding() ? "sliding " : "",
@@ -946,7 +960,7 @@ void loop() {
   // V2: from any screen a restart loses nothing on (Fedor: "the knomi finds the update but never auto install it":
   // menus stay open when left alone, and only the light wakes the pet), and asleep in the middle of the day (otaAutoNow())
   bool otaBusy = pet.ceremony || choiceKind || confirmUntil || bsState != BS_IDLE || gameOpen || runOpen || surfOpen || fishOpen || pinOpen ||
-                 bmOpen || psOpen || dungeonOpen || battleOpen || quizOpen || vbOpen || sdOpen || tradeOpen || kbOpen ||
+                 bmOpen || psOpen || rdOpen || dungeonOpen || battleOpen || quizOpen || vbOpen || sdOpen || tradeOpen || kbOpen ||
                  wifiSetupState() != WS_OFF || towerClimbing();
 #define OTA_AUTO_WHEN otaAutoNow(screenOff || dimStage >= 1, otaBusy, pet.sleeping, sceneHour())
   if (autoUpdate && otaState() == OTA_AVAILABLE && otaAutoOk() && OTA_AUTO_WHEN &&
@@ -1034,8 +1048,8 @@ PowerCtx powerCtx(uint32_t now) {
   // drawn at the slower rates like any other screen
   bool battleIdle = battleOpen && c.idleMs > POWER_DIM1_MS;
   c.gameOpen = gameOpen || (battleOpen && !battleIdle) || quizOpen || runOpen || surfOpen || dungeonOpen || sdOpen || vbOpen ||
-               fishOpen || pinOpen || bmOpen || psOpen;
-  c.arcadeOpen = runOpen || surfOpen || dungeonOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen;  // (Pic Snap: the drift and the focus smooth)  // (BerryMatch: the falls smooth)  // (Pinball: the ball smooth)  // (Reel Fishing: 25 fps, its beat smooth)
+               fishOpen || pinOpen || bmOpen || psOpen || rdOpen;
+  c.arcadeOpen = runOpen || surfOpen || dungeonOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen;  // (Pic Snap: the drift and the focus smooth)  // (BerryMatch: the falls smooth)  // (Pinball: the ball smooth)  // (Reel Fishing: 25 fps, its beat smooth)
   c.usb = usbPresent();
   c.charging = batCharging();
   c.batPct = batPercent();
@@ -1630,10 +1644,33 @@ void handleSerial() {
     startSnap();
     if (psOpen) introOpen(8);  // (GAME_SNAP, further on)
     Serial.println("DONE");
-  } else if (line.startsWith("PLAY ") && pet.noSave) {  // "PLAY g": game g (0..8) under its card, as from the Games
+  } else if (line == "RUSHDEFEND") {  // Rush Defend, under its card (testing)
+    gamesMenuOpen = false;
+    cardStillEarly(9);
+    startRush();
+    if (rdOpen) introOpen(9);
+    Serial.println("DONE");
+  } else if (line == "RDBOT" && pet.noSave) {  // Rush Defend plays by itself (testing, screenshots)
+    rdBot = !rdBot;
+    Serial.println("DONE");
+  } else if (line.startsWith("RDTYPES ") && pet.noSave) {  // Rush Defend's matchups from the next game: 0 off, 1 full,
+    int n = atoi(line.c_str() + 8);                         // 2 only the good side (testing: Fedor, "test with and without")
+    if (n >= 0 && n <= 2) rdTypesMode = (uint8_t)n;
+    Serial.println("DONE");
+  } else if (line == "RDFULL" && pet.noSave) {  // Rush Defend: the special's meter full now (testing, pictures)
+    if (rdOpen && rd.phase == RDP_PLAY) rdEvents(rd.meter < RD_METER ? (rd.meter = RD_METER, RDE_READY) : 0);
+    Serial.println("DONE");
+  } else if (line.startsWith("RDWAVE ") && pet.noSave) {  // Rush Defend: wave n comes next, now (testing, pictures)
+    int n = atoi(line.c_str() + 7);
+    if (rdOpen && rd.phase == RDP_PLAY && n >= 1 && n < 200) {
+      rd.wave = (uint8_t)(n - 1);
+      rd.nextWaveT = rd.t;
+    }
+    Serial.println("DONE");
+  } else if (line.startsWith("PLAY ") && pet.noSave) {  // "PLAY g": game g (0..9) under its card, as from the Games
     int g = atoi(line.c_str() + 5);                      // menu (testing: timing each game)
     gamesMenuOpen = false;
-    if (g >= 0 && g <= 8) cardStillEarly(g);
+    if (g >= 0 && g <= 9) cardStillEarly(g);
     if (g == 0) startGame();
     else if (g == 1) startQuiz();
     else if (g == 2) startRun();
@@ -1643,7 +1680,8 @@ void handleSerial() {
     else if (g == 6) startPinball();
     else if (g == 7) startMatch();
     else if (g == 8) startSnap();
-    if (gameOpen || quizOpen || runOpen || dungeonOpen || surfOpen || fishOpen || pinOpen || bmOpen || psOpen) introOpen(g);
+    else if (g == 9) startRush();
+    if (gameOpen || quizOpen || runOpen || dungeonOpen || surfOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen) introOpen(g);
     Serial.println("DONE");
   } else if ((line == "QUIZRIGHT" || line == "QUIZWRONG") && pet.noSave && quizOpen) {  // Who's That?: the right name
     // tapped now, or a wrong one (testing, pictures: the silhouettes are random)
@@ -2117,7 +2155,7 @@ void handleTouch() {
   // without pressing anything on the way. Only the Rock Hopper jump fires on touch-down: there every ms counts.
   if (!(kbOpen && gTagKbOverGame) &&  // (V2: the gamer tag's keyboard over a game's card: a menu's touch)
       (battleOpen || quizOpen || gamesMenuOpen || gameOpen || runOpen || surfOpen || dungeonOpen || zoneScreen || sdOpen || vbOpen ||
-       fishOpen || pinOpen || bmOpen || psOpen)) {
+       fishOpen || pinOpen || bmOpen || psOpen || rdOpen)) {
     if (pressed) { tXl = x; tYl = y; }  // tXl: aim with the finger where there is no accelerometer
     // in the dungeon, keeping the finger down keeps walking (not on the bag or your Pokemon, nor with the bag open:
     // a slow press there is a tap)
@@ -2143,6 +2181,7 @@ void handleTouch() {
       if (fishOpen && !introUp() && !swallowGesture) fishTouchDown(x, y);  // a cast, a strike, a reel: on the touch
       if (bmOpen && !introUp() && !swallowGesture) matchTouchDown(x, y);  // BerryMatch: a piece picked or swapped as it's touched
       if (psOpen && !introUp() && !swallowGesture) snapTouchDown();  // Pic Snap: the photo, as the finger goes down
+      if (rdOpen && !introUp() && !swallowGesture) rushTouchDown(x, y);  // Rush Defend: the special, on its badge
       tapDownTry(x, y, true);
     }
     if (pressed) {
@@ -2956,7 +2995,7 @@ static bool staticScreen() {
   if (v2CloudScreenUp()) return true;  // the save code's screens: a question, a message
   if (kbOpen && v2CodeKbUp()) return true;  // ...and its keyboard (over the starters too)
   if (pet.awaitingStarter()) return false;  // V2: the starters walk
-  if (pet.awaitingEggPick() || buddyMenuOpen || partyOpen || playMenuOpen || tradeOpen || sdOpen || vbOpen || galleryOpen || gameOpen || battleOpen || quizOpen || zoneScreen || runOpen || surfOpen || dungeonOpen || fishOpen || pinOpen || bmOpen || psOpen) return false;  // the gallery manages its own repainting
+  if (pet.awaitingEggPick() || buddyMenuOpen || partyOpen || playMenuOpen || tradeOpen || sdOpen || vbOpen || galleryOpen || gameOpen || battleOpen || quizOpen || zoneScreen || runOpen || surfOpen || dungeonOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen) return false;  // the gallery manages its own repainting
   // V2: the Games menu, drawn again only when what it shows changes (Fedor, 2026-11-25: "speed up the time between
   // hitting play and the game starting. Especially on the knomi"): drawn every frame there, ~200 ms each, a tap on it
   // waited up to that long to be read. Its power light's flicker is put back on its own (render(): v2GbLightOnly())
@@ -3172,6 +3211,10 @@ bool render() {
   }
   if (psOpen) {
     renderSnap();
+    return true;
+  }
+  if (rdOpen) {
+    renderRush();
     return true;
   }
   if (battleOpen) {
@@ -3420,6 +3463,7 @@ void quitGame() {
   if (pinOpen) closePinball();
   if (bmOpen) closeMatch();
   if (psOpen) closeSnap();
+  if (rdOpen) closeRush();
   gameOpen = gamesMenuOpen = false;
 }
 
@@ -3434,7 +3478,7 @@ void autoRotateTick(uint32_t now) {
   static RotFilter filter;
   if (now - last < 100) return;
   last = now;
-  if (screenOff || wasPressed || gameOpen || surfOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen ||
+  if (screenOff || wasPressed || gameOpen || surfOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen ||
       (battleOpen && bPhase >= BP_AIM)) {
     filter.reset();
     return;
@@ -3483,7 +3527,7 @@ void tiltZero() {
 float playerTilt() {
   if (tiltForced) return tiltOverride;
   float t;
-  if ((gameOpen || surfOpen) && wasPressed) t = (tXl - (gameOpen ? gamePetX : surf.x)) / 60.0f;  // full speed until 60 px away, then easing in
+  if ((gameOpen || surfOpen || rdOpen) && wasPressed) t = (tXl - (gameOpen ? gamePetX : surfOpen ? surf.x : rd.meX)) / 60.0f;  // full speed until 60 px away, then easing in
   else
 #ifdef BOARD_KNOMI_V2
   if (accel.ready()) t = (tiltRaw() - tiltBase) / 0.5f;
@@ -3536,22 +3580,23 @@ void stepGame() {
 
 // ---------- games menu ----------
 // As the zones: a round window onto each game, its own scene with your Pokemon in it, the name under.
-#define GAMES_COUNT 9    // battles have their own icon on the home screen
+#define GAMES_COUNT 10   // battles have their own icon on the home screen
 #define GAME_PINBALL 6
 #define GAME_MATCH 7
 #define GAME_SNAP 8
+#define GAME_RUSH 9
 #define GAME_ICON_R 50
 
 const char *gameLabel(int row) {
-  static const StrId L[GAMES_COUNT] = { S_GAME_TILT, S_GAME_WHO, S_GAME_RUN, S_GAME_DUNGEON, S_GAME_SURF, S_GAME_FISH, S_GAME_PINBALL, S_GAME_MATCH, S_GAME_SNAP };
+  static const StrId L[GAMES_COUNT] = { S_GAME_TILT, S_GAME_WHO, S_GAME_RUN, S_GAME_DUNGEON, S_GAME_SURF, S_GAME_FISH, S_GAME_PINBALL, S_GAME_MATCH, S_GAME_SNAP, S_GAME_RUSH };
   return T(L[row]);
 }
 
 // how to play it, plainly: the ways to move and the point. Two versions where the controls differ: the
 // Knomi's (tilting, touch) and the one for computers and the web (the arrow keys too); neither names a device
 const char *gameHowTo(int row) {
-  static const StrId H[GAMES_COUNT] = { S_HOW_BERRY, S_HOW_WHO, S_HOW_RUN, S_HOW_DN, S_HOW_SURF, S_HOW_FISH, S_HOW_PINBALL, S_HOW_MATCH, S_HOW_SNAP };
-  static const StrId K[GAMES_COUNT] = { S_HOW_BERRY_KEYS, S_HOW_WHO, S_HOW_RUN, S_HOW_DN_KEYS, S_HOW_SURF_KEYS, S_HOW_FISH_KEYS, S_HOW_PINBALL_KEYS, S_HOW_MATCH_KEYS, S_HOW_SNAP_KEYS };
+  static const StrId H[GAMES_COUNT] = { S_HOW_BERRY, S_HOW_WHO, S_HOW_RUN, S_HOW_DN, S_HOW_SURF, S_HOW_FISH, S_HOW_PINBALL, S_HOW_MATCH, S_HOW_SNAP, S_HOW_RUSH };
+  static const StrId K[GAMES_COUNT] = { S_HOW_BERRY_KEYS, S_HOW_WHO, S_HOW_RUN, S_HOW_DN_KEYS, S_HOW_SURF_KEYS, S_HOW_FISH_KEYS, S_HOW_PINBALL_KEYS, S_HOW_MATCH_KEYS, S_HOW_SNAP_KEYS, S_HOW_RUSH_KEYS };
   return T(playKeysUi ? K[row] : H[row]);
 }
 
@@ -3656,7 +3701,7 @@ int drawWrapped(const char *s, uint8_t size, int maxW, int y, int lineH, bool dr
 }
 
 // a card is up over a game that is open (a card left over from a closed game counts for nothing)
-bool introUp() { return introCard >= 0 && (gameOpen || quizOpen || runOpen || surfOpen || dungeonOpen || sdOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen); }
+bool introUp() { return introCard >= 0 && (gameOpen || quizOpen || runOpen || surfOpen || dungeonOpen || sdOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen); }
 
 // Play together's games have cards too (after the Games menu's 0..4): the same card on both boards, and
 // the game begins once both players have pressed Ready, GO! (buddyGameReady)
@@ -3795,6 +3840,9 @@ void introBegin(int g) {
     bmLast = now;
   } else if (g == GAME_SNAP) {
     psLast = now;
+  } else if (g == GAME_RUSH) {
+    rdLast = now;
+    tiltZero();
   } else if (g >= CARD_VOLLEY) {  // a game with a buddy: say you're ready; it begins when they are too
     bReadyMine = true;
     bReadySendT = 0;
@@ -4080,8 +4128,9 @@ void gamesMenuTap(int16_t x, int16_t y) {
   else if (g == 5) startFish();
   else if (g == 6) startPinball();
   else if (g == 7) startMatch();
-  else startSnap();
-  if (!(gameOpen || quizOpen || runOpen || dungeonOpen || surfOpen || fishOpen || pinOpen || bmOpen || psOpen)) return;
+  else if (g == 8) startSnap();
+  else startRush();
+  if (!(gameOpen || quizOpen || runOpen || dungeonOpen || surfOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen)) return;
   introOpen(g);  // it opens under its card
   // V2: the first game chosen, for a player without a gamer tag of their own (none, or the one made up for them), and
   // one who updated without picking one: its keyboard over the card first, once, a name typed or OK keeping the one
@@ -4294,7 +4343,7 @@ void endVisit() {
 
 // checks the time and advances the visit, even with another screen open on top
 bool onMainScreen() {
-  return !gameOpen && !runOpen && !surfOpen && !dungeonOpen && !fishOpen && !pinOpen && !bmOpen && !psOpen && !battleOpen && !quizOpen && !gamesMenuOpen && !zoneScreen && !galleryOpen && !cardOpen &&
+  return !gameOpen && !runOpen && !surfOpen && !dungeonOpen && !fishOpen && !pinOpen && !bmOpen && !psOpen && !rdOpen && !battleOpen && !quizOpen && !gamesMenuOpen && !zoneScreen && !galleryOpen && !cardOpen &&
                       !kbOpen && !clockOpen && !choiceKind && !confirmUntil && !buddyMenuOpen && !partyOpen && !tradeOpen &&
                       !playMenuOpen && !sdOpen && !vbOpen;
 }
@@ -4394,7 +4443,7 @@ void knomiButtonTap() {
   screenOff = false;
   wakeUI();
   if (wasAsleep) return;  // in the dark it only wakes, like the touchscreen
-  if (fishOpen || pinOpen || bmOpen || psOpen) return;  // (Reel Fishing, Pinball, BerryMatch and Pic Snap have the button as it goes down: handleKnomiButton())
+  if (fishOpen || pinOpen || bmOpen || psOpen || rdOpen) return;  // (Reel Fishing, Pinball, BerryMatch and Pic Snap have the button as it goes down: handleKnomiButton())
 #if defined(BOARD_HOST)
   if (v2KeyThrow()) return;  // V2 on a computer: Space throws on the catch (master_v2.h)
 #endif
@@ -4420,6 +4469,7 @@ void knomiAskReset() {
   if (pinOpen) closePinball();
   if (bmOpen) closeMatch();
   if (psOpen) closeSnap();
+  if (rdOpen) closeRush();
   gamesMenuOpen = playMenuOpen = false;
   zoneDetailClose();
   zoneScreen = ZS_NONE;
@@ -4452,6 +4502,7 @@ void handleKnomiButton(uint32_t now) {
     if (pinOpen && toGame) pinButton(true);  // Pinball: both flippers, while it's held
     if (bmOpen && toGame) matchButton();     // BerryMatch: the card's READY, GO!; Space picks
     if (psOpen && toGame) snapButton();      // Pic Snap: the card's READY, GO!; then the shutter
+    if (rdOpen && toGame) rushButton();      // Rush Defend: the card's READY, GO!; then the special
   } else if (pressed && !resetAsked && !pinOpen && now - downAt >= KNOMI_BTN_RESET_MS) {  // (Pinball: held is flippers up)
     resetAsked = true;
     knomiAskReset();
@@ -4462,7 +4513,7 @@ void handleKnomiButton(uint32_t now) {
     if (held < 30 || resetAsked) return;  // 30 ms: debounce
     if (held < KNOMI_BTN_HOLD_MS) {
       knomiButtonTap();
-    } else if (fishOpen || pinOpen || bmOpen || psOpen) {
+    } else if (fishOpen || pinOpen || bmOpen || psOpen || rdOpen) {
       // Reel Fishing, Pinball and BerryMatch have the button: a long press is just a press there, never the screen off
     } else if (held < KNOMI_BTN_HOLD_MAX_MS) {
       screenOff = !screenOff;
@@ -5976,14 +6027,15 @@ void fishReport() {
 
 // V2: a game's best to the relay with the gamer tag, for the leaderboard (relay/src/index.js), as fishReport() sends the
 // biggest fish: Berry Drop's score (game 0), Rock Hopper's seconds (2), Dungeon Crawler's floor (3), PikaSurf's
-// seconds (4), Pinball's score (6), BerryMatch's (7), Pic Snap's (8), as the Games menu numbers them. Nothing before there's one. Sent at each game's
+// seconds (4), Pinball's score (6), BerryMatch's (7), Pic Snap's (8), Rush Defend's (9, with the Pokemon that made it), as the Games menu numbers them. Nothing before there's one. Sent at each game's
 // end (the relay keeps the best), all of them when the relay is reached anew or the tag changes
 void scoreReport(uint8_t g) {
-  uint32_t v = g == GAME_MATCH ? pet.boardMatch : g == GAME_SNAP ? pet.boardSnap : g < 7 && g != 5 ? pet.boardHi[g] : 0;  // the best since the leaderboard started over
+  uint32_t v = g == GAME_MATCH ? pet.boardMatch : g == GAME_SNAP ? pet.boardSnap : g == GAME_RUSH ? pet.boardRush : g < 7 && g != 5 ? pet.boardHi[g] : 0;  // the best since the leaderboard started over
   if (!v || !pet.gamerTag[0]) return;  // (no tag, no place on the board: kept here, and sent once one's picked)
   BuddyMsg m;
   buddyInit(m, BM_SCORE, buddyNetId(), 0, v);  // (the session field carries the score)
   m.kind = g;
+  if (g == GAME_RUSH) m.dex = pet.boardRushDex;  // (Rush Defend's: the Pokemon it was made with, on the board with it)
   m.turn = BOARD_SEASON;  // the mark the relay takes it by (buddy.h)
   strncpy(m.nick, pet.gamerTag, sizeof(m.nick) - 1);
   buddyNetKey(m.reg);  // (this device's key: only it can change its entries, buddy.h)
@@ -6034,7 +6086,7 @@ void boardTest() {
   }
 }
 void scoreReportAll() {
-  static const uint8_t G[] = { 0, 1, 2, 3, 4, 6, GAME_MATCH, GAME_SNAP };
+  static const uint8_t G[] = { 0, 1, 2, 3, 4, 6, GAME_MATCH, GAME_SNAP, GAME_RUSH };
   for (uint8_t g : G) scoreReport(g);
   fishReport();
   for (int i = 0; i < Pet::BOARD_FISH_KINDS; i++)  // and each kind's heaviest, a few a second (fishKindsTick())
@@ -6703,6 +6755,174 @@ void renderSnap() {
   // what this frame showed, for the frames held after it: the bar as drawn (the making went on after it), else the card
   // as it's now kept (it's kept as this frame drew it)
   psHoldShown = holdDrawn >= 2 ? holdDrawn : snapHoldKey();
+}
+
+// ---------- Rush Defend ----------
+// Wild Pokemon rush out of the tall grass in waves (rushdefend.h has the rules, rushdefend_v2.h draws it); yours walks
+// along the bottom, its back to you, steered like Berry Drop (tilting, a finger held to one side, the arrow keys), and
+// attacks by itself, straight up, the first one in its way past the reach line. Each that crosses the ridge near the
+// bottom takes a heart; the third gone ends it. Knock-outs fill a meter; full, a tap on its badge (the Knomi's button,
+// Space) lets yours' special move go across the whole field.
+void rdEvents(uint32_t ev);
+// yours' special: the strongest of its moves at its level of its own type (Fedor picked it from the mockups: Ember for
+// Charmander), or its strongest if it has none of its type
+uint8_t rushSpecialMove(int16_t dex) {
+  BtlMoves mv = btlMovesFor(dex, btlCapLevel(pet.level()), dex);
+  uint8_t best = mv.ids[0];
+  const uint8_t own = DEX_TBL[dex].type;
+  for (uint8_t i = 0; i < mv.count; i++) {
+    const BtlMove &a = MOVE_TBL[mv.ids[i]], &b = MOVE_TBL[best];
+    bool aOwn = a.type == own, bOwn = b.type == own;
+    if ((aOwn && !bOwn) || (aOwn == bOwn && a.power > b.power)) best = mv.ids[i];
+  }
+  return best;
+}
+void startRush() {
+  if (pet.isEgg() || pet.sleeping || pet.ceremony || !pmd.loaded) { sfxPlay(SFX_DENY); return; }
+  int16_t me = pet.speciesId;
+  rdSpMove = rushSpecialMove(me);
+  rdStart(rd, esp_random(), me, MOVE_TBL[rdSpMove].type, rdTypesMode);
+  rdOpen = true;
+  rdNewHi = false;
+  rdOverT = 0;
+  rdLast = millis();
+  rdBotState = RdBot();
+  rdBotRnd = esp_random() | 1;
+  rdSayT = 0;
+  rdUseShown = false;
+  // the sprites of the lines in play load under the how-to card, one a frame once it's landed (renderRush())
+}
+
+void closeRush() {
+  rdOpen = false;
+  introCard = -1;
+  rdSpritesFree();
+  gBacklightFlashUntil = 0;
+}
+
+// a word over the field for a moment (WAVE 3, A BIG ONE!, GOT PAST!, its move's name), one at a time, the newer
+// one taking the place of a less pressing one
+static void rushSay(const char *s, uint8_t col, uint8_t rank, uint32_t ms = 1300) {
+  uint32_t now = millis();
+  if (rdSayT && now - rdSayT < rdSayMs && rank < rdSayRank) return;
+  snprintf(rdSayBuf, sizeof(rdSayBuf), "%s", s);
+  rdSayT = now | 1;
+  rdSayMs = ms;
+  rdSayCol = col;
+  rdSayRank = rank;
+}
+
+// what happened: its sound (and through it its buzz), its word, the backlight's flash, the sprites to load
+void rdEvents(uint32_t ev) {
+  if (!ev) return;
+  uint32_t now = millis();
+  char b[40];
+  if (ev & (RDE_WAVE | RDE_LINES)) rdSpritesWarm(rd);  // (a wave's big one and a new line, before they come out)
+  if (ev & RDE_WAVE) {
+    snprintf(b, sizeof(b), T(S_RD_WAVE_FMT), (unsigned)rd.wave);
+    rushSay(b, 0, 1);
+    sfxPlay(SFX_LEVEL);
+  }
+  if (ev & RDE_CLEAR) {
+    rushSay(T(S_RD_CLEAR), 3, 2);
+    sfxPlay(SFX_MEDAL);
+  }
+  if (ev & RDE_BIG) {
+    rushSay(T(S_RD_BIG), 0, 3);
+    sfxPlay(SFX_FISH_BITE);
+    gBacklightFlashUntil = now + 160;  // the Knomi's backlight flashes, as at a bite
+  }
+  if (ev & RDE_READY) {
+    rushSay(rdUseShown ? T(S_RD_READY) : T(playKeysUi ? S_RD_USE_KEYS : S_RD_USE), 3, 4, rdUseShown ? 1300 : 2200);
+    rdUseShown = true;
+    sfxPlay(SFX_HEART);
+  }
+  if (ev & RDE_SPECIAL) {
+    snprintf(b, sizeof(b), "%s!", MOVE_TBL[rdSpMove].name);
+    rushSay(b, 0, 5, 1100);
+    sfxPlay(SFX_EVOLVE);
+    gBacklightFlashUntil = now + 220;
+  }
+  if (ev & RDE_PAST) {
+    rushSay(T(S_RD_PAST), 2, 6);
+    sfxPlay(SFX_DENY);
+    gBacklightFlashUntil = now + 120;
+  }
+  if (ev & RDE_KO) sfxPlay(SFX_PLAY);
+  else if (ev & RDE_HIT) sfxPlay(ev & RDE_SUPER ? SFX_FISH_HOOK : SFX_TAP);
+  if (ev & RDE_END) {
+    rdNewHi = rd.score > pet.rushHi;
+    pet.rushResult(rd.score, rd.meDex);  // the reward, the record and the board's best only at the end
+    scoreReport(GAME_RUSH);  // V2: the leaderboard
+    sfxPlay(rdNewHi ? SFX_MEDAL : SFX_BYE);
+    rdOverT = now | 1;
+    Serial.printf("rushdefend: %lu (wave %u, %.0f s, %u knocked out, %u specials)\n", (unsigned long)rd.score,
+                  (unsigned)rd.wave, rd.t, (unsigned)rd.kos, (unsigned)rd.specials);
+  }
+}
+
+// the special, if it's ready (a tap on its badge, the Knomi's button, Space)
+void rushSpecial() {
+  if (!rdOpen || rdOverT || introUp()) return;
+  v2PlayInputAt = millis();
+  rdEvents(rdSpecial(rd));
+}
+// a finger down: on the badge, the special; anywhere else it steers (renderRush(): playerTilt())
+void rushTouchDown(int16_t x, int16_t y) {
+  if (!rdOpen || rdOverT) return;
+  if (rdBadgeHit(x, y)) rushSpecial();
+}
+// the Knomi's button (Space on a computer): the card's READY, GO!; then the special
+void rushButton() {
+  if (!rdOpen || rdOverT) return;
+  if (introUp()) {
+    introDismiss(0, -1);
+    return;
+  }
+  rushSpecial();
+}
+
+void renderRush() {
+  if (pet.ceremony) {
+    closeRush();
+    return;
+  }
+  uint32_t now = millis();
+  float dt = (now - rdLast) / 1000.0f;
+  rdLast = now;
+  if (dt > 0.1f) dt = 0.1f;  // a stall (a flash save) mustn't make them leap ahead
+  if (!introPaused() && !rdOverT) {
+    bool onBadge = wasPressed && rdBadgeHit(tX0, tY0);  // (a finger on the badge doesn't steer)
+    float tilt = onBadge ? 0 : playerTilt();
+    if (rdBot) {
+      if (rdBotSpecial(rd)) rdEvents(rdSpecial(rd));
+      tilt = rdBotTilt(rd, rdBotState, dt, rdBotRnd);
+    }
+    rdEvents(rdStep(rd, dt, tilt));
+    if (rd.phase == RDP_PLAY) lastInteract = now;  // a wave coming keeps the screen awake
+  }
+#if HAS_MUSIC
+  musicTempo(1.0f + (rd.wave > 12 ? 12 : rd.wave) * 0.015f);  // its song a little faster each wave
+#endif
+  if (introUp() && !introCardDropping()) rdSpritesWarmOne(rd);  // the sprites, one a frame under the landed card
+  if (introCardDropping() && !rdPicsReady()) {
+    rdWaiting();  // (the scene painted once the card has landed: painted at once, it held the card's first frame)
+  } else {
+    const char *say = nullptr;
+    float k = 0;
+    if (rdSayT && now - rdSayT < rdSayMs) say = rdSayBuf, k = (now - rdSayT) / (float)rdSayMs;
+    else rdSayT = 0;
+    rdDraw(rd, pmd, now, say, k, rdSayCol);
+  }
+  if (rdOverT) {  // the end: the score, the record, the joy, as every game shows it
+    char big[16], rec[32], top[24];
+    snprintf(big, sizeof(big), "%lu", (unsigned long)rd.score);
+    snprintf(rec, sizeof(rec), T(S_RECORD_FMT), (unsigned)pet.rushHi);
+    snprintf(top, sizeof(top), T(S_RD_WAVE_FMT), (unsigned)rd.wave);
+    v2GameResult(gameLabel(GAME_RUSH), top, big, rdNewHi && rd.score > 0, rec, rd.score >= 2500 ? T(S_GREAT_JOY) : T(S_PLUS_JOY));
+  }
+  drawIntroCard();
+  gfx->flush();
 }
 
 // ---------- PikaSurf ----------
@@ -10647,7 +10867,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
     if (v2PressNav(x, y, t, 0, 0, 0, true, ZONE_CLOSE_Y)) return true;  // V2: its X
     return false;  // Pokedex grids (here and below) swipe between pages: a slow swipe must not pick a square
   }
-  if (gameOpen || runOpen || surfOpen || dungeonOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen) return false;  // aiming, jumping, surfing, walking, volleying, fishing, flipping, matching, snapping: no buttons
+  if (gameOpen || runOpen || surfOpen || dungeonOpen || vbOpen || fishOpen || pinOpen || bmOpen || psOpen || rdOpen) return false;  // aiming, jumping, surfing, walking, volleying, fishing, flipping, matching, snapping: no buttons
 
   // --- everything else (same order as onTap) ---
   if (pet.awaitingStarter()) {

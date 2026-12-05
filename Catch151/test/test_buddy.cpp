@@ -374,12 +374,27 @@ TEST(buddy, the_board_names_reel_fishings_first_fish) {
   CHECK(!boardFrom(m, b));  // a fish that can't be
 }
 
+// Rush Defend's board (game 9): each of the three with the Pokemon it was made with (reg[10..12]); one that can't be
+// is none, and a relay that sends none leaves them 0
+TEST(buddy, rush_defends_board_carries_who_made_each_score) {
+  BoardTop b;
+  BuddyMsg m = boardMsg(9, 3);
+  m.reg[10] = 25, m.reg[11] = 4, m.reg[12] = 200;
+  CHECK(boardFrom(m, b));
+  CHECK((int)b.n == 3 && b.monDex[0] == 25 && b.monDex[1] == 4 && b.monDex[2] == 0);
+  m = boardMsg(9, 2);
+  CHECK(boardFrom(m, b) && b.monDex[0] == 0 && b.monDex[1] == 0);
+  m = boardMsg(6, 3);  // (another game's: none)
+  m.reg[10] = 25;
+  CHECK(boardFrom(m, b) && b.monDex[0] == 0);
+}
+
 TEST(buddy, the_board_refuses_what_cant_be) {
   BoardTop b, keep;
   memset(&keep, 0, sizeof(keep));
   keep.n = 2;
   b = keep;
-  BuddyMsg m = boardMsg(9, 3);
+  BuddyMsg m = boardMsg(10, 3);
   CHECK(!boardFrom(m, b));  // no such game
   m = boardMsg(6, 4);
   CHECK(!boardFrom(m, b));  // more than three

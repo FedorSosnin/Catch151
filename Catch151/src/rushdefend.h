@@ -69,6 +69,9 @@ inline float rdWaveV(uint8_t n) {
 #define RD_SPECIAL_HITS 3  // three hits on every one out of the grass...
 #define RD_SPECIAL_PUSH 40 // ...and the rest pushed back
 #define RD_SPECIAL_S 0.9f  // how long it shows
+#define RD_BADGE_X 334     // its badge, by the hearts (a ring filling round the move's piece)...
+#define RD_BADGE_Y 56
+#define RD_BADGE_HIT 34    // ...and a finger this near it lets it go
 
 // ----- type matchups (Fedor: "might need to test with and without") -----
 enum : uint8_t { RD_TYPES_OFF = 0, RD_TYPES_FULL, RD_TYPES_UP };
@@ -145,6 +148,7 @@ struct RdState {
   uint8_t wave;            // the wave on (1..)
   float waveT0, nextWaveT;
   uint8_t waveTotal, waveSpawned, waveEvoLeft, waveBigLeft;
+  int16_t waveBigDex;      // this wave's big one, picked as it starts (its sprite loaded before it comes out)
   uint8_t waveAlive[256];  // each wave's on the field, by its number
   bool waveLost[256];      // ...one of it got past (no bonus)
   bool waveDone[256];      // ...all of it gone
@@ -236,7 +240,7 @@ inline uint32_t rdSpawn(RdState &s) {
   e.cls = cls;
   e.wave = s.wave;
   const RdLine &L = RD_LINES[s.lines[rdRand(s) % RD_LINES_ON]];
-  e.dex = cls == RD_BIG ? RD_BIGS[rdRand(s) % RD_NBIGS] : cls == RD_EVO ? L.evo : L.basic;
+  e.dex = cls == RD_BIG ? s.waveBigDex : cls == RD_EVO ? L.evo : L.basic;
   e.hp = (int8_t)RD_HP[cls];
   e.v = rdWaveV(s.wave) * (0.9f + 0.2f * rdRandF(s)) * (cls == RD_BIG ? RD_BIG_V : 1.0f);
   e.y = RD_GRASS_Y;
@@ -261,6 +265,7 @@ inline uint32_t rdNewWave(RdState &s) {
   s.waveTotal = rdWaveCount(s.wave);
   s.waveSpawned = 0;
   s.waveBigLeft = rdWaveBig(s.wave);
+  s.waveBigDex = s.waveBigLeft ? RD_BIGS[rdRand(s) % RD_NBIGS] : 0;
   s.waveEvoLeft = rdWaveEvo(s.wave);
   if (s.waveEvoLeft + s.waveBigLeft >= s.waveTotal) s.waveEvoLeft = (uint8_t)(s.waveTotal - 1 - s.waveBigLeft);
   if (s.wave > 1 && (s.wave - 1) % RD_SWAP_EVERY == 0) {  // a line swapped for a new one: the oldest, if none of it's out

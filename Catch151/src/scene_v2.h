@@ -2447,6 +2447,7 @@ static void v2DrawPoops(int n, bool party) {
 #include "pinball_v2.h"  // Pinball, drawn
 #include "berrymatch_v2.h"  // BerryMatch, drawn
 #include "picsnap_v2.h"     // Pic Snap, drawn
+#include "rushdefend_v2.h"  // Rush Defend, drawn
 #include "leaderboard_v2.h"  // the leaderboard on the Game Boy: a page a game, left of the cartridges
 #include "slide_v2.h"    // a menu's pages slide as they turn
 #include "holiday_v2.h"  // the holidays: a hat on every Pokemon at home, the snow (and the music's carol)

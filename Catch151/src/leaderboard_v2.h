@@ -271,12 +271,15 @@ static void v2LbPage() {
             char fish[40];
             snprintf(fish, sizeof(fish), b.fishShiny ? T(S_LB_SHINY_FMT) : "%s", dexName(b.fishDex));
             v2Caps(fish, rec, sizeof(rec));
+          } else if (g == 9 && b.monDex[0]) {  // Rush Defend: the Pokemon it was made with (a few do better with the types)
+            v2Caps(dexName(b.monDex[0]), rec, sizeof(rec));
           } else {
             lbDayText(b.mon[0], b.day[0], rec, sizeof(rec), gLang);
           }
-          bool whenCjk = g != 5 && classicFontBegin();
+          const bool named = g == 5 || (g == 9 && b.monDex[0]);  // (a Pokemon's name: in the language's letters)
+          bool whenCjk = !named && classicFontBegin();
           lbText(rec, LB_TAG_X, LB_WHEN_Y, 2, 2);
-          if (g != 5) classicFontEnd(whenCjk);
+          if (!named) classicFontEnd(whenCjk);
           lbDots(96, 372, LB_DOTS_Y, 1);
         }
       }

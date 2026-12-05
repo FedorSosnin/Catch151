@@ -157,6 +157,7 @@ struct BoardTop {
   uint8_t mon[BOARD_TOP], day[BOARD_TOP];
   int16_t fishDex;  // Reel Fishing's first: its kind (0: none)
   bool fishShiny;
+  uint8_t monDex[BOARD_TOP];  // Rush Defend's (game 9): the Pokemon each was made with (0: none), at reg[10..12]
 };
 inline void boardAskMsg(BuddyMsg &m, uint32_t from, uint8_t game = BOARD_ALL) {
   buddyInit(m, BM_BOARD, from, 0, 0);
@@ -167,7 +168,7 @@ inline void boardAskMsg(BuddyMsg &m, uint32_t from, uint8_t game = BOARD_ALL) {
 // if it doesn't make sense. Every game has one, Who's That? (1) too since 2.3.2 (2.3.2 itself still refused its three
 // here, so its page never showed them: Fedor, "devices arent showing the leaderboard for Whos that")
 inline bool boardFrom(const BuddyMsg &m, BoardTop &b) {
-  if (m.type != BM_BOARD || m.kind > 8 || m.move > BOARD_TOP) return false;  // (8: Pic Snap's)
+  if (m.type != BM_BOARD || m.kind > 9 || m.move > BOARD_TOP) return false;  // (8: Pic Snap's; 9: Rush Defend's)
   BoardTop t;
   memset(&t, 0, sizeof(t));
   t.n = m.move;
@@ -189,6 +190,8 @@ inline bool boardFrom(const BuddyMsg &m, BoardTop &b) {
     t.fishDex = m.dex;
     t.fishShiny = m.shiny;
   }
+  if (m.kind == 9)  // (a relay before Rush Defend's species sends none: 0, and the page shows the day)
+    for (int i = 0; i < t.n; i++) t.monDex[i] = buddyDexOk(m.reg[10 + i]) ? m.reg[10 + i] : 0;
   b = t;
   return true;
 }

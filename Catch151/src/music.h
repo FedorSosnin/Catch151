@@ -46,6 +46,7 @@ enum MusicTrack : uint8_t {
   MUS_PICSNAP,     // Pic Snap
   MUS_HOLIDAY,        // the home by day in the holidays (holiday_v2.h): its carol
   MUS_HOLIDAY_NIGHT,  // ...in the evening and at night, slower and softer
+  MUS_RUSHDEFEND,     // Rush Defend (after the holidays' two: the soundtrack page's numbers stay as they were)
   MUS_COUNT
 };
 

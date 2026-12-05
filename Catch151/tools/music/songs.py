@@ -672,6 +672,29 @@ s.section('A2', 8, PS_CA, PS_A, 'thirds', PS_BASS, [CRASH] + [DRIVE] * 2 + [PS_S
           insts=('lead', 'soft25', 'bass'))
 s.form(['I'], ['A', 'B', 'A2', 'B'])
 
+# ------------------------------------------------------------------ Rush Defend: holding the ridge
+# A stampede coming at you and yours standing its ground: D minor, a brass call over a galloping bass and the GALLOP
+# drums, the chords stabbed ahead of the beat. The tune rallies in a bugle's repeated notes (da-da-da-DUM), climbs to the
+# high D and comes down to an A7 that won't let you rest. In the B part it climbs again, a bar at a time, the drums
+# driving, and ends on the A with a call of its own back into the start. It plays a little faster each wave
+# (renderRush(): musicTempo).
+s = add(song('RUSHDEFEND', 'Rush Defend', 150, key=('D', 'minor'), insts=('brass', 'stab', 'bass'), vols=(13, 8, 15, 10)))
+RD_STAB = '16: x . . x . . x . x . . x . . x .'   # ahead of the beat, 3-3-2
+RD_BASS = '16: R . R R 5 . R R R . R R 5 . O .'   # galloping
+RD_FILL = '16: k . h k s . s s T . T . t t s s'
+RD_A = """
+  o5 d8 d16 d16 d8 f8 a4 a4 | a8 f8 e8 f8 d4 r4 | b-8 b-16 b-16 b-8 a8 g4 f4 | e8 f8 g8 a8 g4 c4 |
+  d8 d16 d16 d8 f8 a4 o6 d4 | d8 c8 o5 b-8 a8 b-4 g4 | a8 g8 f8 e8 c+4 e4 | d2 r4 a4 |"""
+RD_CA = 'Dm | Dm | Bb | C | Dm | Gm | A7 | Dm'
+s.section('I', 2, 'Dm | A7', None, RD_STAB, RD_BASS, [GALLOP, RD_FILL])
+s.section('A', 8, RD_CA, RD_A, RD_STAB, RD_BASS, [CRASH] + [GALLOP] * 6 + [RD_FILL])
+s.section('B', 8, 'Bb | C | Am | Dm | Gm | C | A | A7', """
+  o5 f4 b-8 a8 b-4 o6 d4 | e4 d8 c8 o5 g4 c4 | e4 a8 g8 a4 o6 c4 | d4 c8 o5 b-8 a4 f4 |
+  g4 b-8 a8 g4 d4 | e8 f8 g8 a8 g4 e4 | a4 c+8 e8 a4 e4 | a8 a16 a16 a8 a8 a4 r4 |""",
+          ARP_UP, RD_BASS, [DRIVE] * 7 + [DRIVE_FILL], insts=('brass', 'pluck', 'bass'), vols=(13, 7, 15, 10))
+s.section('A2', 8, RD_CA, RD_A, 'thirds', RD_BASS, [CRASH] + [GALLOP] * 6 + [RD_FILL], insts=('lead', 'soft25', 'bass'))
+s.form(['I'], ['A', 'B', 'A2', 'B'])
+
 # ------------------------------------------------------------------ the holidays: the home's carol (holiday_v2.h)
 # From 1 December to 6 January the home plays these instead of its own (Fedor: "let's compose a Christmas-style song
 # for the main UI"). At night (HOLIDAY_NIGHT) an original carol, nothing borrowed: G major, a tune that climbs its
@@ -768,7 +791,7 @@ GAINS = {
     'BERRY': 1.24, 'RUN': 0.88, 'SURF': 0.91, 'DUNGEON': 1.29, 'QUIZ': 1.41, 'VOLLEY': 0.89,
     'EVOLVE': 0.90, 'GOODBYE': 0.86,
     'ZONE_FOREST': 0.95, 'ZONE_BEACH': 1.10, 'ZONE_CAVE': 1.55, 'ZONE_MANSION': 1.50, 'ZONE_FIELD': 0.84,
-    'FISH': 1.16, 'FISH_FIGHT': 0.85, 'PINBALL': 0.87, 'PICSNAP': 0.86,
+    'FISH': 1.16, 'FISH_FIGHT': 0.85, 'PINBALL': 0.87, 'PICSNAP': 0.86, 'RUSHDEFEND': 0.82,
     'HOLIDAY': 1.03, 'HOLIDAY_NIGHT': 0.78,
 }
 

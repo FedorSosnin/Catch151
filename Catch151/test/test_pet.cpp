@@ -2083,6 +2083,16 @@ TEST(save, state_survives_a_reboot) {
   e.snapResult(830);
   CHECK_EQ(e.boardSnap, (uint16_t)830);
   CHECK(e.hasScore());
+  Pet r;  // ...and Rush Defend's, game 9, kept with the Pokemon that made it; a lower one changes neither
+  r.begin();
+  memset(r.boardHi, 0, sizeof(r.boardHi));
+  r.boardMatch = r.boardSnap = r.boardRush = 0;
+  CHECK(!r.hasScore());
+  r.rushResult(2905, 4);
+  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4);
+  CHECK(r.hasScore());
+  r.rushResult(1200, 25);
+  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4);
   CHECK_STREQ(b.nick, "SPARKY");
   CHECK(b.isRegistered(25));
   CHECK(!b.awaitingStarter());

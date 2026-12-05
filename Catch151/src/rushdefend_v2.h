@@ -1,0 +1,535 @@
+// V2: Rush Defend, drawn: the game from rushdefend.h's state (rdDraw()). Seen from higher up: the tall grass along the
+// top where the wild ones come out, a sandstone hill down the left, a lake down the right, a low lip of land near the
+// bottom that they mustn't cross, and yours walking along the bottom with its back to you. Each piece is the one Fedor
+// picked from the mockups (the shared notes' wave-defend/: round 2's take 2, round 3's wider field, round 6's lip).
+// scene_v2.h includes this after picsnap_v2.h; it paints with scene_v2.h's painters (scRect, scSprite, scOval...)
+// and fishing_v2.h's (fsSay, fsBlend, fsSq, fsCircle, fsRimGlow).
+//
+// What never changes (the field, the hill, the lake, the lip, the dashed reach line) is painted once into a picture of
+// the screen (rdPic, 434 KB of PSRAM, kept like Pinball's); each frame starts from it. Every Pokemon is drawn at one
+// scale, 2 (Fedor: "the actual size it is compared to the rest"), but yours no taller than RD_ME_TALL (Fedor: "half
+// size" for an Onix or a Gyarados, so it doesn't hide the field).
+
+static void fxPiece(uint8_t ty, int x, int y, int i, float k);  // (the battle's, further on in the sketch)
+static void fxBurst(uint8_t ty, int cx, int cy, float k);
+
+#define RD_SC 2              // every Pokemon's scale
+#define RD_ME_TALL 64        // yours no taller than this (px)
+#define RD_BADGE_R 18        // the special's badge (where: rushdefend.h)
+#define RD_INK 0x1B1B25
+#define RD_WATER 72          // how far in the lake's bank comes from the right edge
+#define RD_ROCK 100          // ...and the hill's foot from the left
+
+// ===================================================================== the scene, painted once
+static uint16_t *rdPic = nullptr;
+static bool rdPicDone = false;
+// how far in from its side a side's edge comes at y, on the 4 px grid: about base, wandering
+static int rdEdge(int y, int base, float ph) {
+  return (base + (int)(9 * sinf(y * 0.026f + ph) + 5 * sinf(y * 0.067f + 1.3f + ph))) / 4 * 4;
+}
+static int rdLakeX(int y) { return 464 - rdEdge(y, RD_WATER, 2.2f); }  // the lake's bank at y
+static int rdLipY(int x) { return (RD_LINE_Y + 4 + (int)(4 * sinf(x * 0.027f + 0.5f) + 2 * sinf(x * 0.09f))) / 4 * 4; }
+
+// the lake down the right: deep, shallow, a sandy bank with a lit lip, the grass darker under it; wave crests, specks,
+// lily pads with a pink flower on some
+static void rdLake() {
+  const Rgb deep = 0x3A86CC, shal = 0x58A8E4, sand = 0xE2C88A, sandLit = 0xF2DCA4, lip = 0x5F9E3E;
+  for (int y = 0; y < V2_W; y += 4) {
+    int e = rdEdge(y, RD_WATER, 2.2f);
+    for (int m = 0; m <= e + 4; m += 4) {
+      int d = e - m;
+      Rgb c = d < 0 ? lip : d < 4 ? sandLit : d < 12 ? sand : d < 28 ? shal : d < 36 ? (((m / 4 + y / 4) % 2) ? shal : deep) : deep;
+      scCell(464 - m, y, c);
+    }
+  }
+  static const int16_t crest[5][3] = { { 0, 4, 0 }, { 4, 0, 1 }, { 8, 0, 1 }, { 12, 0, 1 }, { 16, 4, 0 } };
+  static const int16_t CR[9][2] = { { 12, 92 }, { 40, 140 }, { 8, 200 }, { 36, 252 }, { 16, 304 }, { 44, 352 },
+                                    { 8, 404 }, { 28, 60 }, { 52, 196 } };
+  for (auto &c : CR) {
+    if (c[0] + 20 > rdEdge(c[1], RD_WATER, 2.2f) - 14) continue;
+    for (auto &d : crest) scCell(464 - c[0] - (16 - d[0]), c[1] + d[1], d[2] ? 0xBFE6F5 : 0x8FCBEF);
+  }
+  static const int16_t SP[8][2] = { { 24, 120 }, { 60, 168 }, { 20, 228 }, { 56, 284 }, { 32, 332 }, { 64, 388 },
+                                    { 28, 440 }, { 48, 72 } };
+  for (auto &s : SP)
+    if (s[0] < rdEdge(s[1], RD_WATER, 2.2f) - 16) scCell(464 - s[0], s[1], 0x8FCBEF);
+  static const int16_t LP[4][3] = { { 36, 176, 1 }, { 20, 268, 0 }, { 44, 336, 1 }, { 28, 116, 0 } };
+  for (auto &l : LP) {
+    int x = 464 - l[0] - 20;
+    scOval(scE(x, l[1], x + 22, l[1] + 14), 0x58B868, 0x7CCB6A, 0x3C8A4C);
+    scCell(x + 8, l[1] + 4, 0x3F8A4C);
+    if (l[2]) {
+      scCell(x + 12, l[1] + 2, 0xF08AA4);
+      scCell(x + 8, l[1] + 2, 0xFFFFFF);
+    }
+  }
+}
+
+// one rock mass of the hill: a lit top over a cliff face toward you with seams down it, its shadow under it
+struct RdMass { int16_t m, y, rx, ry, face; };
+static void rdRock(const RdMass &k, const Rgb *c) {  // c: top, lit, face, seam, edge, pebble
+  const int cx = k.m;
+  for (int y = (k.y - k.ry - 4) / 4 * 4; y < k.y + k.ry + k.face + 12; y += 4)
+    for (int x = (cx - k.rx - 4) / 4 * 4; x < cx + k.rx + 4; x += 4) {
+      if (y < 0 || y >= V2_W || x < 0 || x >= V2_W) continue;
+      float dx = (x + 2 - cx) / (float)k.rx;
+      if (dx * dx >= 1) continue;
+      float h = k.ry * sqrtf(1 - dx * dx);
+      int yt = k.y - (int)h, yb = k.y + (int)h, py = y + 2;
+      if (py >= yt && py <= yb) {
+        Rgb col = py < yt + 6 || (dx < -0.7f && py < k.y) ? c[1] : c[0];
+        if (((x / 4) * 13 + (y / 4) * 7) % 23 == 0) col = c[5];
+        scCell(x, y, col);
+      } else if (py > yb && py <= yb + k.face) {
+        Rgb col = c[2];
+        if ((x / 4 + (k.m / 4)) % 4 == 0) col = c[3];
+        if (dx < -0.78f) col = scMix(c[2], c[1], .35);
+        else if (dx > 0.78f) col = c[3];
+        if (py > yb + k.face - 5) col = c[4];
+        else if (py < yb + 5) col = scMix(c[2], c[0], .4);
+        scCell(x, y, col);
+      } else if (py > yb + k.face && py <= yb + k.face + 8) {
+        fsBlend(x, y, x + 3, y + 3, RD_INK, 70);
+      }
+    }
+}
+// the sandstone hill down the left: rock masses piled tall by the screen's edge and lower by the field, drawn back to
+// front; a few pines on the tall ones, boulders at its foot
+static void rdHill() {
+  static const Rgb C[6] = { 0xC89A62, 0xE4BC86, 0x9A6E40, 0x7A5230, 0x4E3420, 0xEED2A0 };
+  RdMass M[24];
+  int n = 0;
+  for (int y = -40; y < 500; y += 76) M[n++] = { 10, (int16_t)y, 48, 30, 52 };
+  for (int y = -8; y < 500; y += 76) M[n++] = { (int16_t)(48 + (y / 76) % 2 * 6), (int16_t)y, 34, 20, 30 };
+  for (int y = 24; y < 500; y += 76) M[n++] = { (int16_t)(76 + (y / 76) % 2 * 4), (int16_t)y, 20, 12, 16 };
+  for (int i = 0; i < n; i++)
+    for (int j = i + 1; j < n; j++)
+      if (M[j].y + M[j].ry + M[j].face < M[i].y + M[i].ry + M[i].face) {
+        RdMass t = M[i];
+        M[i] = M[j];
+        M[j] = t;
+      }
+  ScKey pine[5];
+  scTreeKeys(pine, SC_DAY, 0x5F9E68, SC_DAY.dark);
+  for (int i = 0; i < n; i++) {
+    rdRock(M[i], C);
+    if (M[i].m == 10 && (M[i].y / 76) % 2 == 0 && M[i].y > 60) scSprite(SPR_V2_PINE, 12, 14 - 15, M[i].y - 34, 3, pine, 5);
+  }
+  ScKey rock[5];
+  scTreeKeys(rock, SC_DAY, C[2], C[4]);
+  static const int16_t BO[4][3] = { { 108, 170, 3 }, { 106, 290, 4 }, { 112, 336, 3 }, { 104, 452, 3 } };
+  for (auto &b : BO) scSprite(SPR_V2_ROCK, 5, b[0] - 12, b[1] - 5 * b[2], b[2], rock, 5);
+}
+// the lip: a low rise right across, a lit crest, the short slope toward you a shade darker, tufts and pebbles on top
+static void rdLip() {
+  const Rgb field = 0x79BD4F, crest = 0xA8DC8C, top = 0x8FCB6A, slope = 0x62A646, slopeD = 0x58993E;
+  for (int x = (RD_ROCK - 4) / 4 * 4; x < V2_W; x += 4) {
+    int t = rdLipY(x), lx = rdLakeX(t + 8);
+    if (x > lx - 4) break;
+    scCell(x, t - 8, (x / 4) % 2 ? top : field);
+    scCell(x, t - 4, top);
+    scCell(x, t, crest);
+    scCell(x, t + 4, slope);
+    scCell(x, t + 8, slopeD);
+    scCell(x, t + 12, slope);
+    if ((x / 4) % 2) scCell(x, t + 16, slope);
+  }
+  const ScKey k[2] = { { 'G', 0x3C7A3A }, { 'g', 0x58B868 } };
+  static const int16_t TU[5] = { 132, 196, 262, 318, 356 };
+  for (int x : TU) scSprite(SPR_V2_TALLGRASS, 5, x - 18, rdLipY(x) - 12, 3, k, 2);
+  static const int16_t PB[6] = { 150, 176, 228, 284, 300, 340 };
+  for (int i = 0; i < 6; i++) scCell(PB[i] / 4 * 4, rdLipY(PB[i]) - 4, i % 2 ? 0xB8A890 : 0x9A8A74);
+}
+static void rdPaintScene() {
+  scGradeTod = 0;
+  static const Rgb band[8] = { 0x79BD4F, 0x6DB673, 0x79BD4F, 0x6DB673, 0x79BD4F, 0x6DB673, 0x79BD4F, 0x6DB673 };
+  static const int16_t bE[9] = { 96, 140, 186, 232, 278, 324, 370, 416, 466 };
+  scBands(band, bE, 8, 0, V2_W);
+  scRect(0, 0, V2_W, 100, 0x3F8A4C);  // the tall grass along the top, where they come out
+  const ScKey k[2] = { { 'G', 0x2F6A3A }, { 'g', 0x58B868 } };
+  for (int row = 0; row < 7; row++)
+    for (int x = -20 + (row % 2) * 18; x < V2_W; x += 36) scSprite(SPR_V2_TALLGRASS, 5, x, 2 + row * 14, 3, k, 2);
+  static const int16_t fl[8][2] = { { 150, 140 }, { 300, 162 }, { 190, 250 }, { 330, 300 }, { 140, 344 },
+                                    { 260, 400 }, { 214, 186 }, { 352, 214 } };
+  scFlowers(fl, 8, SC_DAY.fl, 3);
+  rdHill();
+  rdLake();
+  for (int y = 404; y < V2_W; y += 4)  // yours' patch along the bottom, worn lighter
+    for (int x = 0; x < V2_W; x += 4) {
+      int l = RD_ROCK + 4, r = 464 - rdEdge(y, RD_WATER, 2.2f);
+      if (x > l + 4 && x < r - 4 && (y > 404 || (x / 4) % 2)) scCell(x, y, 0x8FCB6A);
+    }
+  rdLip();
+  for (int x = RD_ROCK + 8; x < rdLakeX(RD_REACH_Y) - 16; x += 20) fsBlend(x, RD_REACH_Y - 2, x + 9, RD_REACH_Y + 1, 0xFFFFFF, 130);
+}
+static bool rdPicsReady() { return rdPic && rdPicDone; }
+// the scene into its picture (and onto the screen), or the picture onto the screen
+static void rdScene() {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+#ifdef BOARD_WS21
+  if (!rdPic) rdPic = ws21FrameAlloc();  // (on whole 64-byte lines: it comes back by DMA, restoreFrom())
+#else
+  if (!rdPic) rdPic = (uint16_t *)ps_malloc(V2_W * V2_W * sizeof(uint16_t));
+#endif
+  if (rdPic && rdPicDone) {
+#ifdef BOARD_WS21
+    gfx->restoreFrom(rdPic);
+#else
+    memcpy(fb, rdPic, V2_W * V2_W * sizeof(uint16_t));
+#endif
+    scScreen();
+    return;
+  }
+  scScreen();
+  rdPaintScene();
+  if (rdPic) {
+    memcpy(rdPic, fb, V2_W * V2_W * sizeof(uint16_t));
+#ifdef BOARD_WS21
+    ws21Writeback();
+#endif
+    rdPicDone = true;
+  }
+}
+// under the how-to card, before the scene's been painted: the field's colour (painting it held the card's first frame)
+static void rdWaiting() {
+  scScreen();
+  scRect(0, 0, V2_W - 1, V2_W - 1, 0x79BD4F);
+}
+
+// ===================================================================== the sprites: the lines in play, the big ones
+#define RD_MONS 10
+static PmdMon rdMons[RD_MONS];
+static int16_t rdMonDex[RD_MONS];
+static uint32_t rdMonUsed[RD_MONS];
+static uint32_t rdMonTick = 0;
+static void rdSpritesFree() {
+  for (int i = 0; i < RD_MONS; i++) rdMons[i].unload(), rdMonDex[i] = 0;
+}
+// dex's sprite, loaded if it isn't (into the slot used longest ago that nothing on the field needs)
+static PmdMon *rdSprite(const RdState &s, int16_t dex) {
+  for (int i = 0; i < RD_MONS; i++)
+    if (rdMonDex[i] == dex && rdMons[i].loaded) {
+      rdMonUsed[i] = ++rdMonTick;
+      return &rdMons[i];
+    }
+  int slot = -1;
+  for (int i = 0; i < RD_MONS; i++) {
+    if (!rdMons[i].loaded) { slot = i; break; }
+    bool needed = s.waveBigDex == rdMonDex[i];
+    for (const RdFoe &e : s.f) needed = needed || (e.on && e.dex == rdMonDex[i]);
+    for (uint8_t l : s.lines) needed = needed || RD_LINES[l].basic == rdMonDex[i] || RD_LINES[l].evo == rdMonDex[i];
+    if (!needed && (slot < 0 || rdMonUsed[i] < rdMonUsed[slot])) slot = i;
+  }
+  if (slot < 0) return nullptr;
+  rdMons[slot].unload();
+  rdMonDex[slot] = 0;
+  if (!rdMons[slot].load((uint8_t)dex)) return nullptr;
+  rdMonDex[slot] = dex;
+  rdMonUsed[slot] = ++rdMonTick;
+  return &rdMons[slot];
+}
+// the lines in play and the wave's big one, loaded before they come out (at the start, a new wave, a line swapped)
+static void rdSpritesWarm(const RdState &s) {
+  for (uint8_t l : s.lines) rdSprite(s, RD_LINES[l].basic), rdSprite(s, RD_LINES[l].evo);
+  if (s.waveBigDex) rdSprite(s, s.waveBigDex);
+}
+
+// ...or the first of them not loaded yet: one a frame under the how-to card, so it stays smooth (on the Knomi a sprite
+// takes a frame or so to load)
+static void rdSpritesWarmOne(const RdState &s) {
+  int16_t want[2 * RD_LINES_ON + 1];
+  int n = 0;
+  for (uint8_t l : s.lines) want[n++] = RD_LINES[l].basic, want[n++] = RD_LINES[l].evo;
+  if (s.waveBigDex) want[n++] = s.waveBigDex;
+  for (int i = 0; i < n; i++) {
+    bool have = false;
+    for (int k = 0; k < RD_MONS; k++) have = have || (rdMonDex[k] == want[i] && rdMons[k].loaded);
+    if (!have) {
+      rdSprite(s, want[i]);
+      return;
+    }
+  }
+}
+
+// a Pokemon at a whole scale, its feet at (cx, feet): a hit's white flash (fl 0..256), blended in by a (256 solid)
+static void rdPmd(const PmdMon &m, uint8_t act, int cx, int feet, int sc, uint32_t t, int fl = 0, int a = 256) {
+  if (!m.has(act)) act = PMD_IDLE;
+  const PmdAct &pa = m.acts[act];
+  if (!pa.frames) return;
+  uint8_t fi = pmdFrameAt(pa, t, true);
+  const uint8_t *fr = pa.data + (uint32_t)fi * pa.w * pa.h;
+  int x0 = SNAP2(cx - pa.w * sc / 2), y0 = SNAP2(feet - pmdFrameRise(pa, fi, sc));
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const uint16_t white = 0xFFFF;
+  for (int r = 0; r < pa.h; r++) {
+    const uint8_t *row = fr + r * pa.w;
+    int yy = y0 + r * sc;
+    if (yy + sc <= 0 || yy >= V2_W) continue;
+    for (int c = 0; c < pa.w; c++) {
+      uint8_t k = row[c];
+      if (k == 0xFF) continue;
+      uint16_t col = m.pal[k];
+      if (fl) col = v2Blend(col, white, fl);
+      int xx = x0 + c * sc;
+      if (a >= 256) {
+        gfx->fillRect(xx, yy, sc, sc, col);
+        continue;
+      }
+      for (int dy = 0; dy < sc; dy++)
+        for (int dx = 0; dx < sc; dx++) {
+          int px = xx + dx, py = yy + dy;
+          if (px < 0 || py < 0 || px >= V2_W || py >= V2_W) continue;
+          fb[py * V2_W + px] = v2Blend(fb[py * V2_W + px], col, a);
+        }
+    }
+  }
+}
+static int rdTall(const PmdMon &m, uint8_t act, int sc) {
+  if (!m.has(act)) act = PMD_IDLE;
+  const PmdAct &pa = m.acts[act];
+  int base = pa.base ? pa.base : pa.h;
+  return (base - pa.top) * sc;
+}
+
+// ===================================================================== the bits on top
+// a dotted line: squares with a dark edge every gap px from (x0, y0) toward (x1, y1), stopping short by stop
+static void rdDots(int x0, int y0, int x1, int y1, Rgb col, int gap = 18, int stop = 26) {
+  float dx = x1 - x0, dy = y1 - y0, len = sqrtf(dx * dx + dy * dy);
+  if (len < 1) return;
+  for (float d = 0; d <= len - stop; d += gap) {
+    int x = x0 + (int)(dx * d / len), y = y0 + (int)(dy * d / len);
+    fsSq(x, y, 10, RD_INK);
+    fsSq(x, y, 6, col);
+  }
+}
+// the crosshair: a ring with four ticks and a dot, a dark edge round it
+static void rdCross(int cx, int cy, int r, Rgb col) {
+  fsCircle(cx, cy, r, RD_INK, 6);
+  for (int k = 0; k < 4; k++) {
+    int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dy = k == 2 ? 1 : k == 3 ? -1 : 0;
+    for (int i = r - 6; i <= r + 8; i += 2) fsSq(cx + dx * i, cy + dy * i, 6, RD_INK);
+  }
+  fsCircle(cx, cy, r, col, 2);
+  for (int k = 0; k < 4; k++) {
+    int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dy = k == 2 ? 1 : k == 3 ? -1 : 0;
+    for (int i = r - 4; i <= r + 6; i += 2) fsSq(cx + dx * i, cy + dy * i, 2, col);
+  }
+  fsSq(cx, cy, 6, RD_INK);
+  fsSq(cx, cy, 2, col);
+}
+// a big one's HP bar (Pinball's), and the pips over a two-hit one
+static void rdHpBar(int cx, int y, int w, float pct) {
+  int bx = cx - w / 2;
+  gfx->fillRoundRect(bx - 2, y - 2, w + 4, 10, 4, sc565(RD_INK));
+  gfx->fillRoundRect(bx, y, w, 6, 3, sc565(0x4A4660));
+  int f = (int)(w * pct);
+  if (f > 1) gfx->fillRoundRect(bx, y, f, 6, 3, sc565(pct > 0.5f ? 0x58B868 : pct > 0.2f ? 0xF2C230 : 0xE8503A));
+}
+static void rdPips(int cx, int y, int left, int of) {
+  for (int k = 0; k < of; k++) {
+    int px = cx - (of - 1) * 7 + k * 14;
+    fsSq(px, y, 12, RD_INK);
+    fsSq(px, y, 8, k < left ? 0xFFFFFF : 0x4A4660);
+  }
+}
+// a colour of yours: its type's, a little lighter
+static Rgb rdTypeCol(uint8_t ty) {
+  uint16_t a = TYPE_ACCENT[ty < TY_COUNT ? ty : 0];
+  return scMix(scRgb((a >> 11) << 3, ((a >> 5) & 63) << 2, (a & 31) << 3), 0xFFFFFF, 0.15);
+}
+// the special's badge: a ring filling in yours' type's colour round its move's own piece; full, it glows
+static void rdBadge(float fill, uint8_t ty, bool ready, uint32_t now) {
+  const int cx = RD_BADGE_X, cy = RD_BADGE_Y;
+  Rgb col = rdTypeCol(ty);
+  if (ready) {
+    int p = (int)(now / 120) % 4;
+    fsCircle(cx, cy, 24 + p % 2, scMix(col, 0xFFFFFF, .55), 2);
+    fsCircle(cx, cy, 28 + p / 2, scMix(col, 0xFFFFFF, .25), 2);
+  }
+  fsCircle(cx, cy, RD_BADGE_R, RD_INK, 10);
+  fsCircle(cx, cy, RD_BADGE_R, 0x4A4660, 4);
+  const int n = 90;
+  for (int i = 0; i < n * fill; i++) {
+    float a = (-90 + 360.0f * i / n) * 3.14159f / 180;
+    fsSq(cx + (int)(RD_BADGE_R * cosf(a)), cy + (int)(RD_BADGE_R * sinf(a)), 4, col);
+  }
+  fxPiece(ty, cx, cy + (ty == TY_FIRE ? 4 : 0), 1, 0.2f);
+}
+static bool rdBadgeHit(int x, int y) { return (x - RD_BADGE_X) * (x - RD_BADGE_X) + (y - RD_BADGE_Y) * (y - RD_BADGE_Y) <= RD_BADGE_HIT * RD_BADGE_HIT; }
+// the score, the wave and the hearts along the top
+static void rdHud(const RdState &s) {
+  char b[24];
+  snprintf(b, sizeof(b), "%lu", (unsigned long)s.score);
+  fsSay(b, CX, 12, 0xFFFFFF, 3);
+  snprintf(b, sizeof(b), T(S_RD_WAVE_FMT), (unsigned)(s.wave ? s.wave : 1));
+  setSize(2);
+  int tw = textW(b, 2), x = CX - (tw + 14 + 66) / 2;
+  fsSay(b, x + tw / 2, 46, 0xFFE27A, 2);
+  for (int k = 0; k < RD_HEARTS; k++) v2LifeHeart(x + tw + 14 + 11 + k * 22, 53, k < s.hearts);
+}
+
+// ===================================================================== the special going off
+static void rdSpecialFx(const RdState &s, uint32_t now) {
+  float k = s.specialT / RD_SPECIAL_S;
+  if (k <= 0 || k >= 1) return;
+  const uint8_t ty = s.spType;
+  const int x0 = RD_ROCK + 8, x1 = 372;
+  if (ty == TY_FIRE || ty == TY_DRAGON) {  // a wall of flame rolling up the field, the ground behind it glowing
+    int y = RD_LINE_Y - (int)((RD_LINE_Y - RD_OUT_Y) * k);
+    fsBlend(x0, y, x1, RD_LINE_Y, 0xFF8A3A, (int)(46 * (1 - k)));
+    for (int x = x0 + 6; x < x1; x += 26) fxPiece(ty, x, y + (x / 26) % 2 * 6, x / 26, 0.2f);
+  } else if (ty == TY_WATER || ty == TY_ICE) {  // a wave rolling up the field, a white crest on it
+    int y = RD_LINE_Y - (int)((RD_LINE_Y - RD_OUT_Y) * k);
+    for (int yy = y; yy < y + 44 && yy < V2_W; yy += 4)
+      for (int x = x0 / 4 * 4; x < x1; x += 4) fsBlend(x, yy, x + 3, yy + 3, yy < y + 8 ? 0xFFFFFF : (ty == TY_ICE ? 0xBFE6F5 : 0x58A8E4), yy < y + 8 ? 200 : 150);
+  } else if (ty == TY_ELECTRIC) {  // the screen flashes, a bolt from the sky onto each one
+    if (k < 0.5f) fsBlend(0, 0, V2_W - 1, V2_W - 1, 0xFFFFFF, (int)(80 * (1 - 2 * k)));
+  } else {  // its pieces storming across the field
+    for (int i = 0; i < 40; i++) {
+      int x = x0 + (i * 53 + (int)(k * 160)) % (x1 - x0), y = RD_OUT_Y + (i * 89) % (RD_LINE_Y - RD_OUT_Y);
+      fxPiece(ty, x, y, i, 0.2f);
+    }
+  }
+  for (const RdFoe &e : s.f) {  // each one it hit
+    if (!e.on || (e.koT <= 0 && e.hitT <= 0) || (e.koT > 0 && !e.special)) continue;
+    int mid = (int)e.y - 24;
+    if (ty == TY_ELECTRIC && k < 0.45f) {
+      int x = (int)e.x, y = 70;
+      while (y < mid - 10) {
+        int nx = (int)e.x + ((y / 22) % 2 ? 10 : -10), ny = y + 22;
+        for (int o = -2; o <= 2; o++) gfx->drawLine(x + o, y, nx + o, ny, sc565(o == 2 || o == -2 ? 0xF4A030 : 0xFFE27A));
+        gfx->drawLine(x, y, nx, ny, UI_WHITE);
+        x = nx, y = ny;
+      }
+    }
+    if (k < 0.6f) fxBurst(ty, (int)e.x, mid, k / 0.6f);
+  }
+}
+
+// ===================================================================== the game, drawn from rushdefend.h's state
+// say: the word over the field now (nullptr: none), and how far through it (0..1)
+static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char *say, float sayK, uint8_t sayCol) {
+  rdScene();
+  // the wild ones, the far first; feet still in the grass are hidden in it; the KO'd fading white
+  int order[RD_MAX], n = 0;
+  for (int i = 0; i < RD_MAX; i++)
+    if (s.f[i].on) order[n++] = i;
+  for (int i = 1; i < n; i++)
+    for (int j = i; j > 0 && s.f[order[j]].y < s.f[order[j - 1]].y; j--) {
+      int t = order[j];
+      order[j] = order[j - 1];
+      order[j - 1] = t;
+    }
+  for (int k = 0; k < n; k++) {
+    const RdFoe &e = s.f[order[k]];
+    const PmdMon *m = rdSprite(s, e.dex);
+    if (!m) continue;
+    int x = (int)e.x, y = (int)e.y;
+    uint32_t t = now + e.seed;
+    if (e.koT > 0) {
+      int a = (int)(220 * (1 - e.koT / RD_KO_S));
+      if (a > 0) rdPmd(*m, PMD_HURT, x, y, RD_SC, t, 220, a);
+      continue;
+    }
+    if (y > RD_GRASS_Y + 10) v2PetShadow(x, y - 2, e.cls == RD_BIG ? 30 : 17);
+    rdPmd(*m, e.hitT > 0 ? PMD_HURT : PMD_WALKD, x, y, RD_SC, t, e.hitT > 0 ? 150 : 0);
+    if (y < RD_GRASS_Y + 16 && rdPic) {  // coming out of the grass: its feet still in it
+      uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+      int half = e.cls == RD_BIG ? 40 : 24;
+      for (int yy = RD_GRASS_Y - 8; yy < y + 2 && yy < V2_W; yy++)
+        for (int xx = x - half; xx < x + half; xx++)
+          if (xx >= 0 && xx < V2_W && yy >= 0) fb[yy * V2_W + xx] = rdPic[yy * V2_W + xx];
+    }
+    int top = y - rdTall(*m, PMD_WALKD, RD_SC);
+    if (e.cls == RD_BIG) rdHpBar(x, y + 8, 90, e.hp / (float)RD_HP[RD_BIG]);  // (under its feet: over it, it'd be in the score)
+    else if (e.cls == RD_EVO && top > RD_GRASS_Y) rdPips(x, top - 10, (e.hp + 1) / 2, 2);
+  }
+  // one that got past: over the lip and away, the screen's edge red (not under the game's end: it's over)
+  if (s.pastT > 0 && s.phase == RDP_PLAY) {
+    float k = s.pastT / 1.2f;
+    if (s.pastT < 0.6f) {
+      const PmdMon *m = rdSprite(s, s.pastDex);
+      if (m) rdPmd(*m, PMD_WALKD, (int)s.pastX, RD_LINE_Y + (int)(70 * s.pastT / 0.6f), RD_SC, now, 0, (int)(256 * (1 - s.pastT / 0.6f)));
+    }
+    fsRimGlow(0xE8503A, (int)(190 * (1 - k)), 34);
+  }
+  // yours, its back to you, turned a little toward where it's going; no taller than RD_ME_TALL
+  const int mx = (int)s.meX;
+  uint8_t act = s.meTilt < -0.3f ? PMD_WALKUL : s.meTilt > 0.3f ? PMD_WALKUR : PMD_WALKU;
+  if (!me.has(act)) act = me.has(PMD_WALKU) ? PMD_WALKU : PMD_IDLE;
+  int tall = rdTall(me, act, RD_SC), head;
+  v2PetShadow(mx, RD_ME_Y - 2, 18);
+  if (tall > RD_ME_TALL) {
+    float g = RD_ME_TALL / (float)tall;
+    v2PmdAway(const_cast<PmdMon &>(me), act, mx, RD_ME_Y, RD_SC, g, now, 256);
+    head = RD_ME_Y - RD_ME_TALL;
+  } else {
+    rdPmd(me, act, mx, RD_ME_Y, RD_SC, now);
+    head = RD_ME_Y - tall;
+  }
+  if (s.meter >= RD_METER) {  // ready: it sparkles
+    for (int i = 0; i < 3; i++) {
+      uint32_t beat = (now + i * 400) % 1200;
+      int r = beat < 300 ? 6 * beat / 300 : beat < 600 ? 6 : beat < 900 ? 6 * (900 - beat) / 300 : 0;
+      static const int8_t SX[3] = { -26, 24, 30 }, SY[3] = { 6, -4, 30 };
+      drawSparkle(mx + SX[i], head + SY[i], r);
+    }
+  }
+  // the attack: the dotted line up to the crosshair, on the one in its way (white up to the reach line when none)
+  if (s.phase == RDP_PLAY) {
+    Rgb col = rdTypeCol(s.meType);
+    int ty;
+    if (s.target >= 0) {
+      const RdFoe &e = s.f[s.target];
+      const PmdMon *m = rdSprite(s, e.dex);
+      ty = (int)e.y - (m ? rdTall(*m, PMD_WALKD, RD_SC) / 2 : 24);
+      rdDots(mx, head + 6, mx, ty, col);
+      rdCross(mx, ty, 18, col);
+    } else {
+      ty = RD_REACH_Y;
+      rdDots(mx, head + 6, mx, ty, 0xE8ECF4);
+      rdCross(mx, ty, 14, 0xE8ECF4);
+    }
+    for (const RdShot &sh : s.shots)  // its move's pieces on their way
+      if (sh.on) fxPiece(s.meType, (int)sh.x, (int)(sh.y0 + (sh.y1 - sh.y0) * sh.k), (int)(sh.k * 4), 0.3f);
+  }
+  // the hits, the knocked out with their points rising
+  for (const RdFoe &e : s.f) {
+    if (!e.on) continue;
+    int mid = (int)e.y - 24;
+    if (e.hitT > 0 && s.specialT <= 0) fxBurst(s.meType, (int)e.x, mid, 1 - e.hitT / RD_HIT_S);
+    if (e.koT > 0) {
+      char b[8];
+      snprintf(b, sizeof(b), "+%u", (unsigned)RD_PTS[e.cls]);
+      fsSay(b, (int)e.x, (int)e.y - 60 - (int)(e.koT * 50), 0xFFE27A, 2);
+    }
+  }
+  rdSpecialFx(s, now);
+  if (say) {  // a word for a moment (WAVE 3, A BIG ONE!, GOT PAST!, its move's name)
+    static const Rgb SAYC[4] = { 0xFFE27A, 0xFFFFFF, 0xF58C78, 0x8FE08A };
+    int y = 168 - (sayK < 0.15f ? (int)(24 * (0.15f - sayK) / 0.15f) : 0);
+    fsSay(say, CX, y, SAYC[sayCol & 3], 3);
+  }
+  rdHud(s);
+  rdBadge(s.meter / (float)RD_METER, s.spType, s.meter >= RD_METER, now);
+}
+
+// ----- the cartridge's label (menus_v2.h v2PaintGameLabels(), at the canvas's top left, its own size): the tall grass,
+// the hill, the lake and the lip, two coming down, yours' attack's dots up to one -----
+static void rdPaintLabel() {
+  auto R = [](int x, int y, int w, int h, Rgb c) { gfx->fillRect(x, y, w, h, sc565(c)); };
+  R(0, 0, V2_LBL_W + 1, V2_LBL_H, 0x79BD4F);
+  R(0, 0, V2_LBL_W + 1, 9, 0x3F8A4C);
+  for (int x = 1; x < V2_LBL_W; x += 4) R(x, 6 + (x / 4) % 2 * 2, 2, 3, 0x58B868);
+  R(0, 0, 9, V2_LBL_H, 0xB08452);
+  for (int y = 0; y < V2_LBL_H; y += 8) R(0, y, 9, 2, 0x8A6238), R(2, y + 3, 4, 2, 0xE4BC86);
+  R(7, 0, 2, V2_LBL_H, 0x5E3E22);
+  R(69, 0, 2, V2_LBL_H, 0xE2C88A);
+  R(71, 0, 9, V2_LBL_H, 0x4A98D8);
+  for (int y = 4; y < V2_LBL_H; y += 10) R(73, y, 4, 2, 0xBFE6F5);
+  R(9, 34, 60, 2, 0xA8DC8C);
+  R(9, 36, 60, 2, 0x62A646);
+  v2LblThumb(19, 26, 26, false);
+  v2LblThumb(16, 52, 24, false);
+  for (int y = 40; y > 22; y -= 5) R(51, y, 2, 2, 0xFF8A3A);
+}

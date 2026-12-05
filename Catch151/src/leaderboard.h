@@ -10,7 +10,7 @@
 // the games as the Games menu numbers them (Catch151.ino gameLabel()): each keeps a score on the board. Who's That? (1)
 // since 2.3.2, its points for speed (before, only how many of the 10, too many alike). Reel Fishing's (5) is its
 // biggest fish
-#define LB_GAMES 9
+#define LB_GAMES 10
 inline bool lbHasBoard(int g) { return g >= 0 && g < LB_GAMES; }
 
 // how the language marks thousands: 43,825 (English, Japanese, Korean), 43 825 (French), 43.825 (the others)

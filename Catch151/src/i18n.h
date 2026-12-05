@@ -183,6 +183,9 @@ enum StrId : STRID_BASE {
   S_HOLIDAYS,
   // 2.3.3: a raised one offered in a trade, where one of its form is raised here already (it can't come in)
   S_TRADE_RAISED_HERE,
+  // Rush Defend (rushdefend.h): its name and how-to cards; in play, the wave's number, a big one out, one got past, a
+  // wave cleared, the special ready, and how to let it go (touch, keys)
+  S_GAME_RUSH, S_HOW_RUSH, S_HOW_RUSH_KEYS, S_RD_WAVE_FMT, S_RD_BIG, S_RD_PAST, S_RD_CLEAR, S_RD_READY, S_RD_USE, S_RD_USE_KEYS,
   STR_COUNT
 };
 

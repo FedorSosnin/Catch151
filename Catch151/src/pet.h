@@ -222,6 +222,7 @@ public:
   uint32_t pinHi = 0;      // Pinball's record: the best score
   uint32_t matchHi = 0;    // BerryMatch's record: the best score
   uint16_t snapHi = 0;     // Pic Snap's record: the best roll (up to 1,000)
+  uint32_t rushHi = 0;     // Rush Defend's record: the best score
   // V2: the gamer tag (gamertag.h): the trainer's, kept through a goodbye, shown with the best scores on the world
   // board, and none goes there without one (Catch151.ino scoreReport()). tagAsked: its keyboard came up, or one was
   // picked: from 2.2.21 it comes up once, over the card of the first game chosen, for a player without one of their
@@ -242,6 +243,8 @@ public:
   uint32_t boardHi[7] = {};
   uint32_t boardMatch = 0;  // ...and BerryMatch's (game 7), saved apart: the board's seven are one blob older saves read whole
   uint16_t boardSnap = 0;   // ...and Pic Snap's (game 8), the same way
+  uint32_t boardRush = 0;   // ...and Rush Defend's (game 9), with the Pokemon it was made with (Fedor: "Maybe we would
+  int16_t boardRushDex = 0; // have to add which pokemon the score is with so people would know?"): on the board with it
   int16_t boardFishDex = 0;
   bool boardFishShiny = false;
   // ...and the heaviest of each kind of fish since then (Fedor: "a record weight for each type of fish caught. That
@@ -256,8 +259,8 @@ public:
   bool hasScore() const {  // a best on the board since it started over: the gamer tag is asked for after the first
     for (int g = 0; g < 7; g++)
       if (boardHi[g]) return true;
-    return boardMatch != 0 || boardSnap != 0;  // (BerryMatch's and Pic Snap's too: the board shows them as games 7
-                                                // and 8)
+    return boardMatch != 0 || boardSnap != 0 || boardRush != 0;  // (BerryMatch's, Pic Snap's and Rush Defend's too:
+                                                                  // the board shows them as games 7, 8 and 9)
   }
   uint8_t petJoyTaps = 0;  // pets that have counted this hour (not saved)
   uint32_t petJoyStart = 0;
@@ -291,6 +294,7 @@ public:
   void pinResult(uint32_t score);  // Pinball's end: the record and the exercise
   void matchResult(uint32_t score);  // BerryMatch's end: the same
   void snapResult(uint16_t score);   // Pic Snap's end: the same
+  void rushResult(uint32_t score, int16_t dex);  // Rush Defend's end: the same, the board's best kept with who made it
   void dungeonResult(uint8_t floor);
   int candiesLeft() const {  // today's candies still to have (the visitor's included)
     int limit = CANDY_PER_DAY + (today() != 0 && candyGiftDay == today() ? 1 : 0);

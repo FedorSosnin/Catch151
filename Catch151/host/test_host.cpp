@@ -26,6 +26,7 @@
 #include "pinball.h"  // Pinball's state, to check the game played (the sketch's pin)
 #include "berrymatch.h"  // BerryMatch's, the same (the sketch's bm)
 #include "picsnap.h"  // Pic Snap's, the same (the sketch's ps)
+#include "rushdefend.h"  // Rush Defend's, the same (the sketch's rd)
 #include "i18n.h"
 #include "pet.h"
 #include "press.h"
@@ -951,7 +952,7 @@ static void testGame() {
       extern uint32_t psOverT;
       extern Pet pet;
       tapAt(432, 228);  // the right arrow: the third page
-      CHECK(gamesMenuOpen && gameAt(150, 128) == 8 && gameAt(300, 128) < 0);
+      CHECK(gamesMenuOpen && gameAt(150, 128) == 8 && gameAt(300, 128) == 9);  // (Rush Defend beside it)
       tapAt(150, 128);
       extern uint32_t gCardStillMade;
       const uint32_t made0 = gCardStillMade;
@@ -1045,6 +1046,68 @@ static void testGame() {
       tapAt(34, 228);
       CHECK(gamesMenuOpen && gameAt(150, 128) == 3);
     }
+    {  // Rush Defend, beside Pic Snap on the third page: its page, TAP TO PLAY, its card; READY, GO! by the button; a
+       // wave comes out of the grass; the meter full, the special by its badge; one over the ridge with the last heart
+       // ends it: the score, the record and the board's best kept with yours; PLAY AGAIN! a new game; a swipe up quits,
+       // its sprites freed
+      extern bool rdOpen;
+      extern RdState rd;
+      extern uint32_t rdOverT;
+      extern Pet pet;
+      extern void rdEvents(uint32_t ev);
+      tapAt(432, 228);  // the right arrow: the third page
+      CHECK(gamesMenuOpen && gameAt(300, 128) == 9);
+      tapAt(300, 128);  // its cartridge: its page
+      tapAt(233, 358);  // TAP TO PLAY
+      CHECK(rdOpen && !gamesMenuOpen && introCard == 9);
+      runTicks(1500);
+      hostButton(true);  // READY, GO!
+      runTicks(80);
+      hostButton(false);
+      runTicks(2500);
+      CHECK(rdOpen && introCard < 0 && rd.phase == RDP_PLAY && rd.wave == 1 && rd.waveSpawned > 0);
+      int out = 0;
+      for (const RdFoe &e : rd.f) out += e.on;
+      CHECK(out == rd.waveSpawned);
+      hostSerialPush("RDFULL");
+      runTicks(200);
+      CHECK(rd.meter == RD_METER);
+      tapAt(RD_BADGE_X, RD_BADGE_Y);  // its badge: the special
+      CHECK(rd.meter == 0 && rd.specials == 1);
+      runTicks(1200);
+      rd.hearts = 1;  // the last heart, and one at the ridge
+      for (RdFoe &e : rd.f)
+        if (e.on && e.koT <= 0) {
+          e.y = RD_LINE_Y - 1;
+          break;
+        }
+      if (!rdFoesOn(rd)) rdEvents(rdStep(rd, 0, 0));  // (all knocked out by the special: the end by hand)
+      for (int i = 0; i < 40 && !rdOverT; i++) runTicks(100);
+      if (!rdOverT) {
+        rd.f[0] = RdFoe{};
+        rd.f[0].on = true, rd.f[0].y = RD_LINE_Y - 1, rd.f[0].v = 30, rd.f[0].hp = 2, rd.f[0].dex = 19, rd.f[0].wave = rd.wave;
+        for (int i = 0; i < 20 && !rdOverT; i++) runTicks(100);
+      }
+      CHECK(rdOverT && rd.phase == RDP_END && pet.rushHi >= rd.score && pet.boardRush >= rd.score);
+      CHECK(pet.boardRushDex == pet.speciesId);
+      runTicks(900);  // (the end takes no tap in its first 800 ms)
+      tapAt(233, 287);  // PLAY AGAIN!
+      runTicks(300);
+      CHECK(rdOpen && !rdOverT && rd.score == 0 && rd.hearts == RD_HEARTS);
+      hostPointer(233, 400, true);  // a swipe up quits
+      for (int k = 1; k <= 8; k++) {
+        hostPointer(233, 400 - k * 30, true);
+        runTicks(16);
+      }
+      hostPointer(233, 160, false);
+      runTicks(400);
+      CHECK(!rdOpen && !gamesMenuOpen);
+      hostSerialPush("GAMES");  // the menu again, on the third page; back to the second
+      runTicks(300);
+      CHECK(gamesMenuOpen && gameAt(300, 128) == 9);
+      tapAt(34, 228);
+      CHECK(gamesMenuOpen && gameAt(150, 128) == 3);
+    }
     // a swipe turns the page when it starts off the cartridges (one that starts on one presses it, as every control
     // acts on the touch: Fedor's choice, 2026-11-18)
     int sy = 0;
@@ -1066,10 +1129,10 @@ static void testGame() {
     // Pic Snap's is Berry Drop's again
     tapAt(150, 128);  // Berry Drop's cartridge: its page
     CHECK(gamesMenuOpen && gameAt(150, 128) < 0);
-    tapAt(34, 228);  // the left arrow: round to Pic Snap's
+    tapAt(34, 228);  // the left arrow: round to the last game's, Rush Defend's
     tapAt(233, 422);  // its X
-    CHECK(gamesMenuOpen && gameAt(150, 128) == 8 && gameAt(300, 300) < 0);
-    tapAt(150, 128);  // Pic Snap's cartridge: its page
+    CHECK(gamesMenuOpen && gameAt(150, 128) == 8 && gameAt(300, 128) == 9 && gameAt(300, 300) < 0);
+    tapAt(300, 128);  // Rush Defend's cartridge: its page
     tapAt(432, 228);  // the right arrow: round to Berry Drop's
     tapAt(233, 422);
     CHECK(gamesMenuOpen && gameAt(150, 128) == 0);

@@ -68,6 +68,7 @@ static uint8_t v2MusicPick(uint32_t now) {
   if (pinOpen) return MUS_PINBALL;  // Pinball: its own (in a battle in the ring a little faster: renderPinball())
   if (bmOpen) return MUS_BERRYMATCH;  // BerryMatch: its own
   if (psOpen) return MUS_PICSNAP;     // Pic Snap: its own, tiptoeing round the island
+  if (rdOpen) return MUS_RUSHDEFEND;  // Rush Defend: its own, a march (a little faster each wave: renderRush())
   if (battleOpen && bPhase != BP_TIRED) return v2MusicBattle();  // (tired: a notice over what was there)
   if (buddyMenuOpen || partyOpen || playMenuOpen || tradeOpen || galleryOpen || gamesMenuOpen || kbOpen || clockOpen ||
       cardOpen)
