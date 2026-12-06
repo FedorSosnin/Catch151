@@ -75,16 +75,16 @@ At the end, **Play Again!** starts the same game again and the ✕ goes back to 
 
 ### Tilting
 
-Steering by tilting the device (the Knomi, or a phone on the web) is harder to do exactly than with a finger or the arrow keys, so every game steered by tilt helps: held level or tilted gently, what you steer settles onto the thing worth being under, about two-thirds of the way in a seventh of a second, so it's there in about half a second. It only reaches 34 px (on the 466 px screen), and never moves anything faster than it moves at full tilt. Tilting harder than about 13 degrees (0.45 of a full tilt), or more than a few degrees away from it, it goes where you tilt it. It takes away the back and forth of leaning, not the steering. A finger and the arrow keys put things exactly where they mean, so they aren't helped (`src/tiltsnap.h`; Berry Defend had it first, and Fedor: "Berry Defend's snap feels great. Lets follow that model").
+Steering by tilting the device (the Knomi, or a phone on the web) is harder to do exactly than with a finger or the arrow keys, so Berry Drop, Volley Ball, PikaSurf and Berry Defend help: held level or tilted gently, what you steer settles onto the thing worth being under, about two-thirds of the way in a seventh of a second, so it's there in about half a second. It only reaches 34 px (on the 466 px screen), and never moves anything faster than it moves at full tilt. Tilting harder than about 13 degrees (0.45 of a full tilt), or more than a few degrees away from it, it goes where you tilt it. It takes away the back and forth of leaning, not the steering. A finger and the arrow keys put things exactly where they mean, so they aren't helped (`src/tiltsnap.h`; Berry Defend had it first, and Fedor: "Berry Defend's snap feels great. Lets follow that model").
 
 | Game | What it settles on |
 |---|---|
 | 🍓 **Berry Drop** | Under the falling berry |
 | 🏐 **Volley Ball** | Under where the ball will come down to your Pokémon, its curve and the walls included (nothing while it's on its way up to the net) |
 | 🏄 **PikaSurf** | The middle of the nearest lane the next row on the screen leaves open, never toward a rock |
-| 🎣 **Reel Fishing** | The aim ring onto the nearest fish |
 | 🛡️ **Berry Defend** | Under the nearest one in reach of the ridge |
-| ⚪ **A battle's Poké Ball** | Onto the wild Pokémon as it runs: once it's on one that runs at the usual pace or slower, held level it keeps up with it; a quick one gets away |
+
+Reel Fishing's aim ring and a battle's Poké Ball steer by tilt as they always have, with no help.
 
 ### Reel Fishing
 
@@ -99,7 +99,7 @@ Five casts off the end of the Beach's pier. The fish are the Beach's water Poké
 | **Giant** | 388–622 lb | The deep | Lapras, Gyarados | 1.25 | 74–88% | 33 | 0.6 s |
 
 - **The water:** there are always 3 small, 2 middling and 1 big fish in sight (now and then a heavy one in the big one's place), and a fish that's gone comes back as another of its size 2.5 seconds later. One giant swims in for cast 3, 4 or 5 of every game and stays until it's hooked or the game ends. About 1 fish in 100 is shiny.
-- **Casting:** tap the water (or aim with the tilt or the arrow keys and press the button or Space; a gentle tilt settles the aim ring on the nearest fish, see [Tilting](#tilting)). The float lands out past the middle of the screen, within a little of where you tapped. The fish nearest the float comes round to the hook, sooner the closer it is; bubbles over a fish mean it's eager and bites quicker.
+- **Casting:** tap the water (or aim with the tilt or the arrow keys and press the button or Space). The float lands out past the middle of the screen, within a little of where you tapped. The fish nearest the float comes round to the hook, sooner the closer it is; bubbles over a fish mean it's eager and bites quicker.
 - **Nibbles:** before the bite the float dips a few times: none (then the bite takes longer) 20 casts in 100, one 15, two 35 and three 30. A tap on a nibble is **TOO SOON!**: that fish darts off and another comes, and the cast goes on.
 - **The bite:** the float goes under, with a **!**, a splash and the screen's edge glowing, and the Knomi's backlight flashes. Tap within the strike time in the table, or **TOO SLOW!** and it's gone with that cast. A strike in the first third of that time is clean and starts the fight with the needle in the middle of the green; a late one starts it near the slack end.
 - **Reeling:** each tap tightens the line by a step, and the fish pulls it back between taps, a little harder or softer on each beat. The **LINE** bar on the right shows it, its white needle rising and sinking: a tap with the needle in the green counts toward landing it (the good taps in the table), and the fish comes in toward the pier as they add up. Over the green, the bar turns red (**SLOWER!**), and the needle reaching the top snaps the line. Under it, the line goes slack (**FASTER!**), and 1.5 seconds slack and it slips off. Now and then the fish thrashes and pulls the line tighter for a moment: the blob flashes just before, so tap slower through it. The hooked fish swells on every beat, and on a computer and the web the fight song plays at its pace, one tap a beat.

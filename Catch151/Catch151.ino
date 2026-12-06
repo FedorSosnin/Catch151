@@ -339,7 +339,8 @@ PmdMon visitPmd;
 float tiltBase = 0, tiltSmooth = 0, tiltOverride = 0;
 bool tiltForced = false, tiltAim = false;
 bool tiltBySensor = false;  // playerTilt()'s last steer was the device's tilt (the Knomi's, the XL's, a phone's): not a
-                            // finger or the keys. Every tilt game snaps a gentle one, mildly (tiltsnap.h)
+                            // finger or the keys. Berry Defend, Berry Drop, Volley Ball and PikaSurf snap a gentle
+                            // one (tiltsnap.h)
 #ifdef BOARD_KNOMI_V2
 KnomiAccel accel;
 #endif
@@ -4794,9 +4795,10 @@ void battleThrowStep(uint32_t now) {
   float dt = (now - last) / 1000.0f;
   last = now;
   if (dt > 0.2f) dt = 0.2f;
-  float tilt = playerTilt();  // a gentle tilt settles it on the wild one (tiltsnap.h)
-  bBallX = catchAim(bBallX, battleFoeSway(now), tilt, dt, tiltBySensor);
+  bBallX += playerTilt() * 280.0f * dt;  // (no tilt snap here: Fedor, "nothing for the pokeball throw")
   if (tiltAim) bBallX = battleFoeSway(now);
+  if (bBallX < 70) bBallX = 70;
+  if (bBallX > 396) bBallX = 396;
   if (now - bBallT < 1500) return;
   if (catchHit(bBallX, battleFoeSway(now))) {  // in the ball: now the three shakes
     bCatchX = battleFoeSway(now);
@@ -6256,9 +6258,9 @@ void renderFish() {
   fishLast = now;
   if (dt > 0.1f) dt = 0.1f;  // a stall (a flash save) mustn't make the fish leap ahead
   if (!introPaused() && !fishOverT) {
-    if (fish.phase == FP_AIM && !wasPressed) {  // tilting or the arrow keys move the aim ring; a gentle tilt settles
-      float tilt = playerTilt();                // it on the nearest fish (tiltsnap.h)
-      fishAim(fish, tilt, dt, tiltBySensor && !fishBot);
+    if (fish.phase == FP_AIM && !wasPressed) {  // tilting or the arrow keys move the aim ring
+      fish.aimX += playerTilt() * 220 * dt;
+      fish.aimX = fish.aimX < FISH_CAST_X0 ? FISH_CAST_X0 : fish.aimX > FISH_CAST_X1 ? FISH_CAST_X1 : fish.aimX;
     }
     if (fishBot) fishBotStep(now);
     fishEvents(fishStep(fish, dt));

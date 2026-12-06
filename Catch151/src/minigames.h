@@ -1,6 +1,5 @@
 #pragma once
 #include <stdint.h>
-#include "tiltsnap.h"
 // Rules for the catch, the quiz and the daily visit, without hardware (test/test_minigames.cpp).
 
 #define CATCH_BALLS 3         // throws per encounter
@@ -32,18 +31,6 @@ inline uint8_t catchBreakAt(uint8_t roll100, uint8_t roll3, uint8_t chance) {
 inline bool catchHit(float ballX, float foeX) {
   float d = ballX - foeX;
   return d > -CATCH_RADIUS && d < CATCH_RADIUS;
-}
-
-// The throw: for its 1.5 s the ball's aim moves along with the tilt (the arrow keys on a computer), at up to
-// CATCH_AIM_V, between CATCH_AIM_X0 and CATCH_AIM_X1; snap: it's the device's tilt, and a gentle one settles it on the
-// wild one as it runs (tiltsnap.h). Its new x after dt s
-#define CATCH_AIM_V 280.0f
-#define CATCH_AIM_X0 70
-#define CATCH_AIM_X1 396
-inline float catchAim(float ballX, float foeX, float tilt, float dt, bool snap = false) {
-  ballX += tilt * CATCH_AIM_V * dt;
-  if (snap) ballX = tiltSnap(ballX, foeX, tilt, dt, CATCH_AIM_V);
-  return ballX < CATCH_AIM_X0 ? CATCH_AIM_X0 : ballX > CATCH_AIM_X1 ? CATCH_AIM_X1 : ballX;
 }
 
 // exit a game: swipe from the bottom half upward

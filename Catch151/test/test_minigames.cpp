@@ -166,42 +166,6 @@ TEST(catch_, the_rings_reward_a_good_aim) {
   CHECK(catchChance(233 + CATCH_RADIUS, 233) == 0 && !catchHit(233 + CATCH_RADIUS, 233));  // the same edge
 }
 
-// the throw, tilting the device: a gentle tilt settles the ball on the wild one (tiltsnap.h, Berry Defend's snap), and
-// held there it keeps up with a slow or usual-pace runner; a quick one gets away. The arrow keys and a finger aren't
-// snapped
-TEST(catch_, a_gentle_tilt_settles_the_throw_on_the_wild_one) {
-  const float dt = 1 / 30.0f;
-  float x = 215;
-  for (float t = 0; t < 1.5f; t += dt) x = catchAim(x, 233, 0, dt, false);  // the keys, let go: it stays
-  CHECK(x == 215);
-  CHECK_EQ(catchChance(x, 233), CATCH_CHANCE_MID);
-  for (float t = 0; t < 0.6f; t += dt) x = catchAim(x, 233, 0, dt, true);  // the tilt, held level: the sure ring
-  CHECK_EQ(catchChance(x, 233), CATCH_CHANCE_IN);
-  // running (110 px either way of the middle and back in runMs: 4.5 s is the game's CATCH_RUN_MS, a base speed 70
-  // one's; 2.4 s the quickest), the ball on it to start and held level for the throw's 1.5 s, from every start
-  auto lands = [&](float runMs, float ph0, float &foe) {
-    float ph = ph0, b = 233 + 110 * sinf(ph0);
-    for (float t = 0; t < 1.5f; t += dt) {
-      ph += dt * 6283.18f / runMs;
-      foe = 233 + 110 * sinf(ph);
-      b = catchAim(b, foe, 0, dt, true);
-    }
-    return b;
-  };
-  int kept = 0, got = 0, n = 0;
-  for (float ph0 = 0; ph0 < 6.28f; ph0 += 0.1f, n++) {
-    float foe, b = lands(4500, ph0, foe);
-    if (catchChance(b, foe) >= CATCH_CHANCE_MID) kept++;  // the usual pace: it keeps up
-    b = lands(2400, ph0, foe);
-    if (!catchHit(b, foe)) got++;  // the quickest: away
-  }
-  CHECK(kept == n);
-  CHECK(got > n * 3 / 4);
-  CHECK(fabsf(catchAim(250, 233, 0.8f, dt, true) - (250 + 0.8f * CATCH_AIM_V * dt)) < 0.01f);  // tilting hard
-  CHECK(catchAim(80, 233, -1, 1, true) == CATCH_AIM_X0);
-  CHECK(catchAim(380, 233, 1, 1, true) == CATCH_AIM_X1);
-}
-
 // ---------- PikaSurf ----------
 
 TEST(surf, the_water_speeds_up_and_the_rows_close_in_as_in_pokerun) {

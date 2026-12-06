@@ -65,10 +65,10 @@ where it's tilted. A finger and the arrow keys put it exactly where they mean, s
 finger or keyboard keys is MUCH more accurate and easier. It makes it less fun for those that are on a small device").
 `playerTilt()` says which it was (`tiltBySensor`: the Knomi's and the XL's accelerometer, a phone's in the browser; on a
 computer the arrow keys come the same way, told apart by `hostTiltIsSensor()`). The bot isn't snapped.
-The other tilt games have it too, each with its own target: Berry Drop (the berry), Volley Ball (where the ball comes
-down, `vbSnapX()`), Reel Fishing's aim ring (the nearest fish, `fishSnapX()`), a battle's throw (the wild one,
-`catchAim()`) and PikaSurf (the open lane, `surfSnapX()`), the same snap (Fedor: "Berry Defend's snap feels great.
-Lets follow that model to start"); `docs/HOW_IT_WORKS.md`'s Tilting has them all.
+Berry Drop (the berry), Volley Ball (where the ball comes down, `vbSnapX()`) and PikaSurf (the open lane, `surfSnapX()`)
+have it too, the same snap (Fedor: "Berry Defend's snap feels great. Lets follow that model to start"); not Reel
+Fishing's aim ring nor a battle's throw (Fedor: "its good the way it is, nothing for the pokeball throw either").
+`docs/HOW_IT_WORKS.md`'s Tilting has them.
 
 ## Waves and difficulty
 
