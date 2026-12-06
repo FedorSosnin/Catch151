@@ -13,7 +13,7 @@
   <a href="Catch151/relay/README.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcatch151-relay.fedor-dd0.workers.dev%2Fstats&query=%24.online&label=live%20players&color=2ea043&cacheSeconds=300" alt="Live players right now"></a>
 </p>
 
-**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), take your game to any device with a three-word [save code](#new-save-codes), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play ten mini games by tapping and tilting, the newest Rush Defend, holding a ridge against waves of wild Pokémon, then Pic Snap, a camera on Knomi Island, BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
+**Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), take your game to any device with a three-word [save code](#new-save-codes), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play ten mini games by tapping and tilting, the newest Berry Defend, holding a ridge against waves of wild Pokémon, then Pic Snap, a camera on Knomi Island, BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
 
 <p align="center"><img src="Catch151/docs/images/v2/holiday.gif" width="360" alt="The holidays at home: Pikachu in a Santa hat in the Forest by day, with Eevee, Squirtle and a visiting Grimer each in a hat of their own, while snow drifts down over the home"></p>
 
@@ -98,7 +98,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **Battle wild Pokémon** | **Pick a ball and throw** | **Catch them, 1 to 3 ★** |
 | ![The Pokédex at 16 of 151: a level tag on each one raised, LV12 and LV16 in grey, 100 in gold, each one's stars along the bottom, and a shiny Charizard sparkling](Catch151/docs/images/v2/pokedex.gif) | ![Knomi Island: the round island with five zones, the coast's foam and waves moving](Catch151/docs/images/v2/travel.gif) | ![The Forest's Pokémon: 23 of 41, with Search](Catch151/docs/images/v2/zone.png) |
 | **Fill the Pokédex** | **Travel Knomi Island** | **See what's missing** |
-| ![The games: four cartridges a page on a Game Boy's screen, your gamer tag RED on its label with EDIT, then the arrow turns to page 2, Dungeon Crawler, Reel Fishing, Pinball and BerryMatch, and page 3, Pic Snap and Rush Defend](Catch151/docs/images/v2/games.gif) | ![Rock Hopper's how-to card over the game, PLAYING AS RED with EDIT at its top](Catch151/docs/images/v2/howto.png) | ![Berry Drop's end: the score, Play Again! and the Repel bar](Catch151/docs/images/v2/game-end.png) |
+| ![The games: four cartridges a page on a Game Boy's screen, your gamer tag RED on its label with EDIT, then the arrow turns to page 2, Dungeon Crawler, Reel Fishing, Pinball and BerryMatch, and page 3, Pic Snap and Berry Defend](Catch151/docs/images/v2/games.gif) | ![Rock Hopper's how-to card over the game, PLAYING AS RED with EDIT at its top](Catch151/docs/images/v2/howto.png) | ![Berry Drop's end: the score, Play Again! and the Repel bar](Catch151/docs/images/v2/game-end.png) |
 | **Eight mini games** | **How to play, before each game** | **Play Again!** |
 | ![Who's That Pokémon? The clock counts down, Charizard named right scores +54 in green; on the next, a wrong name turns red, +0, and the answer shows: Beedrill](Catch151/docs/images/v2/quiz.gif) | ![The trophy room: 9 of 26 medals, a gleam sweeping over the ones won](Catch151/docs/images/v2/trophy-room.gif) | ![The shiny medal's card: a golden Pikachu under glass in a spotlight, sparkling, earned](Catch151/docs/images/v2/medal-card.gif) |
 | **Who's That Pokémon?** | **The trophy room** | **How to earn each medal** |
@@ -135,7 +135,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Travel Knomi Island.** Five zones on a round island that's alive: foam runs round the coast, the pines sway and the Mansion's windows light up and go dark. See what's still missing in each, then follow the pier out to Knomi Tower.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Hold the ridge.** **Rush Defend**, the newest mini game: wild Pokémon rush out of the tall grass in waves while yours walks along the bottom and attacks by itself, a dotted line up to the first one in its way. Knock-outs fill a special move that sweeps the whole field. Don't let them cross the ridge!
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Guard the berries.** **Berry Defend**, the newest mini game: wild Pokémon rush out of the tall grass in waves for the pile of berries behind yours, while it walks along the bottom and attacks by itself, a dotted line up to the first one in its way. Knock-outs fill a special move that sweeps the whole field. Don't let them cross the ridge!
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Snap a photo.** **Pic Snap**, a mini game: a camera on Knomi Island. A wild Pokémon pops out of the grass, the sea or the dark in each of ten places while the lens hunts for focus; snap it sharp and in the middle for up to 100 points a photo, ten photos a roll.
 
@@ -145,7 +145,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Go fishing.** **Reel Fishing**, five casts off the Beach's pier. Pick a fish by its shadow, strike when the float goes under and reel it in to its own beat, then weigh it and let it go. The score is the total weight, against bronze, silver and gold.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Ten mini games.** Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Who's That Pokémon?, Reel Fishing, Pinball, BerryMatch, Pic Snap and Rush Defend, on cartridges in a Game Boy, four a page, each with its own page and leaderboard. Every one trains your Pokémon's speed, and the end says by how much. **Play Again!** at the end.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Ten mini games.** Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Who's That Pokémon?, Reel Fishing, Pinball, BerryMatch, Pic Snap and Berry Defend, on cartridges in a Game Boy, four a page, each with its own page and leaderboard. Every one trains your Pokémon's speed, and the end says by how much. **Play Again!** at the end.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Buddies.** Knomis, Macs, PCs and browsers on the same Wi-Fi visit each other. Their Pokémon walk beside yours, give it a Party Boost, and battle, trade (even the ones you've raised, levels and all) and play games for two.
 
@@ -219,17 +219,17 @@ No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny
 
 How it all works: [Lv 100 Club](Catch151/docs/HOW_IT_WORKS.md) and, for the details of how it's kept, [CHAMPIONS.md](Catch151/docs/CHAMPIONS.md).
 
-## Rush Defend
+## Berry Defend
 
-<p align="center"><img src="Catch151/docs/images/v2/rushdefend.gif" alt="Rush Defend: Charmander walks along the bottom with its back to you, a dotted line up to the crosshair on the first wild one in its way; Weedle, Kakuna, Bellsprout and a big Electabuzz with its HP bar come down between the sandstone hill and the lake; then the badge is full and EMBER! sends a wall of flame up the whole field" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/rushdefend.gif" alt="Berry Defend: Charmander walks along the bottom with its back to you, a dotted line up to the crosshair on the first wild one in its way; Weedle, Kakuna, Bellsprout and a big Electabuzz with its HP bar come down between the sandstone hill and the lake; then the badge is full and EMBER! sends a wall of flame up the whole field" width="360"></p>
 
-The newest mini game, the tenth cartridge, beside Pic Snap on the Game Boy's third page. Wild Pokémon rush out of the tall grass in waves and walk down the field, between a sandstone hill and a lake, toward a low ridge near the bottom. Your Pokémon walks along the bottom with its back to you (tilt, hold a finger to one side, or use the arrow keys) and attacks by itself, twice a second: a dotted line in its type's colour up to a crosshair on the first one in its way, anywhere on the field, your move's own flames, water or sparks flying up it. Each wave brings more, a little faster: evolved ones that take two hits, and every fourth wave a big one, Snorlax, Onix or Gyarados, with an HP bar of its own. Each one that crosses the ridge takes one of your three hearts.
+The newest mini game, the tenth cartridge, beside Pic Snap on the Game Boy's third page. Wild Pokémon rush out of the tall grass in waves and walk down the field, between a sandstone hill and a lake, toward a low ridge near the bottom, and the pile of berries behind it they're after. Your Pokémon walks along the bottom with its back to you (tilt, hold a finger to one side, or use the arrow keys) and attacks by itself, twice a second: a dotted line in its type's colour up to a crosshair on the first one in its way, anywhere on the field, your move's own flames, water or sparks flying up it. Each wave brings more, a little faster: evolved ones that take two hits, and every fourth wave a big one, Snorlax, Onix or Gyarados, with an HP bar of its own. Each one that crosses the ridge takes one of your three hearts, and a third of the berries; its name tells you who: RATTATA GOT PAST!
 
-Knock-outs fill a bar under your Pokémon with its move's name on it. Full, it's that move's button, as in a battle: tap it (or press the Knomi's button, or Space) and your Pokémon's strongest move sweeps the whole field. A super-effective hit does double, and nothing does less, so every Pokémon can do well; the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) shows which Pokémon each best was made with. It gets really hard at about two minutes. On the Mac, Windows and the web it has a galloping march of its own ([▶&nbsp;Rush Defend](https://fedorsosnin.github.io/Catch151/music/#rush-defend)), a little faster each wave.
+Knock-outs fill a bar under your Pokémon with its move's name on it. Full, its name drops in from the top with a fanfare and flies down into that move's button, as in a battle (it jumps again every 5 seconds until it's used): tap it (or press the Knomi's button, or Space) and your Pokémon's strongest move sweeps the whole field. A super-effective hit does double, and nothing does less, so every Pokémon can do well; the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) shows which Pokémon each best was made with. It gets really hard at about two minutes. On the Mac, Windows and the web it has a galloping march of its own ([▶&nbsp;Berry Defend](https://fedorsosnin.github.io/Catch151/music/#berry-defend)), a little faster each wave.
 
 <p align="center"><img src="Catch151/docs/images/v2/rushdefend-end.png" width="300" alt="The end: WAVE 9, 3215, NEW RECORD!, So much fun!, SPD TRAINING +4, Play Again! and the Repel bar"></p>
 
-How it all works: [Rush Defend](Catch151/docs/HOW_IT_WORKS.md#rush-defend).
+How it all works: [Berry Defend](Catch151/docs/HOW_IT_WORKS.md#berry-defend).
 
 ## Pic Snap
 
@@ -320,8 +320,8 @@ while you wait at the pier ([▶&nbsp;Reel Fishing](https://fedorsosnin.github.i
 [▶&nbsp;On the Line](https://fedorsosnin.github.io/Catch151/music/#on-the-line), which plays at the pace of the fish
 you're reeling in, one tap a beat. Pinball has its own,
 [▶&nbsp;Pinball](https://fedorsosnin.github.io/Catch151/music/#pinball), Pic Snap a race for the shot, its tune going off in
-bursts of three like a shutter, [▶&nbsp;Pic Snap](https://fedorsosnin.github.io/Catch151/music/#pic-snap), and Rush Defend a
-galloping march, [▶&nbsp;Rush Defend](https://fedorsosnin.github.io/Catch151/music/#rush-defend). Pick a zone to hear its two:
+bursts of three like a shutter, [▶&nbsp;Pic Snap](https://fedorsosnin.github.io/Catch151/music/#pic-snap), and Berry Defend a
+galloping march, [▶&nbsp;Berry Defend](https://fedorsosnin.github.io/Catch151/music/#berry-defend). Pick a zone to hear its two:
 
 <table align="center">
 <tr>
@@ -473,7 +473,7 @@ Your Pokémon's ATK, DEF and SPD grow as it levels up, and training adds more on
 
 - **Winning a battle** adds attack training: 3 a win, so 34 wins fill it.
 - **Every 6 hours of good care** (every need at 40 or more) adds defense training. Sleep counts, and a need can dip under 40 for up to 15 minutes before the 6 hours start over.
-- **Mini games** (Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, BerryMatch, Pic Snap and Rush Defend) add speed training. A game's end shows how much, as **SPD TRAINING +2**, under the happiness it gave (Reel Fishing's end has no room for it, but it trains all the same).
+- **Mini games** (Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, BerryMatch, Pic Snap and Berry Defend) add speed training. A game's end shows how much, as **SPD TRAINING +2**, under the happiness it gave (Reel Fishing's end has no room for it, but it trains all the same).
 - **Weight** isn't training: food adds it (candy the most), and games, battles and time burn it off. Over 50, your Pokémon tires twice as fast.
 
 Each kind of training stops at 100. The card's **Training** page (**Stats** in the ring, then two pages on) shows how far along each one is, with **MAX** when it's full, and your Pokémon's weight. Once attack training is maxed, a win says so instead of adding more. A new Pokémon starts training from zero.
@@ -503,7 +503,7 @@ Tap the **handheld** icon, on the left, for the mini games: cartridges on a Game
 - **Pinball:** a round table, its rim the wall. Hold the left or right half of the screen to raise that flipper; the Knomi's button (Space on a computer) raises both, and on a computer the left and right arrows raise each. Three balls. The ramp up the left comes back to your left flipper (+250), the orbit round the top lights berries (all six double your points, the next six triple them), the three bumpers bring out Diglett (+1000; beat it twice and the next is Dugtrio, three heads to hit), and the tall grass by the right wall (at night, a cave) sends a wild Pokémon into the ring in the middle: hit it with the ball, each hit your Pokémon's move, to knock it out in 20 seconds (+500).
 - **BerryMatch:** tap a piece, then one next to it, to swap them; three or more of a kind in a row or a column are caught and new ones drop in. Four or five in a line leave a Great, Ultra or Master Ball. Twenty moves to start, and good play earns more.
 - **Pic Snap:** a wild Pokémon turns up in each of ten places on Knomi Island; tap (or click, or press Space) when it's sharp and in the middle of the frame. Ten photos a roll, up to 100 points each.
-- **Rush Defend:** wild Pokémon rush out of the tall grass in waves; tilt, hold a finger to one side or use the arrow keys to walk your Pokémon along the bottom, and it attacks the first one in its way by itself. Three hearts: each one that crosses the ridge takes one. When the badge glows, tap it (the Knomi's button, Space) for a special move across the whole field.
+- **Berry Defend:** wild Pokémon rush out of the tall grass in waves; tilt, hold a finger to one side or use the arrow keys to walk your Pokémon along the bottom, and it attacks the first one in its way by itself. Three hearts: each one that crosses the ridge takes one. When the badge glows, tap it (the Knomi's button, Space) for a special move across the whole field.
 - **Who's That Pokémon?:** name the silhouette, ten rounds per game, never the same Pokémon twice. Each one has ten seconds on the clock: run out and it counts as wrong, and the answer shows. A right answer scores for speed, 100 points at once down to 0 at ten seconds (a wrong one scores 0), so a game is worth up to 1,000: your best is your record, and it has its own place on the [leaderboard](#minigame-leaderboard).
 - **Berry Drop:** in the woods under two tall berry trees, tilt left and right, or drag your Pokémon with a finger, to catch falling berries. They fall faster with every catch, with no top speed, so every game ends.
 

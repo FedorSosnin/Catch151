@@ -204,31 +204,63 @@ static uint32_t rdMonTick = 0;
 static void rdSpritesFree() {
   for (int i = 0; i < RD_MONS; i++) rdMons[i].unload(), rdMonDex[i] = 0;
 }
-// dex's sprite, loaded if it isn't (into the slot used longest ago that nothing on the field needs)
+bool rdNoSprites = false;  // a test copy's RDNOSPRITES: none loads, as when there's no room (each drawn from its thumbnail)
+// something in play needs dex's sprite: a line in play, this wave's big one, one on the field
+static bool rdSpriteNeeded(const RdState &s, int16_t dex) {
+  if (s.waveBigDex == dex) return true;
+  for (const RdFoe &e : s.f)
+    if (e.on && e.dex == dex) return true;
+  for (uint8_t l : s.lines)
+    if (RD_LINES[l].basic == dex || RD_LINES[l].evo == dex) return true;
+  return false;
+}
+// let go of every sprite nothing in play needs
+static void rdSpritesTrim(const RdState &s) {
+  for (int i = 0; i < RD_MONS; i++)
+    if (rdMons[i].loaded && !rdSpriteNeeded(s, rdMonDex[i])) rdMons[i].unload(), rdMonDex[i] = 0;
+}
+// dex's sprite, loaded if it isn't (into an empty slot, or the one used longest ago that nothing in play needs). With no
+// room for it (a big one's sheet is up to 970 KB, and the PSRAM's in pieces), every one nothing in play needs goes and
+// it's tried again; still not, nullptr, and it's drawn from its thumbnail (rdDraw()). Before, one that didn't load was
+// drawn as nothing and never tried again with more room: Fedor's XL (2026-12-06), "a bunch of invisible pokemon I
+// couldn't see. They got past in the end. Sometimes my attack was hitting random places"
+static uint32_t rdLoadFailT = 0;
 static PmdMon *rdSprite(const RdState &s, int16_t dex) {
   for (int i = 0; i < RD_MONS; i++)
     if (rdMonDex[i] == dex && rdMons[i].loaded) {
       rdMonUsed[i] = ++rdMonTick;
       return &rdMons[i];
     }
-  int slot = -1;
-  for (int i = 0; i < RD_MONS; i++) {
-    if (!rdMons[i].loaded) { slot = i; break; }
-    bool needed = s.waveBigDex == rdMonDex[i];
-    for (const RdFoe &e : s.f) needed = needed || (e.on && e.dex == rdMonDex[i]);
-    for (uint8_t l : s.lines) needed = needed || RD_LINES[l].basic == rdMonDex[i] || RD_LINES[l].evo == rdMonDex[i];
-    if (!needed && (slot < 0 || rdMonUsed[i] < rdMonUsed[slot])) slot = i;
+  if (rdNoSprites || (rdLoadFailT && millis() - rdLoadFailT < 500)) return nullptr;  // (not again every frame)
+  for (int round = 0; round < 2; round++) {
+    int slot = -1;
+    for (int i = 0; i < RD_MONS; i++) {
+      if (!rdMons[i].loaded) { slot = i; break; }
+      if (!rdSpriteNeeded(s, rdMonDex[i]) && (slot < 0 || rdMonUsed[i] < rdMonUsed[slot])) slot = i;
+    }
+    if (slot >= 0) {
+      rdMons[slot].unload();
+      rdMonDex[slot] = 0;
+      if (rdMons[slot].load((uint8_t)dex)) {
+        rdMonDex[slot] = dex;
+        rdMonUsed[slot] = ++rdMonTick;
+        rdLoadFailT = 0;
+        return &rdMons[slot];
+      }
+    }
+    if (round == 0) rdSpritesTrim(s);
   }
-  if (slot < 0) return nullptr;
-  rdMons[slot].unload();
-  rdMonDex[slot] = 0;
-  if (!rdMons[slot].load((uint8_t)dex)) return nullptr;
-  rdMonDex[slot] = dex;
-  rdMonUsed[slot] = ++rdMonTick;
-  return &rdMons[slot];
+  rdLoadFailT = millis() | 1;
+#if defined(ARDUINO) && !defined(BOARD_HOST)
+  Serial.printf("rushdefend: #%d's sprite didn't load (PSRAM free %u, largest %u): its thumbnail\n", (int)dex,
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+#endif
+  return nullptr;
 }
-// the lines in play and the wave's big one, loaded before they come out (at the start, a new wave, a line swapped)
+// the lines in play and the wave's big one, loaded before they come out (at the start, a new wave, a line swapped);
+// first, the ones nothing needs now go, so there's room
 static void rdSpritesWarm(const RdState &s) {
+  rdSpritesTrim(s);
   for (uint8_t l : s.lines) rdSprite(s, RD_LINES[l].basic), rdSprite(s, RD_LINES[l].evo);
   if (s.waveBigDex) rdSprite(s, s.waveBigDex);
 }
@@ -288,6 +320,25 @@ static int rdTall(const PmdMon &m, uint8_t act, int sc) {
   const PmdAct &pa = m.acts[act];
   int base = pa.base ? pa.base : pa.h;
   return (base - pa.top) * sc;
+}
+
+// ===================================================================== the berries yours guards
+// A stockpile of berries at the bottom, behind yours: what they're rushing for (Fedor, 2026-12-06: "We need to give the
+// pokemon a reason why they are rushing over to us. Lets put a stock pile of berries on the bottom of the screen behind
+// where your pokemon is. We can call this Berry Defend."). The game's own Razz, Oran and Pinap Berries (Berry Match's
+// pieces, its 18 x 18 icons in 2 px cells: 36 px), heaped in the bottom of the round screen; each heart gone, one of them
+// got to it and a third of it's gone, from the top down. Centres, the top first (drawn first: the lower ones in front)
+static const int16_t RD_PILE[][2] = {
+  { 219, 390 }, { 247, 390 },                                                                    // the top
+  { 177, 406 }, { 205, 406 }, { 233, 406 }, { 261, 406 }, { 289, 406 },
+  { 135, 422 }, { 163, 422 }, { 191, 422 }, { 219, 422 }, { 247, 422 }, { 275, 422 }, { 303, 422 }, { 331, 422 },
+  { 149, 438 }, { 177, 438 }, { 205, 438 }, { 233, 438 }, { 261, 438 }, { 289, 438 }, { 317, 438 },
+  { 205, 454 }, { 233, 454 }, { 261, 454 },                                                      // the front, by the edge
+};
+#define RD_PILE_N (int)(sizeof(RD_PILE) / sizeof(RD_PILE[0]))
+static void rdBerryPile(uint8_t hearts) {
+  int keep = hearts >= RD_HEARTS ? RD_PILE_N : RD_PILE_N * hearts / RD_HEARTS;
+  for (int i = RD_PILE_N - keep; i < RD_PILE_N; i++) bmPiece((uint8_t)(1 + (i * 2 + i / 5) % 3), RD_PILE[i][0], RD_PILE[i][1], 0, 2.0f);
 }
 
 // ===================================================================== the bits on top
@@ -382,12 +433,27 @@ static void rdBtnName(const char *name, const RdBox &b, uint16_t col) {
   printT(name);
   setSize(2);
 }
+// a ring going out from b, out px past it: white, turning its type's colour and thinner as it goes (k 0..1)
+static void rdRing(const RdBox &b, int out, uint16_t col, float k) {
+  uint16_t c = v2Blend(UI_WHITE, col, (int)(255 * k));
+  for (int i = 0; i < 3 - (int)(k * 2.5f); i++) {
+    int w = b.w + 2 * (out + i), h = b.h + 2 * (out + i), r = 12 + out;
+    if (r > h / 2 - 1) r = h / 2 - 1;
+    gfx->drawRoundRect(b.x - out - i, b.y - out - i, w, h, r, c);
+  }
+}
 // filling: the button greyed, its type's colour coming in from the left, the name dim; full: the move's button, a glow
-// beating round it
-static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, bool ready, uint32_t now) {
-  const RdBox b = rdBtnBox(at);
+// beating round it; pop: how much bigger it is now (its landing, a nudge), ring: a ring going out from it (0..1; <0 none)
+static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, bool ready, uint32_t now, float pop = 0,
+                         float ring = -1) {
+  RdBox b = rdBtnBox(at);
   const uint16_t col = TYPE_ACCENT[ty < TY_COUNT ? ty : 0];
   if (ready) {
+    if (ring >= 0) rdRing(b, 8 + (int)(44 * ring), col, ring);
+    if (pop > 0) {
+      int gw = (int)(b.w * pop / 2), gh = (int)(b.h * pop / 2);
+      b = { (int16_t)(b.x - gw), (int16_t)(b.y - gh), (int16_t)(b.w + 2 * gw), (int16_t)(b.h + 2 * gh) };
+    }
     int p = (int)(now / 160) % 2 * 2;
     uint16_t g = v2Blend(col, UI_WHITE, 150);
     for (int k = 0; k < 2; k++)
@@ -412,6 +478,76 @@ static void rdHud(const RdState &s) {
   int tw = textW(b, 2), x = CX - (tw + 14 + 66) / 2;
   fsSay(b, x + tw / 2, 46, 0xFFE27A, 2);
   for (int k = 0; k < RD_HEARTS; k++) v2LifeHeart(x + tw + 14 + 11 + k * 22, 53, k < s.hearts);
+}
+
+// ===================================================================== the special ready
+// The bar's just filled: its move's name drops in from the top on a big move button and lands with a thump, the
+// screen's edge glowing gold, the words under it (SPECIAL READY!, or the first time how to let it go); then it flies
+// down into its button, which lands with a ring. Not let go, every RD_NUDGE_S the button jumps with a ring again
+// (rdDraw()). Fedor, after playing it on the XL: "something needs to happen so that you're fully aware that you have
+// it ... Maybe the button slams down, or there's an additional sound, or a message comes up ... it should be pretty
+// exciting that you earned it, because it's really intense and you need to press it quickly in most cases." It's its
+// button from the start: a tap on it lets it go while the banner's still up.
+#define RD_RB_W 320                // the banner: under the score and the hearts, inside the round screen
+#define RD_RB_H 78
+#define RD_RB_Y 74
+#define RD_RB_DROP 0.18f           // falling in, faster and faster...
+#define RD_RB_THUMP 0.14f          // ...landing: squashed a little, then back
+#define RD_RB_FLY 1.15f            // ...held till then, then flying down into its button...
+#define RD_RB_LAND 1.42f           // ...landing in it
+#define RD_RB_POP 0.32f            // the button's jump as it lands (and at a nudge)
+static void rdBanner(int x, int y, int w, int h, uint16_t col) {  // a move button's look (v2Button's), big
+  gfx->fillRoundRect(x - 3, y - 3, w + 6, h + 6, 12, V2_RIM);
+  gfx->fillRoundRect(x, y, w, h, 10, col);
+  gfx->fillRect(x + 8, y + 4, w - 16, 5, v2Blend(col, UI_WHITE, 90));
+  gfx->fillRect(x + 8, y + h - 7, w - 16, 3, v2Blend(col, V2_RIM, 60));
+}
+static void rdReadyFx(const RdState &s, const char *name, const char *sub, uint8_t btnAt) {
+  const float t = s.readyT;
+  if (t <= 0 || t >= RD_RB_LAND || s.phase != RDP_PLAY) return;
+  const uint16_t col = TYPE_ACCENT[s.spType < TY_COUNT ? s.spType : 0];
+  if (t < 0.7f) fsRimGlow(0xFFD24A, (int)(210 * (1 - t / 0.7f)), 40);  // (gold: a red edge is one getting past)
+  float x = CX - RD_RB_W / 2, y = RD_RB_Y, w = RD_RB_W, h = RD_RB_H;
+  if (t < RD_RB_DROP) {
+    float k = t / RD_RB_DROP;
+    y = -RD_RB_H - 6 + (RD_RB_Y + RD_RB_H + 6) * k * k;
+  } else if (t < RD_RB_DROP + RD_RB_THUMP) {
+    float q = sinf((t - RD_RB_DROP) / RD_RB_THUMP * 3.14159f);
+    x -= 12 * q, w += 24 * q, y += 10 * q, h -= 10 * q;
+  } else if (t >= RD_RB_FLY) {
+    float k = (t - RD_RB_FLY) / (RD_RB_LAND - RD_RB_FLY);
+    k = k * k;
+    const RdBox b = rdBtnBox(btnAt);
+    x += (b.x - x) * k, y += (b.y - y) * k, w += (b.w - w) * k, h += (b.h - h) * k;
+  }
+  if (t >= RD_RB_DROP && t < RD_RB_DROP + 0.12f)  // the thump: the screen flashes white
+    fsBlend(0, 0, V2_W - 1, V2_W - 1, 0xFFFFFF, (int)(110 * (1 - (t - RD_RB_DROP) / 0.12f)));
+  rdBanner((int)x, (int)y, (int)w, (int)h, col);
+  if (t >= 0.4f && t < 0.85f) {  // a shine sweeping across it, leaning
+    int sx = (int)(x - 40 + (w + 80) * (t - 0.4f) / 0.45f);
+    for (int yy = (int)y + 2; yy < (int)(y + h) - 2; yy += 2) {
+      int ox = sx + ((int)(y + h) - yy) / 2, x0 = ox < (int)x + 4 ? (int)x + 4 : ox, x1 = ox + 14 > (int)(x + w) - 5 ? (int)(x + w) - 5 : ox + 14;
+      if (x1 > x0) fsBlend(x0, yy, x1, yy + 1, 0xFFFFFF, 110);
+    }
+  }
+  if (t >= RD_RB_FLY) {
+    RdBox b = { (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h };
+    rdBtnName(name, b, UI_WHITE);
+    return;
+  }
+  const int cx = (int)(x + w / 2), sz = (int)textW(name, 4) <= (int)w - 28 ? 4 : 3;
+  fsSay(name, cx, (int)y + (sz == 4 ? 9 : 13), 0xFFFFFF, sz);
+  fsSay(sub, cx, (int)(y + h) - 27, 0xFFE27A, 2);
+  if (t >= RD_RB_DROP) {  // sparkles out from its corners as it lands, then twinkling on it
+    float k = (t - RD_RB_DROP) / (RD_RB_FLY - RD_RB_DROP);
+    int out = (int)(26 * (k < 0.3f ? k / 0.3f : 1));
+    static const int8_t CXS[4] = { -1, 1, -1, 1 }, CYS[4] = { -1, -1, 1, 1 };
+    for (int i = 0; i < 4; i++) {
+      float beat = fmodf(k * 3 + i * 0.25f, 1);
+      int r = (int)(8 * (beat < 0.5f ? beat * 2 : 2 - beat * 2));
+      drawSparkle(cx + CXS[i] * (int)(w / 2 + out * 0.6f), (int)(y + h / 2) + CYS[i] * (int)(h / 2 + out * 0.3f), r);
+    }
+  }
 }
 
 // ===================================================================== the special going off
@@ -454,10 +590,11 @@ static void rdSpecialFx(const RdState &s, uint32_t now) {
 
 // ===================================================================== the game, drawn from rushdefend.h's state
 // say: the word over the field now (nullptr: none), and how far through it (0..1); spName: the special's move, on its
-// button; btnAt: where the button is (RD_BTN_UNDER...)
+// button; spSub: the words under its name as it drops in, ready (rdReadyFx()); btnAt: where the button is (RD_BTN_UNDER...)
 static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char *say, float sayK, uint8_t sayCol,
-                   const char *spName, uint8_t btnAt) {
+                   const char *spName, const char *spSub, uint8_t btnAt) {
   rdScene();
+  rdBerryPile(s.hearts);
   // the wild ones, the far first; feet still in the grass are hidden in it; the KO'd fading white
   int order[RD_MAX], n = 0;
   for (int i = 0; i < RD_MAX; i++)
@@ -471,8 +608,15 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
   for (int k = 0; k < n; k++) {
     const RdFoe &e = s.f[order[k]];
     const PmdMon *m = rdSprite(s, e.dex);
-    if (!m) continue;
     int x = (int)e.x, y = (int)e.y;
+    if (!m) {  // its sprite isn't loaded (no room for it): its thumbnail, so none is ever unseen
+      if (e.koT > 0) continue;
+      if (y > RD_GRASS_Y + 10) v2PetShadow(x, y - 2, e.cls == RD_BIG ? 30 : 17);
+      fsThumb(thumbs.getForm(e.dex, false), x, y, RD_SC, false, e.hitT > 0 ? 0xFFFFFF : SC_NONE, e.hitT > 0 ? 150 : 256);
+      if (e.cls == RD_BIG) rdHpBar(x, y + 8, 90, e.hp / (float)RD_HP[RD_BIG]);
+      else if (e.cls == RD_EVO && y - 60 > RD_GRASS_Y) rdPips(x, y - 60, (e.hp + 1) / 2, 2);
+      continue;
+    }
     uint32_t t = now + e.seed;
     if (e.koT > 0) {
       int a = (int)(220 * (1 - e.koT / RD_KO_S));
@@ -556,10 +700,21 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
   if (say) {  // a word for a moment (WAVE 3, A BIG ONE!, GOT PAST!, its move's name)
     static const Rgb SAYC[4] = { 0xFFE27A, 0xFFFFFF, 0xF58C78, 0x8FE08A };
     int y = 168 - (sayK < 0.15f ? (int)(24 * (0.15f - sayK) / 0.15f) : 0);
-    fsSay(say, CX, y, SAYC[sayCol & 3], 3);
+    fsSay(say, CX, y, SAYC[sayCol & 3], (int)textW(say, 3) <= 400 ? 3 : 2);  // (a long name: smaller)
   }
   rdHud(s);
-  rdSpecialBtn(btnAt, s.meter / (float)RD_METER, s.spType, spName, s.meter >= RD_METER && s.phase == RDP_PLAY, now);
+  // the button: landing from the banner with a jump and a ring; then the same at each nudge (rdStep()'s RDE_NUDGE)
+  float pop = 0, ring = -1, since = -1;
+  if (s.readyT >= RD_RB_LAND && s.readyT < RD_RB_LAND + RD_RB_POP) since = s.readyT - RD_RB_LAND;
+  else if (s.readyT >= RD_NUDGE_S && fmodf(s.readyT, RD_NUDGE_S) < RD_RB_POP) since = fmodf(s.readyT, RD_NUDGE_S);
+  if (since >= 0) {
+    float k = since / RD_RB_POP;
+    pop = (s.readyT < RD_NUDGE_S ? 0.28f : 0.2f) * sinf(k * 3.14159f);
+    ring = k;
+  }
+  const bool ready = s.meter >= RD_METER && s.phase == RDP_PLAY;
+  rdSpecialBtn(btnAt, s.meter / (float)RD_METER, s.spType, spName, ready, now, pop, ring);
+  if (ready) rdReadyFx(s, spName, spSub, btnAt);
 }
 
 // ----- the cartridge's label (menus_v2.h v2PaintGameLabels(), at the canvas's top left, its own size): the tall grass,

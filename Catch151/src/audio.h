@@ -32,6 +32,9 @@ enum Sfx : uint8_t {
   SFX_FISH_SCALE,   // the weigh-in: tick, tick, ding
   SFX_SHUTTER,      // Pic Snap: a photo taken, the camera's click-clack
   SFX_BOOT,         // the start-up: the ping as the logo lands (startup_v2.h)
+  // Rush Defend (rushdefend.h): the special ready, a fanfare; not let go, a nudge (its last two notes)
+  SFX_RD_READY,
+  SFX_RD_NUDGE,
   SFX_COUNT
 };
 

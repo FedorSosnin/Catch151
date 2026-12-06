@@ -73,7 +73,7 @@ test('the board\'s games are the ones the game sends (scoreReportAll() in Catch1
   assert.deepEqual(Object.keys(GAMES).map(Number), sent);
   assert.equal(GAMES[match].name, 'BerryMatch');
   assert.equal(GAMES[snap].name, 'Pic Snap');
-  assert.equal(GAMES[rush].name, 'Rush Defend');
+  assert.equal(GAMES[rush].name, 'Berry Defend');
   for (const g of [...sent, 5]) assert.ok(CART[g]?.startsWith('data:image/png;base64,'), `game ${g}'s cartridge`);
 });
 

@@ -27,7 +27,7 @@ export const GAMES = {
   6: { name: 'Pinball', max: 9999999, show: (v) => num(v) },
   7: { name: 'BerryMatch', max: 999999, show: (v) => num(v) },
   8: { name: 'Pic Snap', max: 1000, show: (v) => num(v) },
-  9: { name: 'Rush Defend', max: 999999, show: (v) => num(v), with: true },  // its entries carry the Pokemon (dex)
+  9: { name: 'Berry Defend', max: 999999, show: (v) => num(v), with: true },  // its entries carry the Pokemon (dex)
 };
 // the 151 by dex, as src/dex.h names them: Rush Defend's board says which Pokemon each score was made with (Fedor:
 // "Maybe we would have to add which pokemon the score is with so people would know?")

@@ -4,6 +4,7 @@
 #include <string.h>
 #include "battle.h"
 #include "dex.h"
+#include "tiltsnap.h"
 
 // Rush Defend (the tenth mini game): its rules without hardware (test/test_rushdefend.cpp); rushdefend_v2.h draws it
 // and the sketch wires it in. Fedor's idea (2026-12-05): "Your raised pokemon walks on grassy ground at the bottom,
@@ -70,6 +71,9 @@ inline float rdWaveV(uint8_t n) {
 #define RD_SPECIAL_HITS 3  // three hits on every one out of the grass...
 #define RD_SPECIAL_PUSH 40 // ...and the rest pushed back
 #define RD_SPECIAL_S 0.9f  // how long it shows
+// full and not let go: a nudge every 5 s, its button jumping with a sound (Fedor, after playing it on the XL: "your
+// finger is kind of on the button sliding left to right and you kind of forget that you have this superpower")
+#define RD_NUDGE_S 5.0f
 
 // ----- type matchups (Fedor: "might need to test with and without") -----
 enum : uint8_t { RD_TYPES_OFF = 0, RD_TYPES_FULL, RD_TYPES_UP };
@@ -115,6 +119,7 @@ static const uint8_t RD_BIGS[] = { 143, 128, 95, 130, 112, 68, 103, 126, 125 };
 #define RDE_SPECIAL 512u   // the special let go
 #define RDE_END 1024u      // the last heart gone
 #define RDE_LINES 2048u    // the lines in play changed: load their sprites
+#define RDE_NUDGE 4096u    // the special's been ready RD_NUDGE_S more without being let go
 
 enum RdPhase : uint8_t { RDP_PLAY, RDP_END };
 
@@ -157,6 +162,7 @@ struct RdState {
   float fireT;
   int8_t target;           // the one in yours' way now (-1: none)
   uint8_t meter;
+  float readyT;            // since the meter filled (0: not full): its moment on the screen, the nudges
   float specialT;          // since the special was let go (0: not showing)
   float pastT;             // since one last got past (for the red edge)
   int16_t pastDex;
@@ -219,6 +225,17 @@ inline int rdTarget(const RdState &s) {
     if (best < 0 || e.y > s.f[best].y) best = i;
   }
   return best;
+}
+
+// where a gentle tilt settles yours (tiltsnap.h): under the one in reach nearest the ridge within TILT_SNAP_R of it
+inline float rdSnapX(const RdState &s) {
+  int best = -1;
+  for (int i = 0; i < RD_MAX; i++) {
+    const RdFoe &e = s.f[i];
+    if (!e.on || e.koT > 0 || e.y < RD_REACH_Y || fabsf(e.x - s.meX) > TILT_SNAP_R) continue;
+    if (best < 0 || e.y > s.f[best].y) best = i;
+  }
+  return best < 0 ? NAN : s.f[best].x;
 }
 
 // a wave's next one out of the grass: where (not on top of one that just came out), what, how fast
@@ -306,7 +323,7 @@ inline uint32_t rdKo(RdState &s, RdFoe &e, bool bySpecial) {
   if (e.cls == RD_BIG) s.bigsKo++;
   if (!bySpecial && s.meter < RD_METER) {
     s.meter = (uint8_t)(s.meter + RD_METER_ADD[e.cls] > RD_METER ? RD_METER : s.meter + RD_METER_ADD[e.cls]);
-    if (s.meter == RD_METER) ev |= RDE_READY;
+    if (s.meter == RD_METER) ev |= RDE_READY, s.readyT = 0.0001f;
   }
   return ev | rdGone(s, e);
 }
@@ -318,11 +335,20 @@ inline uint32_t rdHurt(RdState &s, RdFoe &e, int dmg, bool bySpecial) {
   return e.hp <= 0 ? rdKo(s, e, bySpecial) : 0;
 }
 
+// the meter full now (a test copy's RDFULL)
+inline uint32_t rdFill(RdState &s) {
+  if (s.phase != RDP_PLAY || s.meter >= RD_METER) return 0;
+  s.meter = RD_METER;
+  s.readyT = 0.0001f;
+  return RDE_READY;
+}
+
 // the special: three hits on every one out of the grass, the rest pushed back
 inline uint32_t rdSpecial(RdState &s) {
   if (s.phase != RDP_PLAY || s.meter < RD_METER) return 0;
   uint32_t ev = RDE_SPECIAL;
   s.meter = 0;
+  s.readyT = 0;
   s.specialT = 0.0001f;
   s.specials++;
   for (RdFoe &e : s.f) {
@@ -334,8 +360,9 @@ inline uint32_t rdSpecial(RdState &s) {
   return ev;
 }
 
-// one step of dt s, yours steered by tilt (-1..1: the tilt, a finger, the keys)
-inline uint32_t rdStep(RdState &s, float dt, float tilt) {
+// one step of dt s, yours steered by tilt (-1..1: the tilt, a finger, the keys); snap: it's the device's tilt, and a
+// gentle one settles yours under the nearest one (tiltsnap.h)
+inline uint32_t rdStep(RdState &s, float dt, float tilt, bool snap = false) {
   if (s.phase != RDP_PLAY) {
     if (s.specialT > 0) s.specialT += dt;
     return 0;
@@ -344,9 +371,15 @@ inline uint32_t rdStep(RdState &s, float dt, float tilt) {
   s.t += dt;
   if (s.specialT > 0 && (s.specialT += dt) > RD_SPECIAL_S) s.specialT = 0;
   if (s.pastT > 0 && (s.pastT += dt) > 1.2f) s.pastT = 0;
+  if (s.readyT > 0) {
+    float was = s.readyT;
+    s.readyT += dt;
+    if ((int)(s.readyT / RD_NUDGE_S) > (int)(was / RD_NUDGE_S)) ev |= RDE_NUDGE;
+  }
   tilt = tilt < -1 ? -1 : tilt > 1 ? 1 : tilt;
   s.meTilt = tilt;
   s.meX += tilt * RD_ME_V * dt;
+  if (snap) s.meX = tiltSnap(s.meX, rdSnapX(s), tilt, dt, RD_ME_V);
   s.meX = s.meX < RD_ME_X0 ? RD_ME_X0 : s.meX > RD_ME_X1 ? RD_ME_X1 : s.meX;
   // the waves: a new one every RD_WAVE_S (sooner when the last is cleared), its foes out of the grass one by one
   if (s.t >= s.nextWaveT) ev |= rdNewWave(s);

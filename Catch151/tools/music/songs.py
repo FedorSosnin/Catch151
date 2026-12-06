@@ -678,7 +678,7 @@ s.form(['I'], ['A', 'B', 'A2', 'B'])
 # high D and comes down to an A7 that won't let you rest. In the B part it climbs again, a bar at a time, the drums
 # driving, and ends on the A with a call of its own back into the start. It plays a little faster each wave
 # (renderRush(): musicTempo).
-s = add(song('RUSHDEFEND', 'Rush Defend', 150, key=('D', 'minor'), insts=('brass', 'stab', 'bass'), vols=(13, 8, 15, 10)))
+s = add(song('RUSHDEFEND', 'Berry Defend', 150, key=('D', 'minor'), insts=('brass', 'stab', 'bass'), vols=(13, 8, 15, 10)))
 RD_STAB = '16: x . . x . . x . x . . x . . x .'   # ahead of the beat, 3-3-2
 RD_BASS = '16: R . R R 5 . R R R . R R 5 . O .'   # galloping
 RD_FILL = '16: k . h k s . s s T . T . t t s s'

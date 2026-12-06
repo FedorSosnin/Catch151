@@ -10,6 +10,7 @@ void hostPanelSetBrightness(uint8_t v);
 void hostCanvasFlushed();
 bool hostPointerRead(int16_t *x, int16_t *y);
 float hostTiltValue();
+bool hostTiltIsSensor();  // it's a real tilt sensor's (a phone in the browser), not the arrow keys'
 bool hostArrowDir(int8_t *dx, int8_t *dy);  // the arrow held (the last one pressed): a step's direction
 int hostTypedKey();  // the next key typed on a keyboard (host.h hostTypeKey()), or -1
 #define HOST_KEY_BACKSPACE 8

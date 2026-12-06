@@ -1,13 +1,16 @@
-# Rush Defend
+# Berry Defend
 
 The tenth cartridge, beside Pic Snap on the Games menu's third page (the hill's brown). Wild Pokémon rush out of the
-tall grass in waves; yours walks along the bottom and attacks by itself; don't let them cross the ridge (Fedor,
-2026-12-05, first called Wave Defend). The player's rules are in [HOW_IT_WORKS.md](HOW_IT_WORKS.md#rush-defend).
+tall grass in waves for the pile of berries behind yours; yours walks along the bottom and attacks by itself; don't let
+them cross the ridge (Fedor, 2026-12-05, first called Wave Defend, then Rush Defend; Berry Defend from 2026-12-06, with
+the berries: "We need to give the pokemon a reason why they are rushing over to us"). The code keeps its first names
+(`rushdefend.h`, `rd*`, `GAME_RUSH`, the console's `RUSHDEFEND`, the save's `rdhi`). The player's rules are in
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md#berry-defend).
 
 Fedor picked each part from mockups (the shared notes' `wave-defend/`): layout B, the wild ones out of the tall grass
 in rows; a sandstone hill on the left and a lake on the right, the field between them wider; every Pokémon at its real
 size beside the others, but a big one of yours (Onix, Gyarados) at most 64 px tall; a low ridge for the line they
-mustn't cross; the special move; super-effective matchups after testing with and without; the name Rush Defend.
+mustn't cross; the special move; super-effective matchups after testing with and without; the name Rush Defend (Berry Defend since, with the berries).
 
 ## Where it is
 
@@ -42,6 +45,28 @@ so long that you lose everytime we see one. I think we might have to allow our p
 field"; and the special's badge by the hearts wasn't clear ("Maybe the bar is horizontal and once it fills, there is a
 button just like the move button when you battle under your pokemon"). Now yours reaches the whole field, a big one
 takes 8 hits, and the special is a bar that becomes its move's button.
+
+## The berries
+
+A stockpile at the bottom, behind yours (`rdBerryPile()`): 25 of the game's own Razz, Oran and Pinap Berries, Berry
+Match's pieces at 36 px (their 18 x 18 icons in 2 px cells, sharp on the Knomi), heaped in the bottom of the round
+screen. One getting past walks down into it and a third of it goes, from the top down: 25, 16, 8 left with 3, 2, 1
+hearts. "GOT PAST!" names it now (Fedor: "the got past message should include the pokemon name. 'Ratata got past!'"):
+`S_RD_PAST_FMT`, the name in the player's language (`dexName()`), smaller when it's long.
+
+The special's button under yours covers the pile's middle (and with a heart or two gone, what's left of it); on the hill
+or over the lake it's all in view.
+
+## Steering by tilt
+
+Tilting, a gentle tilt settles yours under the nearest one in reach (`src/tiltsnap.h`, `rdSnapX()`): within 34 px, pulled
+in about 63% of the way in a seventh of a second, no faster than it walks. Tilting past 0.45, or away from it, it goes
+where it's tilted. A finger and the arrow keys put it exactly where they mean, so they aren't helped (Fedor: "using your
+finger or keyboard keys is MUCH more accurate and easier. It makes it less fun for those that are on a small device").
+`playerTilt()` says which it was (`tiltBySensor`: the Knomi's and the XL's accelerometer, a phone's in the browser; on a
+computer the arrow keys come the same way, told apart by `hostTiltIsSensor()`). The bot isn't snapped.
+`tiltSnap()` takes any x and a target, for the other tilt games (Berry Drop, Volley Ball, Reel Fishing's aim, a
+battle's throw, PikaSurf).
 
 ## Waves and difficulty
 
@@ -92,9 +117,31 @@ of the grass, the rest pushed back 40 px. Its knock-outs score but don't fill it
 its own type at its level (`rushSpecialMove()`), or its strongest. A finger on the bar while it fills steers as anywhere
 else; one that lets the special go doesn't.
 
+Full, it makes a moment of it (Fedor, after playing it on the XL: "the game is pretty intense and your finger is kind of
+on the button sliding left to right and you kind of forget that you have this superpower ... it should be pretty exciting
+that you earned it, because it's really intense and you need to press it quickly in most cases"). Its move's name drops
+in from the top on a big move button in its type's colour and lands with a thump, the screen's edge glowing gold (red is
+one getting past), a fanfare (`SFX_RD_READY`: a quick run up, then a ta-DA) and the Knomi's backlight flashing; under the
+name SPECIAL READY!, or the first time in a game how to let it go. A second later it flies down into its button, which
+lands with a jump and a ring (`rdReadyFx()`, 1.4 s in all). Not let go, every 5 s the button jumps with a ring again and
+the ta-DA plays (`RD_NUDGE_S`, `RDE_NUDGE`, `SFX_RD_NUDGE`), until it is. The button works from the moment the bar is
+full, the banner still up.
+
 Where the button goes is still being tried (Fedor: "Unless that will get in the way? We also have the left and right
 areas to try"): under yours (the default), on the hill (`RDBTN 1`) or over the lake (`RDBTN 2`), each 100 x 56 where the
 round screen is widest, the name on two lines when it's long.
+
+## Invisible ones (fixed 2026-12-06)
+
+Fedor's XL: "a bunch of invisible pokemon I couldn't see. They got past in the end. Sometimes my attack was hitting random
+places". A wild one is drawn from its sprite sheet, unpacked into PSRAM (`rdSprite()`: ten slots); a big one's is up to
+970 KB (Onix, Gyarados), the rest about 270 KB, and the XL's PSRAM is in pieces beside the pet's, its visitors', the
+scene's picture and the screen. One that didn't load was drawn as nothing, but walked, was aimed at and got past; and the
+slot it was tried in, empty then, was picked again each frame, so it was never tried with more room. Now: no room, every
+sprite nothing in play needs goes and it's tried again; the ones nothing needs go at each wave too; still not, it's drawn
+from its thumbnail (always in PSRAM), not nothing, and tried again half a second on. The console says so
+(`rushdefend: #95's sprite didn't load (PSRAM free ..., largest ...)`). `RDNOSPRITES` on a test copy loads none, to see it
+(the host test checks one is drawn).
 
 ## On the Knomi
 
@@ -109,7 +156,7 @@ gets there. The board's game went 2:27 to wave 10, 4,065 points, 5 specials.
 
 `RUSHDEFEND` (the game under its card), `PLAY 9`, `RDBOT` (plays by itself), `RDTYPES n` (0 off, 1 full, 2 good side),
 `RDFULL` (the bar full), `RDWAVE n` (wave n next, now), `RDBTN n` (the special's button under yours 0, on the hill 1,
-over the lake 2).
+over the lake 2), `RDNOSPRITES` (no sprite loads, as with no room: each drawn from its thumbnail; again to undo).
 
 **A test copy for a phone:** `WEB_TEST=1 webgame/build.sh` builds the web version into `build/webtest` with a bar on top:
 the Pokémon to play as, the button's place, a new game, wave 5 and the bot, nothing saved, no cloud save or relay.
@@ -118,8 +165,10 @@ Mac's address on the phone. (Over plain http a phone won't share its tilt: a fin
 
 ## Not done
 
-- The README's pictures (`rushdefend.gif`, `rushdefend-end.png`) are from before the bar and the whole field's reach:
-  to take again once the button's place is settled.
+- The README's pictures (`rushdefend.gif`, `rushdefend-end.png`) are from before the bar, the whole field's reach, the
+  berries and the name: to take again once the button's place is settled (its alt text still has the badge).
+- The tilt snap is only Berry Defend's so far: the other tilt games could take `tiltSnap()` the same way.
+- The music page (`web/music/`) still names the song Rush Defend until it's built again (`tools/build_music_page.sh`).
 - The Knomi's numbers above are from before those changes too (the same drawing, less of it at the bottom).
 - The relay with game 9 isn't deployed: until it is, a best stays on the device (as the other games' do offline) and goes
   up on the next connect.

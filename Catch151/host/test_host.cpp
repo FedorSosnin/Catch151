@@ -1077,6 +1077,28 @@ static void testGame() {
       tapAt(233, 427);  // full, it's the move's button: the special
       CHECK(rd.meter == 0 && rd.specials == 1);
       runTicks(1200);
+      {  // one whose sprite won't load (no room for it: RDNOSPRITES) is still drawn, from its thumbnail: never unseen
+         // (Fedor's XL: "a bunch of invisible pokemon I couldn't see. They got past in the end")
+        hostSerialPush("RDNOSPRITES");
+        rd.nextWaveT = 1e9f;
+        rd.waveSpawned = rd.waveTotal;
+        for (RdFoe &e : rd.f) e.on = false;
+        rd.f[0] = RdFoe{};
+        rd.f[0].on = true, rd.f[0].x = 160, rd.f[0].y = 250, rd.f[0].hp = 2, rd.f[0].dex = 19, rd.f[0].wave = rd.wave;
+        rd.meX = 320;
+        std::vector<uint8_t> with(HOST_CANVAS_SIZE * HOST_CANVAS_SIZE * 4), without(with.size());
+        runTicks(100);
+        hostFrameRGBA(with.data());
+        rd.f[0].on = false;
+        runTicks(100);
+        hostFrameRGBA(without.data());
+        int differ = 0;
+        for (int y = 200; y < 254; y++)
+          for (int x = 130; x < 190; x++) differ += memcmp(&with[(y * HOST_CANVAS_SIZE + x) * 4], &without[(y * HOST_CANVAS_SIZE + x) * 4], 3) != 0;
+        CHECK(differ > 200);
+        hostSerialPush("RDNOSPRITES");  // (loading again)
+        runTicks(50);
+      }
       rd.hearts = 1;  // the last heart, and one at the ridge
       for (RdFoe &e : rd.f)
         if (e.on && e.koT <= 0) {

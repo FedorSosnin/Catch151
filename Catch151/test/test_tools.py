@@ -712,6 +712,7 @@ class TestTextBuffers(unittest.TestCase):
         'S_VISIT_CANDY_FMT': ('name',),
         'S_DUEL_WAIT_FMT': ('name_or_nick',),
         'S_DUEL_CRASHED_FMT': ('name_or_nick',),
+        'S_RD_PAST_FMT': ('name',),  # Berry Defend: RATTATA GOT PAST!
     }
     DIGITS = {'u': 5, 'd': 5, 'lu': 10}
     SPEC = re.compile(r'%0?\d*(lu|u|d|s)')

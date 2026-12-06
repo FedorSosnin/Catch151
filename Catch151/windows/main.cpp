@@ -448,6 +448,8 @@ static const Buzz kBuzz[] = {
   {1, {25}, 0x5000},                       // ...the weigh-in
   {1, {15}, 0x6000},                       // Pic Snap: the shutter
   {0, {0}, 0},                             // the start-up's ping (none)
+  {5, {40, 40, 40, 40, 170}, 0xD000},      // Rush Defend: the special ready
+  {3, {25, 60, 50}, 0x9000},               // ...not let go yet: the nudge
 };
 
 static int controllerIndex() {  // the first one connected, or -1

@@ -190,6 +190,66 @@ TEST(rushdefend, the_special_fills_from_knock_outs_hits_everything_out_of_the_gr
   CHECK(s.specialT == 0);
 }
 
+// full, its moment on the screen counts from then; not let go, a nudge every RD_NUDGE_S (Fedor: "you kind of forget
+// that you have this superpower"); let go, no more
+TEST(rushdefend, the_special_ready_is_timed_and_nudged_until_its_let_go) {
+  RdState s;
+  quiet(s, 7, RD_TYPES_OFF);
+  CHECK(s.readyT == 0);
+  s.meter = RD_METER - 1;
+  s.meX = 200;
+  place(s, 19, RD_BASIC, 200, 330);
+  uint32_t ev = 0;
+  int steps = 0;
+  while (!(ev & RDE_READY) && steps++ < 60) ev = rdStep(s, DT, 0);
+  CHECK((ev & RDE_READY) && s.readyT > 0 && s.readyT < DT);
+  ev = run(s, RD_NUDGE_S - 0.2f);
+  CHECK(!(ev & RDE_NUDGE) && s.readyT > RD_NUDGE_S - 0.3f);
+  int nudges = 0;
+  for (float t = 0; t < 2 * RD_NUDGE_S; t += DT) nudges += (rdStep(s, DT, 0) & RDE_NUDGE) ? 1 : 0;
+  CHECK(nudges == 2);
+  nudges = 0;  // the same at 12 frames a second
+  for (float t = 0; t < 2 * RD_NUDGE_S; t += 1 / 12.0f) nudges += (rdStep(s, 1 / 12.0f, 0) & RDE_NUDGE) ? 1 : 0;
+  CHECK(nudges == 2);
+  CHECK(rdSpecial(s) & RDE_SPECIAL);
+  CHECK(s.readyT == 0);
+  CHECK(!(run(s, 2 * RD_NUDGE_S) & RDE_NUDGE));
+  CHECK((rdFill(s) & RDE_READY) && s.meter == RD_METER && s.readyT > 0);  // a test copy's RDFULL
+  CHECK(rdFill(s) == 0);  // already full
+}
+
+// tilting (Fedor: "using your finger or keyboard keys is MUCH more accurate"), a gentle tilt settles yours under the
+// nearest one in reach; tilting harder, or away from it, it goes where it's tilted; a finger and the keys aren't snapped
+TEST(rushdefend, a_gentle_tilt_snaps_yours_under_the_nearest_one) {
+  RdState s;
+  quiet(s, 4, RD_TYPES_OFF);
+  s.meX = 200;
+  int a = place(s, 19, RD_BASIC, 226, 200);
+  s.f[a].hp = 100;  // (yours attacks it once it's under it: it stays out, for the next checks)
+  run(s, 0.6f, 0);  // the keys or a finger, let go: it stays
+  CHECK(s.meX == 200);
+  for (float t = 0; t < 0.6f; t += DT) rdStep(s, DT, 0, true);  // tilt, held level: under it
+  CHECK(fabsf(s.meX - s.f[a].x) < 1.5f);
+  s.meX = 200;
+  for (float t = 0; t < 0.6f; t += 1 / 12.0f) rdStep(s, 1 / 12.0f, 0, true);  // the same at 12 frames a second
+  CHECK(fabsf(s.meX - s.f[a].x) < 1.5f);
+  s.meX = 200;
+  for (int i = 0; i < 3; i++) rdStep(s, DT, -0.3f, true);  // tilting away from it: away
+  CHECK(s.meX < 200);
+  s.meX = 150;
+  rdStep(s, DT, 0, true);  // too far from it: no pull
+  CHECK(s.meX == 150);
+  s.meX = 200;
+  float was = s.meX;
+  rdStep(s, DT, 0.8f, true);  // tilting hard: its own speed, no more
+  CHECK(fabsf(s.meX - (was + 0.8f * RD_ME_V * DT)) < 0.01f);
+  s.f[a].y = RD_REACH_Y - 10;  // not in reach yet: no pull
+  s.meX = 200;
+  rdStep(s, DT, 0, true);
+  CHECK(s.meX == 200);
+  CHECK(tiltSnap(10, NAN, 0, DT, 100) == 10);
+}
+
 TEST(rushdefend, matchups_off_full_and_only_the_good_side) {
   CHECK(rdDamage(TY_WATER, TY_FIRE, RD_TYPES_OFF) == 2);
   CHECK(rdDamage(TY_WATER, TY_FIRE, RD_TYPES_FULL) == 4 && rdDamage(TY_WATER, TY_FIRE, RD_TYPES_UP) == 4);

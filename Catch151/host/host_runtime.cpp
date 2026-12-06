@@ -242,6 +242,7 @@ static void stepTilt(uint32_t dtMs) {
   else if (gTilt > target) gTilt = gTilt - step < target ? target : gTilt - step;
 }
 float hostTiltValue() { return gTilt; }
+bool hostTiltIsSensor() { return gTiltSensorOn; }
 
 // ---- screen ----
 static bool gFrameDirty = false;
