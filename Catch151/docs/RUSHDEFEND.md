@@ -65,7 +65,7 @@ Tilting, a gentle tilt settles yours under the nearest one in reach (`src/tiltsn
 in about 63% of the way in a seventh of a second, no faster than it walks. Tilting past 0.45, or away from it, it goes
 where it's tilted. A finger and the arrow keys put it exactly where they mean, so they aren't helped (Fedor: "using your
 finger or keyboard keys is MUCH more accurate and easier. It makes it less fun for those that are on a small device").
-`playerTilt()` says which it was (`tiltBySensor`: the Knomi's and the XL's accelerometer, a phone's in the browser; on a
+`playerTilt()` says which it was (`tiltBySensor`: the Knomi's accelerometer, a phone's in the browser; on a
 computer the arrow keys come the same way, told apart by `hostTiltIsSensor()`). The bot isn't snapped.
 Berry Drop (the berry), Volley Ball (where the ball comes down, `vbSnapX()`) and PikaSurf (the open lane, `surfSnapX()`)
 have it too, the same snap (Fedor: "Berry Defend's snap feels great. Lets follow that model to start"); not Reel
@@ -95,7 +95,7 @@ The person-like bot lost in wave 5 as Fedor did, so it's the one tuned for: hard
 challenging around 2 minutes"), and a careful player goes on past three
 (`a_person_on_a_small_screen_lasts_about_two_minutes_a_careful_player_longer`).
 
-Then Fedor, at wave 10 on the XL: "wave 10 might be actually impossible. I think all the waves despite how hard they
+Then Fedor, at wave 10: "wave 10 might be actually impossible. I think all the waves despite how hard they
 are should be 'possible' if you are on point and sharp", and "It would be great if you can stack specials, save them for
 a pinch, maybe waves 10 and on you can only beat with a special". He was right: two hits a second is about 30 a wave,
 and wave 9 needs about 30, wave 10 about 33, before any walking; growing on, by wave 19 even a perfect bot saving its
@@ -147,7 +147,7 @@ of the grass, the rest pushed back 40 px. Its knock-outs score but don't fill it
 its own type at its level (`rushSpecialMove()`), or its strongest. A finger on the bar while it fills steers as anywhere
 else; one that lets the special go doesn't.
 
-Full, it makes a moment of it (Fedor, after playing it on the XL: "the game is pretty intense and your finger is kind of
+Full, it makes a moment of it (Fedor, after playing it: "the game is pretty intense and your finger is kind of
 on the button sliding left to right and you kind of forget that you have this superpower ... it should be pretty exciting
 that you earned it, because it's really intense and you need to press it quickly in most cases"). Its move's name drops
 in from the top on a big move button in its type's colour and lands with a thump, the screen's edge glowing gold (red is
@@ -179,28 +179,19 @@ Fedor: "The game seems to start to lag around wave 9 or 10". Each wild one was d
 more of them by then (and more when they pile up); now `rdPmd()` writes the screen's pixels straight, and the berry pile
 too (`rdBerry()`, not Berry Match's turned pieces' sums for every cell).
 
-On the XL after (2026-12-06, 31889df, a bot game under `NOSAVE`, `FPS` and `PROF` every 15 s for five minutes: the careful
-bot, past wave 20 by then, the waves no longer growing after the 12th): 24.7 frames a second at first (35 to 37 ms a
-frame), 24.2 to 24.4 around waves 9 to 12 (38 to 39 ms), 23.0 to 23.7 to the end (40 to 42 ms). The slowest frames, 115
-to 146 ms, were the ones where a new line's two sprites (or a big one's) were unpacked together, every other wave: now
-one a frame at most (`rdSpritesFrame()`, `rdSpritesWarmOne()` in play too; Fedor: "Yes, smooth them out"), the others
-drawn from their thumbnails a frame or two meanwhile, and one that didn't load waits on its own, not holding up the rest.
-One sheet still unpacks in one go (40 to 150 ms), so a hiccup is shorter, not gone.
-
-Measured again on the XL after (01703eb; the slowest frame in a window after each moment, three times over, no bot): a
-quiet field 39 to 44 ms; a wave's start with a new line's sprites 42 to 72 ms (it was 115 to 146); the special let go 47
-to 86 ms; one kept, its banner, 117 to 150 ms. That last was the banner's thump flashing the whole screen white (a blend
-of all 217,000 pixels for a few frames): now only the banner flashes. The game's end screen draws at about 11 frames a
-second (90 ms): not looked at yet. No sprite failed
-to load; the PSRAM's largest free piece went as low as 850 KB, less than an Onix's or a Gyarados's sheet, which would
-have been drawn from its thumbnail then. The careful bot keeps the field thinner than a person being overrun does, so a
-crowd's worst isn't in these numbers.
+The slowest frames were the ones where a new line's two sprites (or a big one's) were unpacked together, every other
+wave, 115 to 146 ms on a test board: now one a frame at most (`rdSpritesFrame()`, `rdSpritesWarmOne()` in play too;
+Fedor: "Yes, smooth them out"), the others drawn from their thumbnails a frame or two meanwhile, and one that didn't
+load waits on its own, not holding up the rest: a wave's start 42 to 72 ms. One sheet still unpacks in one go (40 to
+170 ms, an Onix's 974 KB the longest), so a hiccup is shorter, not gone. The ready banner's thump flashed the whole
+screen white, a blend of all 217,000 pixels for a few frames (117 to 150 ms): now only the banner flashes (57 to 60 ms;
+the first of a game still 145, something done once, not found yet).
 
 ## Invisible ones (fixed 2026-12-06)
 
-Fedor's XL: "a bunch of invisible pokemon I couldn't see. They got past in the end. Sometimes my attack was hitting random
+Fedor: "a bunch of invisible pokemon I couldn't see. They got past in the end. Sometimes my attack was hitting random
 places". A wild one is drawn from its sprite sheet, unpacked into PSRAM (`rdSprite()`: ten slots); a big one's is up to
-970 KB (Onix, Gyarados), the rest about 270 KB, and the XL's PSRAM is in pieces beside the pet's, its visitors', the
+970 KB (Onix, Gyarados), the rest about 270 KB, and the PSRAM is in pieces beside the pet's, its visitors', the
 scene's picture and the screen. One that didn't load was drawn as nothing, but walked, was aimed at and got past; and the
 slot it was tried in, empty then, was picked again each frame, so it was never tried with more room. Now: no room, every
 sprite nothing in play needs goes and it's tried again; the ones nothing needs go at each wave too; still not, it's drawn
@@ -230,9 +221,8 @@ Mac's address on the phone. (Over plain http a phone won't share its tilt: a fin
 
 ## Not done
 
-- The README's pictures (`rushdefend.gif`, `rushdefend-end.png`) are from before the bar, the whole field's reach, the
-  berries and the name: to take again once the button's place is settled (its alt text still has the badge).
-- The music page (`web/music/`) still names the song Rush Defend until it's built again (`tools/build_music_page.sh`).
+- The first ready banner of a game takes 145 ms on a test board (the rest about 60), and a big one's sheet unpacked during
+  play up to 170 ms; the end screen draws at 11 frames a second.
 - The Knomi's numbers above are from before those changes too (the same drawing, less of it at the bottom).
 - The relay with game 9 isn't deployed: until it is, a best stays on the device (as the other games' do offline) and goes
   up on the next connect.

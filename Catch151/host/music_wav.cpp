@@ -31,7 +31,7 @@ static const char *const TRACK_WHERE[MUS_COUNT] = {
   "Travel: in the Cave", "Travel: in the Mansion", "Travel: in the Field",
   "Reel Fishing: at the pier, waiting for a bite", "Reel Fishing: a fish on the line", "Pinball", "BerryMatch", "Pic Snap",
   "Home in the holidays (1 December to 6 January), by day", "Home in the holidays, dusk to dawn: the same carol, slower",
-  "Rush Defend: a little faster each wave",
+  "Berry Defend: a little faster each wave",
 };
 
 static void put32(FILE *f, uint32_t v) { fwrite(&v, 4, 1, f); }
