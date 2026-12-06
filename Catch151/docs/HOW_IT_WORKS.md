@@ -73,6 +73,19 @@ Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, Berry
 
 At the end, **Play Again!** starts the same game again and the ✕ goes back to the games; a tap on the Repel bar under them opens the Repel's page on your Pokémon's card. Every second you actually play counts toward a Repel (see [Items](#items)): not the how-to card or the end, and only while you're touching, tilting or pressing keys, so sitting in the dungeon earns nothing. The games with a buddy count too.
 
+### Tilting
+
+Steering by tilting the device (the Knomi, or a phone on the web) is harder to do exactly than with a finger or the arrow keys, so Berry Drop, Volley Ball, PikaSurf and Berry Defend help: held level or tilted gently, what you steer settles onto the thing worth being under, about two-thirds of the way in a seventh of a second, so it's there in about half a second. It only reaches 34 px (on the 466 px screen), and never moves anything faster than it moves at full tilt. Tilting harder than about 13 degrees (0.45 of a full tilt), or more than a few degrees away from it, it goes where you tilt it. It takes away the back and forth of leaning, not the steering. A finger and the arrow keys put things exactly where they mean, so they aren't helped (`src/tiltsnap.h`; Berry Defend had it first, and Fedor: "Berry Defend's snap feels great. Lets follow that model").
+
+| Game | What it settles on |
+|---|---|
+| 🍓 **Berry Drop** | Under the falling berry |
+| 🏐 **Volley Ball** | Under where the ball will come down to your Pokémon, its curve and the walls included (nothing while it's on its way up to the net) |
+| 🏄 **PikaSurf** | The middle of the nearest lane the next row on the screen leaves open, never toward a rock |
+| 🛡️ **Berry Defend** | Under the nearest one in reach of the ridge |
+
+Reel Fishing's aim ring and a battle's Poké Ball steer by tilt as they always have, with no help.
+
 ### Reel Fishing
 
 Five casts off the end of the Beach's pier. The fish are the Beach's water Pokémon, seen as shadows, and each one weighs 0.8 to 1.2 times its Pokédex weight: the bigger its shadow, the heavier it is. The score is the total weight of the fish you land, and every one is let go.
@@ -167,7 +180,7 @@ A camera on Knomi Island. Ten places, two in each zone, and a wild Pokémon show
 Wild Pokémon rush out of the tall grass in waves for your berries, and your Pokémon holds the ridge in front of them. Until 2026-12-06 it was called Rush Defend. It's the tenth cartridge, beside Pic Snap on the Games menu's third page.
 
 - **The field:** the tall grass along the top, where they come out, a sandstone hill down the left and a lake down the right. Near the bottom a low ridge runs across: they mustn't cross it. Behind it, at the very bottom, a pile of Razz, Oran and Pinap Berries, what they're after. Your Pokémon walks along the bottom in front of it, with its back to you.
-- **Moving:** tilt the Knomi, or hold a finger to one side and your Pokémon walks toward it. On a computer, the left and right arrows. A phone tilts too, on the web. Tilting gently, your Pokémon settles under the nearest one within reach, as a finger would put it there; tilt harder, or away, to go somewhere else. A finger and the arrow keys aren't helped.
+- **Moving:** tilt the Knomi, or hold a finger to one side and your Pokémon walks toward it. On a computer, the left and right arrows. A phone tilts too, on the web. Tilting gently, your Pokémon settles under the nearest one within reach, as a finger would put it there; tilt harder, or away, to go somewhere else (see [Tilting](#tilting)). A finger and the arrow keys aren't helped.
 - **Attacking:** by itself, twice a second, straight up. A dotted line in your Pokémon's type colour runs up to a crosshair on the first one in its way, anywhere on the field once it's out of the grass. Your move's own pieces fly up the line (flames, water, sparks, leaves), the way they do in a battle. With nothing in its way, the line goes up to the grass in white.
 - **Who comes:** each wave comes out of the grass one at a time and walks down the field. Wave 1 is 6 basic Pokémon, always with Rattata's line; each wave brings 2 more, and walks a little faster. From wave 3 some are evolved ones (2 hits, two dots over them), one more each wave, and every 4th wave brings a big one: Snorlax, Tauros, Onix, Gyarados, Rhydon, Machamp, Exeggutor, Magmar or Electabuzz, slower but 8 hits, its HP bar under its feet. A new wave starts every 15 seconds, or sooner once the last one is cleared. Every other wave one of the three families in play is swapped for a new one.
 - **Hearts:** 3. Each one that crosses the ridge takes one, a big one two, and gets to the berries: a third of the pile goes. The screen's edge flashes red and its name shows (RATTATA GOT PAST!). The last heart gone ends the game.

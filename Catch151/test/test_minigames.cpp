@@ -261,6 +261,39 @@ TEST(surf, a_stall_does_not_crash_through_a_rock) {
   CHECK(s.rows[0].y > SURF_PET_Y);
 }
 
+// tilting the device, a gentle tilt settles yours in the middle of the nearest open lane (tiltsnap.h, Berry Defend's
+// snap), so a lean doesn't swing it to and fro across the lane; never toward a rock; the arrow keys and a finger aren't
+// snapped
+TEST(surf, a_gentle_tilt_settles_yours_in_the_open_lane) {
+  SurfState s;
+  surfStart(s, 7);
+  s.spawnIn = 1e9f;  // (no rows)
+  s.x = surfLaneX(1) + 20;
+  for (int i = 0; i < 120; i++) surfStep(s, SURF_FIXED_DT, 0);  // the keys, let go: it stays
+  CHECK(s.x == surfLaneX(1) + 20);
+  for (int i = 0; i < 72; i++) surfStep(s, SURF_FIXED_DT, 0, true);  // the tilt, held level: in the lane in 0.6 s
+  CHECK(fabsf(s.x - surfLaneX(1)) < 1);
+  s.x = surfLaneX(0) - 15;  // from either side
+  for (int i = 0; i < 72; i++) surfStep(s, SURF_FIXED_DT, 0, true);
+  CHECK(fabsf(s.x - surfLaneX(0)) < 1);
+  s.x = (surfLaneX(0) + surfLaneX(1)) / 2.0f;  // halfway between two: neither
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.x = surfLaneX(1) + 20;
+  s.rows[0] = { 380.0f, 2, { 0, 0, 0 }, true };  // a rock on screen coming up the middle lane: no pull into it
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.rows[0].y = 520;  // still under the screen's edge: not seen yet
+  CHECK(surfSnapX(s) == surfLaneX(1));
+  s.rows[0] = { 380.0f, 1, { 0, 0, 0 }, true };  // the left one blocked: the middle's open
+  CHECK(surfSnapX(s) == surfLaneX(1));
+  s.x = surfLaneX(0) + 10;  // and none into the blocked one
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.rows[0].on = false;
+  s.x = surfLaneX(1) + 20;
+  float was = s.x;
+  surfStep(s, SURF_FIXED_DT, 0.8f, true);  // tilting hard: its own speed, no more
+  CHECK(fabsf(s.x - (was + 0.8f * SURF_MOVE_V * SURF_FIXED_DT)) < 0.01f);
+}
+
 TEST(surf, the_record_and_its_reward) {
   Pet p;
   p.begin();

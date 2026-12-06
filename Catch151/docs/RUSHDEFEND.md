@@ -67,8 +67,10 @@ where it's tilted. A finger and the arrow keys put it exactly where they mean, s
 finger or keyboard keys is MUCH more accurate and easier. It makes it less fun for those that are on a small device").
 `playerTilt()` says which it was (`tiltBySensor`: the Knomi's and the XL's accelerometer, a phone's in the browser; on a
 computer the arrow keys come the same way, told apart by `hostTiltIsSensor()`). The bot isn't snapped.
-`tiltSnap()` takes any x and a target, for the other tilt games (Berry Drop, Volley Ball, Reel Fishing's aim, a
-battle's throw, PikaSurf).
+Berry Drop (the berry), Volley Ball (where the ball comes down, `vbSnapX()`) and PikaSurf (the open lane, `surfSnapX()`)
+have it too, the same snap (Fedor: "Berry Defend's snap feels great. Lets follow that model to start"); not Reel
+Fishing's aim ring nor a battle's throw (Fedor: "its good the way it is, nothing for the pokeball throw either").
+`docs/HOW_IT_WORKS.md`'s Tilting has them.
 
 ## Waves and difficulty
 
@@ -230,7 +232,6 @@ Mac's address on the phone. (Over plain http a phone won't share its tilt: a fin
 
 - The README's pictures (`rushdefend.gif`, `rushdefend-end.png`) are from before the bar, the whole field's reach, the
   berries and the name: to take again once the button's place is settled (its alt text still has the badge).
-- The tilt snap is only Berry Defend's so far: the other tilt games could take `tiltSnap()` the same way.
 - The music page (`web/music/`) still names the song Rush Defend until it's built again (`tools/build_music_page.sh`).
 - The Knomi's numbers above are from before those changes too (the same drawing, less of it at the bottom).
 - The relay with game 9 isn't deployed: until it is, a best stays on the device (as the other games' do offline) and goes

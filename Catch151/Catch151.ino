@@ -339,7 +339,8 @@ PmdMon visitPmd;
 float tiltBase = 0, tiltSmooth = 0, tiltOverride = 0;
 bool tiltForced = false, tiltAim = false;
 bool tiltBySensor = false;  // playerTilt()'s last steer was the device's tilt (the Knomi's, the XL's, a phone's): not a
-                            // finger or the keys. Rush Defend snaps a gentle one (tiltsnap.h)
+                            // finger or the keys. Berry Defend, Berry Drop, Volley Ball and PikaSurf snap a gentle
+                            // one (tiltsnap.h)
 #ifdef BOARD_KNOMI_V2
 KnomiAccel accel;
 #endif
@@ -3576,8 +3577,9 @@ void stepGame() {
   lastGameStep = now;
 
   float tilt = playerTilt();
-  gamePetX += tilt * 22.0f * k;
-  if (gamePetX < 90) gamePetX = 90;
+  gamePetX += tilt * 22.0f * k;  // (22 px every 85 ms at full tilt)
+  if (tiltBySensor) gamePetX = tiltSnap(gamePetX, ballX, tilt, k * 0.085f, 22.0f / 0.085f);  // a gentle tilt settles
+  if (gamePetX < 90) gamePetX = 90;                                                          // it under the berry
   if (gamePetX > 376) gamePetX = 376;
   gamePetVX = tilt;
 
@@ -4797,7 +4799,7 @@ void battleThrowStep(uint32_t now) {
   float dt = (now - last) / 1000.0f;
   last = now;
   if (dt > 0.2f) dt = 0.2f;
-  bBallX += playerTilt() * 280.0f * dt;
+  bBallX += playerTilt() * 280.0f * dt;  // (no tilt snap here: Fedor, "nothing for the pokeball throw")
   if (tiltAim) bBallX = battleFoeSway(now);
   if (bBallX < 70) bBallX = 70;
   if (bBallX > 396) bBallX = 396;
@@ -7216,7 +7218,7 @@ void renderSurf() {
     if (surfAcc > 0.12f) surfAcc = 0.12f;  // a stall (a flash save) must not crash you
     surfLast = now;
     while (surfAcc >= SURF_FIXED_DT && !surf.dead) {
-      surfStep(surf, SURF_FIXED_DT, tilt);
+      surfStep(surf, SURF_FIXED_DT, tilt, !surfBot && tiltBySensor);  // (a gentle tilt settles it in the open lane)
       surfAcc -= SURF_FIXED_DT;
     }
     if (surf.dead && surfDuel) {
@@ -9679,8 +9681,10 @@ void vbTick(uint32_t now) {
   } else if (wasPressed) {
     float k = dt * 14 > 1 ? 1 : dt * 14;
     vbPadX += (tXl - vbPadX) * k;
-  } else {
-    vbPadX += playerTilt() * 430.0f * dt;
+  } else {  // a gentle tilt settles it under where the ball's coming down (tiltsnap.h, volley.h vbSnapX())
+    float tilt = playerTilt();
+    vbPadX += tilt * VB_PAD_V * dt;
+    if (tiltBySensor && vbPhase == VB_PLAY) vbPadX = tiltSnap(vbPadX, vbSnapX(vbBall), tilt, dt, VB_PAD_V);
   }
   if (vbPadX < VB_LEFT) vbPadX = VB_LEFT;
   if (vbPadX > VB_RIGHT) vbPadX = VB_RIGHT;

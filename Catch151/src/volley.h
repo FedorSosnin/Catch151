@@ -15,6 +15,7 @@
 #define VB_SPIN_DEG_MS 0.15f // the ball in flight turns slowly: under half a turn a second
 #define VB_GROUND_Y 392     // where the Pokemon stands: on the field, below the horizon, as in Berry Drop
 #define VB_PADDLE_HALF 46   // half the paddle's width (the Pokemon)
+#define VB_PAD_V 430.0f     // px/s the paddle moves at full tilt
 #define VB_BALL_R 32        // the ball's radius on screen: touching the paddle with its edge counts
 #define VB_SPEED0 160.0f    // px/s at the first serve
 #define VB_SPEED_MAX 700.0f
@@ -52,9 +53,9 @@ inline VbBall vbServe(float paddleX, float speed, float lean) {
 
 enum VbEvent : uint8_t { VB_NONE, VB_WALL, VB_HIT, VB_MISSED, VB_OVER_NET };
 
-// one step: walls, the paddle, a miss, or over the net to the buddy
-inline VbEvent vbStep(VbBall &b, float dt, float paddleX) {
-  // it speeds up a little all the time; the curve only turns it
+// the flight alone for dt s: it speeds up a little all the time, the curve only turns it, and the walls send it back.
+// Its new speed; wall: it came off one
+inline float vbFly(VbBall &b, float dt, bool &wall) {
   float s = vbSpeed(b) + VB_RAMP * dt;
   if (s > VB_SPEED_MAX) s = VB_SPEED_MAX;
   float vmax = s * 0.8f;  // it bends, it doesn't fly flat
@@ -64,10 +65,18 @@ inline VbEvent vbStep(VbBall &b, float dt, float paddleX) {
   b.vy = (b.vy < 0 ? -1 : 1) * sqrtf(s * s - b.vx * b.vx);
   b.x += b.vx * dt;
   b.y += b.vy * dt;
-  VbEvent ev = VB_NONE;
+  wall = false;
   // a wall takes the spin off the other way, so the ball doesn't hug it
-  if (b.x < VB_LEFT) { b.x = 2 * VB_LEFT - b.x; b.vx = -b.vx; b.ax = -b.ax; ev = VB_WALL; }
-  if (b.x > VB_RIGHT) { b.x = 2 * VB_RIGHT - b.x; b.vx = -b.vx; b.ax = -b.ax; ev = VB_WALL; }
+  if (b.x < VB_LEFT) { b.x = 2 * VB_LEFT - b.x; b.vx = -b.vx; b.ax = -b.ax; wall = true; }
+  if (b.x > VB_RIGHT) { b.x = 2 * VB_RIGHT - b.x; b.vx = -b.vx; b.ax = -b.ax; wall = true; }
+  return s;
+}
+
+// one step: walls, the paddle, a miss, or over the net to the buddy
+inline VbEvent vbStep(VbBall &b, float dt, float paddleX) {
+  bool wall;
+  float s = vbFly(b, dt, wall);
+  VbEvent ev = wall ? VB_WALL : VB_NONE;
   if (b.vy < 0 && b.y < VB_TOP) return VB_OVER_NET;
   if (b.vy > 0 && b.y >= VB_PADDLE_Y) {
     float off = b.x - paddleX;
@@ -85,6 +94,20 @@ inline VbEvent vbStep(VbBall &b, float dt, float paddleX) {
     if (b.y > VB_PADDLE_Y + 40) return VB_MISSED;  // past the paddle: a point for the buddy
   }
   return ev;
+}
+
+// where a gentle tilt settles the paddle (tiltsnap.h): under where the ball will come down to it, curve, walls and all
+// (NAN: it's on its way up to the net, or already past the paddle). It flies on in VB_LAND_DT steps, as far as 4 s
+#define VB_LAND_DT (1.0f / 60)
+inline float vbSnapX(VbBall b) {
+  if (b.vy <= 0 || b.y >= VB_PADDLE_Y) return NAN;
+  bool wall;
+  for (int i = 0; i < 240; i++) {
+    float left = (VB_PADDLE_Y - b.y) / b.vy;  // (the last bit exactly)
+    vbFly(b, left < VB_LAND_DT ? left : VB_LAND_DT, wall);
+    if (b.y >= VB_PADDLE_Y - 0.01f) return b.x;
+  }
+  return NAN;
 }
 
 // over the net: how it comes into the buddy's screen (they face you: left and right swap)

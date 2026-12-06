@@ -2,7 +2,11 @@
 // when the tilt is gentle, as a finger or the arrow keys put it there exactly (Fedor, 2026-12-06: "using your finger or
 // keyboard keys is MUCH more accurate and easier. It makes it less fun for those that are on a small device. Maybe this
 // is something that we need to incorporate in all of our games that include tilt"). Only for tilt: a finger and the
-// keys steer as they did. Rush Defend's first (rushdefend.h rdStep()); the other tilt games can use it the same way.
+// keys steer as they did. Berry Defend had it first (rushdefend.h rdStep()); Berry Drop (under the berry), Volley Ball
+// (under where the ball comes down, volley.h vbSnapX()) and PikaSurf (into the open lane, surf.h surfSnapX()) have it
+// too, the same snap (Fedor, the same day: "Berry Defend's snap feels great. Lets follow that model to start"). Not
+// Reel Fishing's aim ring nor a battle's Poke Ball throw (Fedor: "Lets remove this from Reel Fishing, its good the way
+// it is, nothing for the pokeball throw either").
 #pragma once
 #include <math.h>
 

@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "tiltsnap.h"
 // PikaSurf: rules without hardware (test/test_minigames.cpp). Logical pixels of the 466 canvas and seconds.
 // Your Pokemon surfs down the screen on a board, near the top, and the water rushes up past it. Rocks come
 // up from the bottom in rows across three lanes, one or two to a row (never all three), faster and closer
@@ -196,8 +197,23 @@ inline void surfPikaStep(SurfState &s, float dt) {
   s.pikaX = nx;
 }
 
-// one step: tilt -1..1 steers yours. A stall (flash save) must not kill: the step is clamped.
-inline void surfStep(SurfState &s, float dt, float tilt) {
+// where a gentle tilt settles yours (tiltsnap.h): the middle of the lane nearest it that the next row on screen leaves
+// open (any lane, with none on screen), if that's within TILT_SNAP_R; NAN none. Never toward a rock: a lane it's
+// blocking isn't one, and from beside a rock the open lane's too far to pull
+inline float surfSnapX(const SurfState &s) {
+  const SurfRow *r = surfNextRow(s, SURF_PET_Y, SURF_SEEN_Y + SURF_ROCK_HALF_H - SURF_PET_Y, SURF_PET_HALF_H);
+  float best = NAN, bd = TILT_SNAP_R;
+  for (int i = 0; i < 3; i++) {
+    if (r && (r->lanes >> i & 1)) continue;
+    float d = fabsf(surfLaneX(i) - s.x);
+    if (d < bd) bd = d, best = (float)surfLaneX(i);
+  }
+  return best;
+}
+
+// one step: tilt -1..1 steers yours; snap: it's the device's tilt, and a gentle one settles yours in the open lane.
+// A stall (flash save) must not kill: the step is clamped.
+inline void surfStep(SurfState &s, float dt, float tilt, bool snap = false) {
   if (s.dead) return;
   if (dt > 0.12f) dt = 0.12f;
   s.t += dt;
@@ -205,6 +221,7 @@ inline void surfStep(SurfState &s, float dt, float tilt) {
   float v = surfSpeed(s.t);
   s.dist += v * dt;
   s.x += tilt * SURF_MOVE_V * dt;
+  if (snap) s.x = tiltSnap(s.x, surfSnapX(s), tilt, dt, SURF_MOVE_V);
   if (s.x < SURF_X_MIN) s.x = SURF_X_MIN;
   if (s.x > SURF_X_MAX) s.x = SURF_X_MAX;
   for (auto &r : s.rows) {
