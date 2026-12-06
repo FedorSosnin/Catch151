@@ -180,7 +180,10 @@ too (`rdBerry()`, not Berry Match's turned pieces' sums for every cell).
 On the XL after (2026-12-06, 31889df, a bot game under `NOSAVE`, `FPS` and `PROF` every 15 s for five minutes: the careful
 bot, past wave 20 by then, the waves no longer growing after the 12th): 24.7 frames a second at first (35 to 37 ms a
 frame), 24.2 to 24.4 around waves 9 to 12 (38 to 39 ms), 23.0 to 23.7 to the end (40 to 42 ms). The slowest frames, 115
-to 146 ms, are the ones where a new line's two sprites (or a big one's) are unpacked, every other wave. No sprite failed
+to 146 ms, were the ones where a new line's two sprites (or a big one's) were unpacked together, every other wave: now
+one a frame at most (`rdSpritesFrame()`, `rdSpritesWarmOne()` in play too; Fedor: "Yes, smooth them out"), the others
+drawn from their thumbnails a frame or two meanwhile, and one that didn't load waits on its own, not holding up the rest.
+One sheet still unpacks in one go (40 to 150 ms), so a hiccup is shorter, not gone. No sprite failed
 to load; the PSRAM's largest free piece went as low as 850 KB, less than an Onix's or a Gyarados's sheet, which would
 have been drawn from its thumbnail then. The careful bot keeps the field thinner than a person being overrun does, so a
 crowd's worst isn't in these numbers.

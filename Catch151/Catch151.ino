@@ -6862,7 +6862,7 @@ void rdEvents(uint32_t ev) {
   if (!ev) return;
   uint32_t now = millis();
   char b[64];
-  if (ev & (RDE_WAVE | RDE_LINES)) rdSpritesWarm(rd);  // (a wave's big one and a new line, before they come out)
+  if (ev & (RDE_WAVE | RDE_LINES)) rdSpritesTrim(rd);  // (room for a wave's big one and a new line: loaded one a frame)
   if (ev & RDE_WAVE) {
     snprintf(b, sizeof(b), T(S_RD_WAVE_FMT), (unsigned)rd.wave);
     rushSay(b, 0, 1);
@@ -6942,6 +6942,7 @@ void renderRush() {
     closeRush();
     return;
   }
+  rdSpritesFrame();  // (one sprite may be unpacked this frame)
   uint32_t now = millis();
   float dt = (now - rdLast) / 1000.0f;
   rdLast = now;
@@ -6959,7 +6960,7 @@ void renderRush() {
 #if HAS_MUSIC
   musicTempo(1.0f + (rd.wave > 12 ? 12 : rd.wave) * 0.015f);  // its song a little faster each wave
 #endif
-  if (introUp() && !introCardDropping()) rdSpritesWarmOne(rd);  // the sprites, one a frame under the landed card
+  if (!introCardDropping()) rdSpritesWarmOne(rd);  // the sprites in play, one a frame: under the landed card, at a wave's start
   if (introCardDropping() && !rdPicsReady()) {
     rdWaiting();  // (the scene painted once the card has landed: painted at once, it held the card's first frame)
   } else {

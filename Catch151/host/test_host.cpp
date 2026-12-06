@@ -1098,6 +1098,8 @@ static void testGame() {
         CHECK(differ > 200);
         hostSerialPush("RDNOSPRITES");  // (loading again)
         runTicks(50);
+        extern uint8_t rdLoadsMost;  // one sprite unpacked a frame at most: a wave's start was a stutter of three
+        CHECK(rdLoadsMost == 1);
       }
       rd.hearts = 1;  // the last heart, and one at the ridge
       for (RdFoe &e : rd.f)

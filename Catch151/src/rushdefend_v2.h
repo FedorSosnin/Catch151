@@ -224,14 +224,24 @@ static void rdSpritesTrim(const RdState &s) {
 // it's tried again; still not, nullptr, and it's drawn from its thumbnail (rdDraw()). Before, one that didn't load was
 // drawn as nothing and never tried again with more room: Fedor's XL (2026-12-06), "a bunch of invisible pokemon I
 // couldn't see. They got past in the end. Sometimes my attack was hitting random places"
-static uint32_t rdLoadFailT = 0;
+static uint32_t rdLoadFailT = 0;  // when rdLoadFailDex's last didn't load: not tried again for half a second
+static int16_t rdLoadFailDex = 0;
+static bool rdLoadWaits(int16_t dex) { return dex == rdLoadFailDex && rdLoadFailT && millis() - rdLoadFailT < 500; }
+// one sprite unpacked a frame at most: each is 40 to 150 ms on the XL, and a wave's start unpacked a new line's two and
+// its big one in one frame, a stutter of 0.1 to 0.15 s every other wave (measured 2026-12-06; Fedor: "Yes, smooth them
+// out"). The rest wait a frame or two, drawn from their thumbnails meanwhile
+static uint8_t rdLoadsLeft = 1, rdLoadsNow = 0;
+uint8_t rdLoadsMost = 0;  // the most unpacked in one frame (the host test)
+static void rdSpritesFrame() { rdLoadsLeft = 1, rdLoadsNow = 0; }
 static PmdMon *rdSprite(const RdState &s, int16_t dex) {
   for (int i = 0; i < RD_MONS; i++)
     if (rdMonDex[i] == dex && rdMons[i].loaded) {
       rdMonUsed[i] = ++rdMonTick;
       return &rdMons[i];
     }
-  if (rdNoSprites || (rdLoadFailT && millis() - rdLoadFailT < 500)) return nullptr;  // (not again every frame)
+  if (rdNoSprites || !rdLoadsLeft || rdLoadWaits(dex)) return nullptr;  // (one that didn't load: not again every frame)
+  rdLoadsLeft--;
+  if (++rdLoadsNow > rdLoadsMost) rdLoadsMost = rdLoadsNow;
   for (int round = 0; round < 2; round++) {
     int slot = -1;
     for (int i = 0; i < RD_MONS; i++) {
@@ -251,22 +261,15 @@ static PmdMon *rdSprite(const RdState &s, int16_t dex) {
     if (round == 0) rdSpritesTrim(s);
   }
   rdLoadFailT = millis() | 1;
+  rdLoadFailDex = dex;
 #if defined(ARDUINO) && !defined(BOARD_HOST)
   Serial.printf("rushdefend: #%d's sprite didn't load (PSRAM free %u, largest %u): its thumbnail\n", (int)dex,
                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
 #endif
   return nullptr;
 }
-// the lines in play and the wave's big one, loaded before they come out (at the start, a new wave, a line swapped);
-// first, the ones nothing needs now go, so there's room
-static void rdSpritesWarm(const RdState &s) {
-  rdSpritesTrim(s);
-  for (uint8_t l : s.lines) rdSprite(s, RD_LINES[l].basic), rdSprite(s, RD_LINES[l].evo);
-  if (s.waveBigDex) rdSprite(s, s.waveBigDex);
-}
-
-// ...or the first of them not loaded yet: one a frame under the how-to card, so it stays smooth (on the Knomi a sprite
-// takes a frame or so to load)
+// the lines in play and the wave's big one, loaded before they come out: the first of them not loaded yet, one a frame
+// (rdSprite()), under the how-to card and in play (at a wave's start, the ones nothing needs now go first: rdSpritesTrim())
 static void rdSpritesWarmOne(const RdState &s) {
   int16_t want[2 * RD_LINES_ON + 1];
   int n = 0;
@@ -275,7 +278,7 @@ static void rdSpritesWarmOne(const RdState &s) {
   for (int i = 0; i < n; i++) {
     bool have = false;
     for (int k = 0; k < RD_MONS; k++) have = have || (rdMonDex[k] == want[i] && rdMons[k].loaded);
-    if (!have) {
+    if (!have && !rdLoadWaits(want[i])) {  // (one that didn't load waits: the next one meanwhile)
       rdSprite(s, want[i]);
       return;
     }
