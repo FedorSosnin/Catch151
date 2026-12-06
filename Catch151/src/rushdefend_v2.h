@@ -290,8 +290,11 @@ static void rdPmd(const PmdMon &m, uint8_t act, int cx, int feet, int sc, uint32
   uint8_t fi = pmdFrameAt(pa, t, true);
   const uint8_t *fr = pa.data + (uint32_t)fi * pa.w * pa.h;
   int x0 = SNAP2(cx - pa.w * sc / 2), y0 = SNAP2(feet - pmdFrameRise(pa, fi, sc));
+  // straight into the screen's pixels: a fillRect a pixel was most of a frame with twenty out (Fedor, waves 9 and 10:
+  // "The game seems to start to lag")
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   const uint16_t white = 0xFFFF;
+  const bool solid = a >= 256;
   for (int r = 0; r < pa.h; r++) {
     const uint8_t *row = fr + r * pa.w;
     int yy = y0 + r * sc;
@@ -302,16 +305,15 @@ static void rdPmd(const PmdMon &m, uint8_t act, int cx, int feet, int sc, uint32
       uint16_t col = m.pal[k];
       if (fl) col = v2Blend(col, white, fl);
       int xx = x0 + c * sc;
-      if (a >= 256) {
-        gfx->fillRect(xx, yy, sc, sc, col);
-        continue;
-      }
-      for (int dy = 0; dy < sc; dy++)
+      for (int dy = 0; dy < sc; dy++) {
+        int py = yy + dy;
+        if (py < 0 || py >= V2_W) continue;
+        uint16_t *line = fb + py * V2_W;
         for (int dx = 0; dx < sc; dx++) {
-          int px = xx + dx, py = yy + dy;
-          if (px < 0 || py < 0 || px >= V2_W || py >= V2_W) continue;
-          fb[py * V2_W + px] = v2Blend(fb[py * V2_W + px], col, a);
+          int px = xx + dx;
+          if (px >= 0 && px < V2_W) line[px] = solid ? col : v2Blend(line[px], col, a);
         }
+      }
     }
   }
 }
@@ -337,9 +339,28 @@ static const int16_t RD_PILE[][2] = {
   { 191, 460 }, { 219, 460 }, { 247, 460 }, { 275, 460 },                                                          // front
 };
 #define RD_PILE_N (int)(sizeof(RD_PILE) / sizeof(RD_PILE[0]))
+// a berry, its middle at (cx, cy): its 18 x 18 icon in 2 px cells, straight into the screen's pixels (each frame: Berry
+// Match's turned pieces' sums for every cell were too slow for nineteen)
+static void rdBerry(uint8_t kind, int cx, int cy) {
+  static const char *const *const SPR[3] = { SPR_HOME_FOOD, SPR_BERRY_ORAN, SPR_BERRY_PINAP };
+  const char *const *spr = SPR[kind % 3];
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const int x0 = SNAP2(cx - HOME_ICON_N), y0 = SNAP2(cy - HOME_ICON_N);
+  for (int j = 0; j < HOME_ICON_N; j++) {
+    int y = y0 + 2 * j;
+    if (y < 0 || y + 1 >= V2_W) continue;
+    uint16_t *a = fb + y * V2_W, *b = a + V2_W;
+    for (int i = 0; i < HOME_ICON_N; i++) {
+      int k = charKey(spr[j][i], false), x = x0 + 2 * i;
+      if (k < 0 || x < 0 || x + 1 >= V2_W) continue;
+      uint16_t c = spriteColor((char)k);
+      a[x] = a[x + 1] = b[x] = b[x + 1] = c;
+    }
+  }
+}
 static void rdBerryPile(uint8_t hearts) {
   int keep = hearts >= RD_HEARTS ? RD_PILE_N : RD_PILE_N * hearts / RD_HEARTS;
-  for (int i = RD_PILE_N - keep; i < RD_PILE_N; i++) bmPiece((uint8_t)(1 + (i * 2 + i / 5) % 3), RD_PILE[i][0], RD_PILE[i][1], 0, 2.0f);
+  for (int i = RD_PILE_N - keep; i < RD_PILE_N; i++) rdBerry((uint8_t)((i * 2 + i / 5) % 3), RD_PILE[i][0], RD_PILE[i][1]);
 }
 
 // ===================================================================== the bits on top
@@ -443,10 +464,11 @@ static void rdRing(const RdBox &b, int out, uint16_t col, float k) {
     gfx->drawRoundRect(b.x - out - i, b.y - out - i, w, h, r, c);
   }
 }
-// filling: the button greyed, its type's colour coming in from the left, the name dim; full: the move's button, a glow
-// beating round it; pop: how much bigger it is now (its landing, a nudge), ring: a ring going out from it (0..1; <0 none)
+// filling: the button greyed, its type's colour coming in from the left, the name dim; one kept: the move's button, a
+// glow beating round it, with how many are kept (x2, x3) and a strip filling toward the next along its foot; pop: how much
+// bigger it is now (its landing, a nudge), ring: a ring going out from it (0..1; <0 none)
 static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, bool ready, uint32_t now, float pop = 0,
-                         float ring = -1) {
+                         float ring = -1, uint8_t kept = 1) {
   RdBox b = rdBtnBox(at);
   const uint16_t col = TYPE_ACCENT[ty < TY_COUNT ? ty : 0];
   if (ready) {
@@ -461,6 +483,22 @@ static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, b
       gfx->drawRoundRect(b.x - 7 - p - k, b.y - 7 - p - k, b.w + 14 + 2 * (p + k), b.h + 14 + 2 * (p + k), 13, g);
     v2Button(b.x, b.y, b.w, b.h, col);
     rdBtnName(name, b, UI_WHITE);
+    if (kept < RD_CHARGES && fill > 0) {  // toward the next one
+      int w = (int)((b.w - 16) * (fill > 1 ? 1 : fill));
+      gfx->fillRect(b.x + 8, b.y + b.h - 7, b.w - 16, 3, v2Blend(col, V2_RIM, 110));
+      if (w > 0) gfx->fillRect(b.x + 8, b.y + b.h - 7, w, 3, v2Blend(col, UI_WHITE, 170));
+    }
+    if (kept >= 2) {  // how many kept: a gold tag on its top edge
+      char t[4];
+      snprintf(t, sizeof(t), "x%u", (unsigned)kept);
+      int tw = textW(t, 2) + 10, tx = b.x + b.w / 2 - tw / 2, ty = b.y - 14;
+      gfx->fillRoundRect(tx - 2, ty - 2, tw + 4, 24, 8, V2_RIM);
+      gfx->fillRoundRect(tx, ty, tw, 20, 6, C565(0xf2, 0xc2, 0x30));
+      gfx->setTextColor(C565(0x1b, 0x1b, 0x25));
+      setSize(2);
+      setCur(tx + 5, ty + 3);
+      printT(t);
+    }
     return;
   }
   gfx->fillRoundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 10, V2_RIM);
@@ -492,10 +530,11 @@ static void rdHud(const RdState &s) {
 #define RD_RB_W 320                // the banner: under the score and the hearts, inside the round screen
 #define RD_RB_H 78
 #define RD_RB_Y 74
-#define RD_RB_DROP 0.18f           // falling in, faster and faster...
-#define RD_RB_THUMP 0.14f          // ...landing: squashed a little, then back
-#define RD_RB_FLY 1.15f            // ...held till then, then flying down into its button...
-#define RD_RB_LAND 1.42f           // ...landing in it
+// (half as long as first: "The special available message blocks the screen just a bit too long. lets half it")
+#define RD_RB_DROP 0.12f           // falling in, faster and faster...
+#define RD_RB_THUMP 0.08f          // ...landing: squashed a little, then back
+#define RD_RB_FLY 0.56f            // ...held till then, then flying down into its button...
+#define RD_RB_LAND 0.71f           // ...landing in it
 #define RD_RB_POP 0.32f            // the button's jump as it lands (and at a nudge)
 static void rdBanner(int x, int y, int w, int h, uint16_t col) {  // a move button's look (v2Button's), big
   gfx->fillRoundRect(x - 3, y - 3, w + 6, h + 6, 12, V2_RIM);
@@ -503,11 +542,14 @@ static void rdBanner(int x, int y, int w, int h, uint16_t col) {  // a move butt
   gfx->fillRect(x + 8, y + 4, w - 16, 5, v2Blend(col, UI_WHITE, 90));
   gfx->fillRect(x + 8, y + h - 7, w - 16, 3, v2Blend(col, V2_RIM, 60));
 }
-static void rdReadyFx(const RdState &s, const char *name, const char *sub, uint8_t btnAt) {
+static void rdReadyFx(const RdState &s, const char *spName, const char *sub, uint8_t btnAt) {
   const float t = s.readyT;
+  char name[24];  // a second or third kept: HYDRO PUMP x2
+  if (s.charges >= 2) snprintf(name, sizeof(name), "%s x%u", spName, (unsigned)s.charges);
+  else snprintf(name, sizeof(name), "%s", spName);
   if (t <= 0 || t >= RD_RB_LAND || s.phase != RDP_PLAY) return;
   const uint16_t col = TYPE_ACCENT[s.spType < TY_COUNT ? s.spType : 0];
-  if (t < 0.7f) fsRimGlow(0xFFD24A, (int)(210 * (1 - t / 0.7f)), 40);  // (gold: a red edge is one getting past)
+  if (t < 0.4f) fsRimGlow(0xFFD24A, (int)(210 * (1 - t / 0.4f)), 40);  // (gold: a red edge is one getting past)
   float x = CX - RD_RB_W / 2, y = RD_RB_Y, w = RD_RB_W, h = RD_RB_H;
   if (t < RD_RB_DROP) {
     float k = t / RD_RB_DROP;
@@ -521,11 +563,11 @@ static void rdReadyFx(const RdState &s, const char *name, const char *sub, uint8
     const RdBox b = rdBtnBox(btnAt);
     x += (b.x - x) * k, y += (b.y - y) * k, w += (b.w - w) * k, h += (b.h - h) * k;
   }
-  if (t >= RD_RB_DROP && t < RD_RB_DROP + 0.12f)  // the thump: the screen flashes white
-    fsBlend(0, 0, V2_W - 1, V2_W - 1, 0xFFFFFF, (int)(110 * (1 - (t - RD_RB_DROP) / 0.12f)));
+  if (t >= RD_RB_DROP && t < RD_RB_DROP + 0.1f)  // the thump: the screen flashes white
+    fsBlend(0, 0, V2_W - 1, V2_W - 1, 0xFFFFFF, (int)(110 * (1 - (t - RD_RB_DROP) / 0.1f)));
   rdBanner((int)x, (int)y, (int)w, (int)h, col);
-  if (t >= 0.4f && t < 0.85f) {  // a shine sweeping across it, leaning
-    int sx = (int)(x - 40 + (w + 80) * (t - 0.4f) / 0.45f);
+  if (t >= 0.22f && t < 0.5f) {  // a shine sweeping across it, leaning
+    int sx = (int)(x - 40 + (w + 80) * (t - 0.22f) / 0.28f);
     for (int yy = (int)y + 2; yy < (int)(y + h) - 2; yy += 2) {
       int ox = sx + ((int)(y + h) - yy) / 2, x0 = ox < (int)x + 4 ? (int)x + 4 : ox, x1 = ox + 14 > (int)(x + w) - 5 ? (int)(x + w) - 5 : ox + 14;
       if (x1 > x0) fsBlend(x0, yy, x1, yy + 1, 0xFFFFFF, 110);
@@ -660,7 +702,7 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
     rdPmd(me, act, mx, RD_ME_Y, RD_SC, now);
     head = RD_ME_Y - tall;
   }
-  if (s.meter >= RD_METER) {  // ready: it sparkles
+  if (s.charges) {  // one kept: it sparkles
     for (int i = 0; i < 3; i++) {
       uint32_t beat = (now + i * 400) % 1200;
       int r = beat < 300 ? 6 * beat / 300 : beat < 600 ? 6 : beat < 900 ? 6 * (900 - beat) / 300 : 0;
@@ -704,17 +746,18 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
     fsSay(say, CX, y, SAYC[sayCol & 3], (int)textW(say, 3) <= 400 ? 3 : 2);  // (a long name: smaller)
   }
   rdHud(s);
-  // the button: landing from the banner with a jump and a ring; then the same at each nudge (rdStep()'s RDE_NUDGE)
-  float pop = 0, ring = -1, since = -1;
+  // the button: landing from the banner with a jump and a ring; then the same at each nudge (rdStep()'s RDE_NUDGE: one
+  // kept, and one near the ridge)
+  float pop = 0, ring = -1, since = -1, big = 0.28f;
   if (s.readyT >= RD_RB_LAND && s.readyT < RD_RB_LAND + RD_RB_POP) since = s.readyT - RD_RB_LAND;
-  else if (s.readyT >= RD_NUDGE_S && fmodf(s.readyT, RD_NUDGE_S) < RD_RB_POP) since = fmodf(s.readyT, RD_NUDGE_S);
+  else if (s.nudgeT > 0 && s.nudgeT < RD_RB_POP) since = s.nudgeT, big = 0.2f;
   if (since >= 0) {
     float k = since / RD_RB_POP;
-    pop = (s.readyT < RD_NUDGE_S ? 0.28f : 0.2f) * sinf(k * 3.14159f);
+    pop = big * sinf(k * 3.14159f);
     ring = k;
   }
-  const bool ready = s.meter >= RD_METER && s.phase == RDP_PLAY;
-  rdSpecialBtn(btnAt, s.meter / (float)RD_METER, s.spType, spName, ready, now, pop, ring);
+  const bool ready = s.charges && s.phase == RDP_PLAY;
+  rdSpecialBtn(btnAt, s.meter / (float)RD_METER, s.spType, spName, ready, now, pop, ring, s.charges);
   if (ready) rdReadyFx(s, spName, spSub, btnAt);
 }
 

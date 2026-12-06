@@ -1069,13 +1069,13 @@ static void testGame() {
       int out = 0;
       for (const RdFoe &e : rd.f) out += e.on;
       CHECK(out == rd.waveSpawned);
-      tapAt(233, 427);  // the special's bar under yours, still filling: nothing
+      tapAt(410, 232);  // the special's bar over the lake, still filling: nothing
       CHECK(rd.specials == 0);
       hostSerialPush("RDFULL");
       runTicks(200);
-      CHECK(rd.meter == RD_METER);
-      tapAt(233, 427);  // full, it's the move's button: the special
-      CHECK(rd.meter == 0 && rd.specials == 1);
+      CHECK(rd.charges == 1);  // one special kept
+      tapAt(410, 232);  // full, it's the move's button: the special
+      CHECK(rd.charges == 0 && rd.specials == 1);
       runTicks(1200);
       {  // one whose sprite won't load (no room for it: RDNOSPRITES) is still drawn, from its thumbnail: never unseen
          // (Fedor's XL: "a bunch of invisible pokemon I couldn't see. They got past in the end")

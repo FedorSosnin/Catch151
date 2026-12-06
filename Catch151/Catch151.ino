@@ -393,10 +393,14 @@ uint8_t rdTypesMode = RD_TYPES;        // RDTYPES n on the console: the matchups
 uint8_t rdSpMove = 0;                  // yours' special (MOVE_TBL): rushSpecialMove()
 uint32_t rdSayT = 0, rdSayMs = 1300;   // the word over the field (rushSay())
 char rdSayBuf[64] = "";
+struct RdWord { char text[64]; uint8_t col, rank; uint32_t ms; };
+RdWord rdWords[3];                     // ...the ones waiting their turn (rushSay())
+uint8_t rdWordsN = 0;
 uint8_t rdSayCol = 0, rdSayRank = 0;
 bool rdUseShown = false;               // the special's first time ready this game: how to let it go, not just READY
 StrId rdReadySub = S_RD_READY;         // ...the words under its move's name as it drops in (rdReadyFx())
-uint8_t rdBtnAt = 0;                   // the special's button: under yours (0), on the hill (1), over the lake (2): RDBTN n
+uint8_t rdBtnAt = 2;                   // the special's button: over the lake (2: Fedor's pick, the berry pile clear of it),
+                                       // under yours (0), on the hill (1): RDBTN n
 bool rdBtnTouch = false;               // this finger came down on the special's button: it doesn't steer
 uint32_t fishBotT = 0;
 uint32_t gBacklightFlashUntil = 0;     // the Knomi's backlight to full until then (the bite; too tight)
@@ -1674,7 +1678,7 @@ void handleSerial() {
     if (rdNoSprites) rdSpritesFree();
     Serial.printf("rdnosprites=%d\n", rdNoSprites ? 1 : 0);
     Serial.println("DONE");
-  } else if (line == "RDFULL" && pet.noSave) {  // Rush Defend: the special's meter full now (testing, pictures)
+  } else if (line == "RDFULL" && pet.noSave) {  // Rush Defend: one more special kept now (testing, pictures)
     if (rdOpen) rdEvents(rdFill(rd));
     Serial.println("DONE");
   } else if (line.startsWith("RDWAVE ") && pet.noSave) {  // Rush Defend: wave n comes next, now (testing, pictures)
@@ -6812,6 +6816,7 @@ void startRush() {
   rdBotState = RdBot();
   rdBotRnd = esp_random() | 1;
   rdSayT = 0;
+  rdWordsN = 0;
   rdUseShown = false;
   // the sprites of the lines in play load under the how-to card, one a frame once it's landed (renderRush())
 }
@@ -6823,16 +6828,33 @@ void closeRush() {
   gBacklightFlashUntil = 0;
 }
 
-// a word over the field for a moment (WAVE 3, A BIG ONE!, GOT PAST!, its move's name), one at a time, the newer
-// one taking the place of a less pressing one
+// a word over the field for a moment (WAVE 3, A BIG ONE!, RATTATA GOT PAST!, WAVE 2 CLEAR!, its move's name), one at
+// a time: a more pressing one takes its place, a less pressing one waits its turn (up to three; before, it was dropped,
+// and a wave's clear under another wasn't said: Fedor, "It should say that every time")
 static void rushSay(const char *s, uint8_t col, uint8_t rank, uint32_t ms = 1300) {
   uint32_t now = millis();
-  if (rdSayT && now - rdSayT < rdSayMs && rank < rdSayRank) return;
+  if (rdSayT && (int32_t)(now - rdSayT) < (int32_t)rdSayMs && rank < rdSayRank) {
+    if (rdWordsN < 3) {
+      RdWord &w = rdWords[rdWordsN++];
+      snprintf(w.text, sizeof(w.text), "%s", s);
+      w.col = col, w.rank = rank, w.ms = ms;
+    }
+    return;
+  }
   snprintf(rdSayBuf, sizeof(rdSayBuf), "%s", s);
   rdSayT = now | 1;
   rdSayMs = ms;
   rdSayCol = col;
   rdSayRank = rank;
+}
+// the word's moment over: the next one waiting
+static void rushSayNext() {
+  if (!rdWordsN) return;
+  RdWord w = rdWords[0];
+  for (int i = 1; i < rdWordsN; i++) rdWords[i - 1] = rdWords[i];
+  rdWordsN--;
+  rdSayT = 0;
+  rushSay(w.text, w.col, w.rank, w.ms);
 }
 
 // what happened: its sound (and through it its buzz), its word, the backlight's flash, the sprites to load
@@ -6846,9 +6868,10 @@ void rdEvents(uint32_t ev) {
     rushSay(b, 0, 1);
     sfxPlay(SFX_LEVEL);
   }
-  if (ev & RDE_CLEAR) {
-    rushSay(T(S_RD_CLEAR), 3, 2);
-    sfxPlay(SFX_MEDAL);
+  if (ev & RDE_CLEAR) {  // every wave's end, by its number; the medal's sound only with its bonus (none got past)
+    snprintf(b, sizeof(b), T(S_RD_CLEAR_FMT), (unsigned)rd.clearWave);
+    rushSay(b, 3, 2);
+    sfxPlay(rd.clearBonus ? SFX_MEDAL : SFX_LEVEL);
   }
   if (ev & RDE_BIG) {
     rushSay(T(S_RD_BIG), 0, 3);
@@ -6861,7 +6884,7 @@ void rdEvents(uint32_t ev) {
     sfxPlay(SFX_RD_READY);
     gBacklightFlashUntil = now + 200;
   }
-  if (ev & RDE_NUDGE) sfxPlay(SFX_RD_NUDGE);  // not let go yet: its button jumps (rdDraw())
+  if (ev & RDE_NUDGE) sfxPlay(SFX_RD_NUDGE);  // one kept, and one near the ridge: its button jumps (rdDraw())
   if (ev & RDE_SPECIAL) {
     snprintf(b, sizeof(b), "%s!", MOVE_TBL[rdSpMove].name);
     rushSay(b, 0, 5, 1100);
@@ -6899,7 +6922,7 @@ void rushSpecial() {
 void rushTouchDown(int16_t x, int16_t y) {
   rdBtnTouch = false;
   if (!rdOpen || rdOverT) return;
-  if (rd.meter >= RD_METER && rdBtnHit(rdBtnAt, x, y)) {
+  if (rd.charges && rdBtnHit(rdBtnAt, x, y)) {
     rdBtnTouch = true;
     rushSpecial();
   }
@@ -6942,8 +6965,11 @@ void renderRush() {
   } else {
     const char *say = nullptr;
     float k = 0;
-    if (rdSayT && now - rdSayT < rdSayMs) say = rdSayBuf, k = (now - rdSayT) / (float)rdSayMs;
-    else rdSayT = 0;
+    // (signed: a word said this frame has a time a millisecond past the frame's now; unsigned, that was a wrap-around,
+    // its time over at once, and a word was shown or not by chance: "It stops saying 'wave clear'")
+    int32_t said = rdSayT ? (int32_t)(now - rdSayT) : 0;
+    if (rdSayT && said >= (int32_t)rdSayMs) rdSayT = 0, rushSayNext(), said = 0;
+    if (rdSayT) say = rdSayBuf, k = (said < 0 ? 0 : said) / (float)rdSayMs;
     rdDraw(rd, pmd, now, say, k, rdSayCol, MOVE_TBL[rdSpMove].name, T(rdReadySub), rdBtnAt);
   }
   if (rdOverT) {  // the end: the score, the record, the joy, as every game shows it

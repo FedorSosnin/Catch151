@@ -207,7 +207,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "Los Pokemon salvajes quieren tus bayas! Inclina, o deja un dedo a un lado, para moverte. El tuyo ataca solo. Que no crucen la loma! Barra llena? Toca tu ataque!",
     "Los Pokemon salvajes quieren tus bayas! Flechas izquierda y derecha para moverte: el tuyo ataca solo. Que no crucen la loma! Barra llena? Pulsa Espacio!",
-    "OLEADA %u", "UNO GRANDE!", "%s SE COLO!", "OLEADA SUPERADA!", "ESPECIAL LISTO!", "TOCA TU ATAQUE!", "PULSA ESPACIO!",
+    "OLEADA %u", "UNO GRANDE!", "%s SE COLO!", "OLEADA %u SUPERADA!", "ESPECIAL LISTO!", "TOCA TU ATAQUE!", "PULSA ESPACIO!",
   },
   // ---------------- EN ----------------
   {
@@ -406,7 +406,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "Wild Pokemon want your berries! Tilt, or hold a finger to one side, to move. Yours attacks by itself. Don't let them cross the ridge! Bar full? Tap your move!",
     "Wild Pokemon want your berries! Left and right arrows to move: yours attacks by itself. Don't let them cross the ridge! Bar full? Press Space!",
-    "WAVE %u", "A BIG ONE!", "%s GOT PAST!", "WAVE CLEAR!", "SPECIAL READY!", "TAP YOUR MOVE!", "PRESS SPACE!",
+    "WAVE %u", "A BIG ONE!", "%s GOT PAST!", "WAVE %u CLEAR!", "SPECIAL READY!", "TAP YOUR MOVE!", "PRESS SPACE!",
   },
   // ---------------- FR ----------------
   {
@@ -609,7 +609,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "Les Pokemon sauvages veulent tes baies ! Penche, ou un doigt sur le cote, pour bouger. Le tien attaque seul. Bloque-les ! Barre pleine ? Touche-la !",
     "Les Pokemon sauvages veulent tes baies ! Fleches gauche et droite pour bouger : le tien attaque seul. Bloque-les ! Barre pleine ? Espace !",
-    "VAGUE %u", "UN GROS !", "%s EST PASSE !", "VAGUE FINIE !", "SPECIAL PRET !", "TOUCHE TON ATTAQUE !", "APPUIE SUR ESPACE !",
+    "VAGUE %u", "UN GROS !", "%s EST PASSE !", "VAGUE %u FINIE !", "SPECIAL PRET !", "TOUCHE TON ATTAQUE !", "APPUIE SUR ESPACE !",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -815,7 +815,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "Wilde Pokemon wollen deine Beeren! Neige, oder halte einen Finger seitlich. Deins greift selbst an. Halte sie auf! Leiste voll? Tipp deine Attacke!",
     "Wilde Pokemon wollen deine Beeren! Pfeile links und rechts zum Laufen: deins greift selbst an. Halte sie auf! Leiste voll? Leertaste!",
-    "WELLE %u", "EIN GROSSER!", "%s IST DURCH!", "WELLE GESCHAFFT!", "SPEZIAL BEREIT!", "TIPP DEINE ATTACKE!", "LEERTASTE!",
+    "WELLE %u", "EIN GROSSER!", "%s IST DURCH!", "WELLE %u GESCHAFFT!", "SPEZIAL BEREIT!", "TIPP DEINE ATTACKE!", "LEERTASTE!",
   },
   // ---------------- IT ----------------
   {
@@ -1016,7 +1016,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "I Pokemon selvatici vogliono le tue bacche! Inclina, o tieni un dito di lato, per muoverti. Il tuo attacca da solo. Fermali! Barra piena? Tocca la mossa!",
     "I Pokemon selvatici vogliono le tue bacche! Frecce sinistra e destra per muoverti: il tuo attacca da solo. Fermali! Barra piena? Premi Spazio!",
-    "ONDATA %u", "UNO GROSSO!", "%s E' PASSATO!", "ONDATA SUPERATA!", "SPECIALE PRONTO!", "TOCCA LA MOSSA!", "PREMI SPAZIO!",
+    "ONDATA %u", "UNO GROSSO!", "%s E' PASSATO!", "ONDATA %u SUPERATA!", "SPECIALE PRONTO!", "TOCCA LA MOSSA!", "PREMI SPAZIO!",
   },
   // ---------------- PT ----------------
   {
@@ -1217,7 +1217,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "Pokemon selvagens querem as tuas bagas! Inclina, ou deixa um dedo de lado, para andar. O teu ataca sozinho. Nao os deixes passar a lomba! Barra cheia? Toca no ataque!",
     "Pokemon selvagens querem as tuas bagas! Setas esquerda e direita para andar: o teu ataca sozinho. Nao os deixes passar a lomba! Barra cheia? Carrega no Espaco!",
-    "VAGA %u", "UM GRANDE!", "%s PASSOU!", "VAGA LIMPA!", "ESPECIAL PRONTO!", "TOCA NO ATAQUE!", "CARREGA NO ESPACO!",
+    "VAGA %u", "UM GRANDE!", "%s PASSOU!", "VAGA %u LIMPA!", "ESPECIAL PRONTO!", "TOCA NO ATAQUE!", "CARREGA NO ESPACO!",
   },
   // ---------------- JA ----------------
   {
@@ -1434,7 +1434,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "やせいの ポケモンが きのみを ねらって くるよ！ かたむけるか、ゆびを よこに おいて うごこう。きみの ポケモンは じぶんで こうげきするよ。おかを こえさせないで！ ゲージが たまったら わざを タッチ！",
     "やせいの ポケモンが きのみを ねらって くるよ！ やじるしの ひだりと みぎで うごこう。じぶんで こうげきするよ。おかを こえさせないで！ ゲージが たまったら スペース！",
-    "ウェーブ %u", "おおものだ!", "%sに とおられた!", "ウェーブ クリア!", "ひっさつ OK!", "わざを タッチ!", "スペースキー!",
+    "ウェーブ %u", "おおものだ!", "%sに とおられた!", "ウェーブ %u クリア!", "ひっさつ OK!", "わざを タッチ!", "スペースキー!",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1632,7 +1632,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Berry Defend",
     "야생 포켓몬이 열매를 노리고 몰려와요! 기울이거나 손가락을 옆에 대서 움직여요. 내 포켓몬은 알아서 공격해요. 언덕을 넘지 못하게 막아요! 게이지가 차면 기술을 눌러요!",
     "야생 포켓몬이 열매를 노리고 몰려와요! 왼쪽, 오른쪽 화살표로 움직여요. 알아서 공격해요. 언덕을 넘지 못하게 막아요! 게이지가 차면 스페이스!",
-    "웨이브 %u", "큰 녀석이다!", "%s에게 뚫렸다!", "웨이브 클리어!", "필살기 준비!", "기술을 눌러요!", "스페이스!",
+    "웨이브 %u", "큰 녀석이다!", "%s에게 뚫렸다!", "웨이브 %u 클리어!", "필살기 준비!", "기술을 눌러요!", "스페이스!",
   },
 };
 

@@ -56,7 +56,8 @@ way. The pokemon should have a clear path to walk left and right." One getting p
 goes, from the back: 19, 12, 6 left with 3, 2, 1 hearts. "GOT PAST!" names it now (Fedor: "the got past message should include the pokemon name. 'Ratata got past!'"):
 `S_RD_PAST_FMT`, the name in the player's language (`dexName()`), smaller when it's long.
 
-The special's button under yours covers nearly all of the pile; on the hill or over the lake it's all in view.
+The special's button under yours covered nearly all of the pile, so it's over the lake now; there, or on the hill, the
+pile is all in view.
 
 ## Steering by tilt
 
@@ -72,7 +73,8 @@ battle's throw, PikaSurf).
 ## Waves and difficulty
 
 A wave every 15 s (sooner, 2.5 s after it's cleared). Wave n: 4 + 2n Pokémon, n - 1 of them evolved from wave 3, a big
-one every 4th wave (16 HP: 8 hits), walking 14 + 2.5 (n - 1) px a second (big ones at 0.6 of it). Three families (a basic and its
+one every 4th wave (16 HP: 8 hits), walking 14 + 2.5 (n - 1) px a second (big ones at 0.6 of it). After wave 12 they stop
+growing (`RD_WAVE_CAP`): 28 a wave, 11 evolved, at `RD_VMAX`. Three families (a basic and its
 evolution) are in play, Rattata's first and two of the early eight; one is swapped for a new one every other wave, so
 their sprites stay at seven or so in PSRAM (`rdSprite()` keeps ten, loading one a frame under the card).
 
@@ -91,6 +93,27 @@ The person-like bot lost in wave 5 as Fedor did, so it's the one tuned for: hard
 challenging around 2 minutes"), and a careful player goes on past three
 (`a_person_on_a_small_screen_lasts_about_two_minutes_a_careful_player_longer`).
 
+Then Fedor, at wave 10 on the XL: "wave 10 might be actually impossible. I think all the waves despite how hard they
+are should be 'possible' if you are on point and sharp", and "It would be great if you can stack specials, save them for
+a pinch, maybe waves 10 and on you can only beat with a special". He was right: two hits a second is about 30 a wave,
+and wave 9 needs about 30, wave 10 about 33, before any walking; growing on, by wave 19 even a perfect bot saving its
+specials was overrun. So the specials stack (up to three, below) and the waves stop growing after the 12th. A sharp bot
+(0.12 s to react, 3 px out) saving its specials for a pinch (one about to get past that won't fall in time, or the third
+kept with eight out) plays ten minutes and more in every game; never letting one go, it's overrun by wave 11
+(`every_wave_can_be_beaten_when_sharp_from_the_tenth_only_with_specials`). With the stacking and the cap (60 games each,
+Charmander, matchups off):
+
+| The bot | Then | Now |
+|---|---|---|
+| As a person (0.9 s, 45 px), its specials when many are out | 2:03, wave 9 | 2:25, wave 10, 5 specials |
+| Careful (0.25 s, 8 px), the same | 3:03, wave 13 | about 4:00, wave 15 to 18 |
+| Sharp (0.12 s, 3 px), saved for a pinch | overrun by wave 19 even when perfect | 20 minutes and more (all 60) |
+| Sharp, never letting one go | | 2:26, wave 10 |
+
+Since the waves stop growing, a careful player's games are long and turn on small edges: a careful bot lasts a minute
+longer drawn at 12 frames a second than at 30 (the person-like bot the same at 60, 30 and 12), so
+`the_same_game_at_any_frame_rate` plays it as a person.
+
 ## Matchups
 
 `RD_TYPES` picks: off (every hit 2), full (the battle's chart: 4, 2 or 1, an immune counting as 1) or only the good
@@ -104,14 +127,18 @@ side (4 for super effective, else 2: the default). The careful bot as each of th
 | Only the good side | Pidgey, about 6,500 | Geodude, about 10,600 | about 1.6x (1.2 to 1.4x) |
 
 Longer games give a type more time to meet what it's good against, so the good side spreads more than it did; a
-Normal type never hits anything super effectively. It's still the closer of the two.
+Normal type never hits anything super effectively. It's still the closer of the two. Since the waves stop growing, the
+careful bot's games are much longer and the spread is wider again: full about 5x (Mankey to Abra), only the good side
+about 3.7x (Pidgey to Sandshrew). Not tuned again yet.
 
 The big ones are of nine types, and the early families of six, so no one type decides a game (with five Normal or Rock
 big ones, the Fighting types scored 1.7x the rest). `RDTYPES n` on a test copy tries the others from the next game.
 
 ## The special
 
-A bar under yours fills from knock-outs: +1, +2, +5, full at 20; about one every 40 s. It's the move's button greyed,
+A bar over the lake fills from knock-outs: +1, +2, +5, full at 20; about one every 40 s. Specials stack: up to three
+kept (`RD_CHARGES`), the bar filling toward the next meanwhile (what's over a full one carries on), a gold x2 or x3 on the
+button's top edge, a thin strip along its foot for the next; the third kept, knock-outs don't fill it. It's the move's button greyed,
 with its name on it, yours' type's colour coming in from the left; full, it's that move's button as in a battle, a
 glow beating round it, and yours sparkles. Let go (a tap on it, the Knomi's button, Space): three hits on everything out
 of the grass, the rest pushed back 40 px. Its knock-outs score but don't fill it again. The move is yours' strongest of
@@ -124,13 +151,31 @@ that you earned it, because it's really intense and you need to press it quickly
 in from the top on a big move button in its type's colour and lands with a thump, the screen's edge glowing gold (red is
 one getting past), a fanfare (`SFX_RD_READY`: a quick run up, then a ta-DA) and the Knomi's backlight flashing; under the
 name SPECIAL READY!, or the first time in a game how to let it go. A second later it flies down into its button, which
-lands with a jump and a ring (`rdReadyFx()`, 1.4 s in all). Not let go, every 5 s the button jumps with a ring again and
-the ta-DA plays (`RD_NUDGE_S`, `RDE_NUDGE`, `SFX_RD_NUDGE`), until it is. The button works from the moment the bar is
-full, the banner still up.
+lands with a jump and a ring (`rdReadyFx()`, 0.7 s in all: first 1.4 s, then "The special available message blocks
+the screen just a bit too long. lets half it"). A second or third kept: HYDRO PUMP x2. One kept and one within 70 px of
+the ridge, the button jumps with a ring and the ta-DA plays, at most every 3 s (`RD_NUDGE_S`, `RD_PINCH_PX`, `RDE_NUDGE`,
+`SFX_RD_NUDGE`): first it was every 5 s whatever was happening, which nagged one saved on purpose. The button works
+from the moment the bar is full, the banner still up.
 
-Where the button goes is still being tried (Fedor: "Unless that will get in the way? We also have the left and right
-areas to try"): under yours (the default), on the hill (`RDBTN 1`) or over the lake (`RDBTN 2`), each 100 x 56 where the
-round screen is widest, the name on two lines when it's long.
+Where the button goes: over the lake, Fedor's pick once the berry pile was in (under yours it hid nearly all of it),
+100 x 56 where the round screen is widest, the name on two lines when it's long. Tried first: under yours (`RDBTN 0`)
+and on the hill (`RDBTN 1`), still there on a test copy (Fedor: "Unless that will get in the way? We also have the left
+and right areas to try").
+
+## The words over the field
+
+WAVE 3, A BIG ONE!, RATTATA GOT PAST!, WAVE 2 CLEAR!, the move's name: one at a time, a more pressing one taking the
+place of another, a less pressing one waiting its turn (up to three). WAVE n CLEAR! comes at every wave's end, by its
+number (`S_RD_CLEAR_FMT`), its bonus (50 times the wave) only if none of it got past (`clearBonus`; the medal's sound,
+else the level's). Fedor: "It stops saying 'wave clear' and goes into later waves. It should say that every time". It
+wasn't only that one got past: a word said during a frame had a time a millisecond past the frame's own, the unsigned
+difference wrapped round, and the word's time was over at once, so any word was shown or not by chance. Now signed.
+
+## Drawing fast enough at wave 10
+
+Fedor: "The game seems to start to lag around wave 9 or 10". Each wild one was drawn a `fillRect` a pixel, twenty or
+more of them by then (and more when they pile up); now `rdPmd()` writes the screen's pixels straight, and the berry pile
+too (`rdBerry()`, not Berry Match's turned pieces' sums for every cell). Not measured on the XL yet: it was unplugged.
 
 ## Invisible ones (fixed 2026-12-06)
 
@@ -157,7 +202,7 @@ gets there. The board's game went 2:27 to wave 10, 4,065 points, 5 specials.
 
 `RUSHDEFEND` (the game under its card), `PLAY 9`, `RDBOT` (plays by itself), `RDTYPES n` (0 off, 1 full, 2 good side),
 `RDFULL` (the bar full), `RDWAVE n` (wave n next, now), `RDBTN n` (the special's button under yours 0, on the hill 1,
-over the lake 2), `RDNOSPRITES` (no sprite loads, as with no room: each drawn from its thumbnail; again to undo).
+over the lake 2: the default), `RDNOSPRITES` (no sprite loads, as with no room: each drawn from its thumbnail; again to undo).
 
 **A test copy for a phone:** `WEB_TEST=1 webgame/build.sh` builds the web version into `build/webtest` with a bar on top:
 the Pokémon to play as, the button's place, a new game, wave 5 and the bot, nothing saved, no cloud save or relay.

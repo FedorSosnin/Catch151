@@ -143,11 +143,11 @@ TEST(rushdefend, a_wave_all_knocked_out_earns_its_bonus_and_brings_the_next_one_
   uint32_t ev = 0;
   for (RdFoe &e : s.f)
     if (e.on && e.koT <= 0) ev |= rdHurt(s, e, 2, false);
-  CHECK((ev & RDE_CLEAR) && s.score == 6 * 10 + RD_WAVE_BONUS * 1);
+  CHECK((ev & RDE_CLEAR) && s.clearWave == 1 && s.clearBonus == RD_WAVE_BONUS && s.score == 6 * 10 + RD_WAVE_BONUS * 1);
   CHECK(s.nextWaveT <= s.t + RD_CLEAR_GAP_S + 0.001f);
   ev = run(s, RD_CLEAR_GAP_S + 0.1f);
   CHECK((ev & RDE_WAVE) && s.wave == 2);
-  // a wave with one past: no bonus, even when the rest are knocked out
+  // a wave with one past: over all the same (WAVE 2 CLEAR!), but no bonus
   run(s, RD_SPAWN_S + 0.1f);
   bool first = true;
   for (RdFoe &e : s.f)
@@ -160,27 +160,25 @@ TEST(rushdefend, a_wave_all_knocked_out_earns_its_bonus_and_brings_the_next_one_
   ev = 0;
   for (RdFoe &e : s.f)
     if (e.on && e.koT <= 0) ev |= rdHurt(s, e, 2, false), left++;
-  CHECK(left > 0 && !(ev & RDE_CLEAR) && s.score == score + left * 10 && s.hearts == 2);
+  CHECK(left > 0 && (ev & RDE_CLEAR) && s.clearWave == 2 && s.clearBonus == 0 && s.score == score + left * 10 && s.hearts == 2);
 }
 
 TEST(rushdefend, the_special_fills_from_knock_outs_hits_everything_out_of_the_grass_and_pushes_the_rest_back) {
   RdState s;
   quiet(s, 4, RD_TYPES_OFF);
-  CHECK(rdSpecial(s) == 0);  // not full
+  CHECK(rdSpecial(s) == 0);  // none kept
   s.meter = RD_METER - 1;
   s.meX = 200;
   place(s, 19, RD_BASIC, 200, 330);
   uint32_t ev = run(s, 0.3f);
-  CHECK((ev & RDE_READY) && s.meter == RD_METER);
-  run(s, 1.0f);  // full: no more fills it
-  CHECK(s.meter == RD_METER);
+  CHECK((ev & RDE_READY) && s.charges == 1 && s.meter == 0);  // one kept, the meter toward the next
   int a = place(s, 19, RD_BASIC, 150, 200);
   int b = place(s, 20, RD_EVO, 250, 250);
   int c = place(s, 143, RD_BIG, 300, 300);
   int g = place(s, 21, RD_BASIC, 330, RD_OUT_Y - 10);  // still in the grass: out of its reach
   uint32_t score = s.score;
   ev = rdSpecial(s);
-  CHECK((ev & RDE_SPECIAL) && (ev & RDE_KO) && s.meter == 0 && s.specialT > 0 && s.specials == 1);
+  CHECK((ev & RDE_SPECIAL) && (ev & RDE_KO) && s.charges == 0 && s.specialT > 0 && s.specials == 1);
   CHECK(s.f[a].koT > 0 && s.f[b].koT > 0 && s.f[a].special && s.f[b].special);
   CHECK(s.f[c].koT <= 0 && s.f[c].hp == RD_HP[RD_BIG] - 6 && s.f[c].y == 300 - RD_SPECIAL_PUSH);
   CHECK(s.f[g].hp == 2 && s.f[g].y == RD_OUT_Y - 10);
@@ -190,32 +188,53 @@ TEST(rushdefend, the_special_fills_from_knock_outs_hits_everything_out_of_the_gr
   CHECK(s.specialT == 0);
 }
 
-// full, its moment on the screen counts from then; not let go, a nudge every RD_NUDGE_S (Fedor: "you kind of forget
-// that you have this superpower"); let go, no more
-TEST(rushdefend, the_special_ready_is_timed_and_nudged_until_its_let_go) {
+// specials stack, up to three, the meter filling toward the next (Fedor: "It would be great if you can stack specials,
+// save them for a pinch"); each kept has its moment on the screen from then; one kept and one near the ridge, a nudge
+// at most every RD_NUDGE_S (Fedor: "you kind of forget that you have this superpower"), none when it's quiet
+TEST(rushdefend, specials_stack_up_to_three_and_one_kept_is_nudged_in_a_pinch) {
   RdState s;
   quiet(s, 7, RD_TYPES_OFF);
-  CHECK(s.readyT == 0);
+  CHECK(s.readyT == 0 && s.charges == 0);
   s.meter = RD_METER - 1;
   s.meX = 200;
   place(s, 19, RD_BASIC, 200, 330);
   uint32_t ev = 0;
   int steps = 0;
   while (!(ev & RDE_READY) && steps++ < 60) ev = rdStep(s, DT, 0);
-  CHECK((ev & RDE_READY) && s.readyT > 0 && s.readyT < DT);
-  ev = run(s, RD_NUDGE_S - 0.2f);
-  CHECK(!(ev & RDE_NUDGE) && s.readyT > RD_NUDGE_S - 0.3f);
-  int nudges = 0;
-  for (float t = 0; t < 2 * RD_NUDGE_S; t += DT) nudges += (rdStep(s, DT, 0) & RDE_NUDGE) ? 1 : 0;
-  CHECK(nudges == 2);
-  nudges = 0;  // the same at 12 frames a second
-  for (float t = 0; t < 2 * RD_NUDGE_S; t += 1 / 12.0f) nudges += (rdStep(s, 1 / 12.0f, 0) & RDE_NUDGE) ? 1 : 0;
-  CHECK(nudges == 2);
-  CHECK(rdSpecial(s) & RDE_SPECIAL);
-  CHECK(s.readyT == 0);
+  CHECK((ev & RDE_READY) && s.charges == 1 && s.readyT > 0 && s.readyT < DT);
+  s.meter = RD_METER - 2;  // an evolved one fills it past full: the second kept, the one over toward the third
+  int evo = place(s, 20, RD_EVO, 200, 330);
+  ev = run(s, 1.2f);
+  CHECK(s.f[evo].koT > 0 && (ev & RDE_READY) && s.charges == 2 && s.meter == 0);
+  CHECK((rdFill(s) & RDE_READY) && s.charges == RD_CHARGES && s.meter == 0);  // a test copy's RDFULL: the third
+  CHECK(rdFill(s) == 0);                                                     // no more than three
+  place(s, 19, RD_BASIC, 200, 330);
+  run(s, 1.0f);
+  CHECK(s.charges == RD_CHARGES && s.meter == 0);  // three kept: knock-outs don't fill it
+  // quiet: no nudge
   CHECK(!(run(s, 2 * RD_NUDGE_S) & RDE_NUDGE));
-  CHECK((rdFill(s) & RDE_READY) && s.meter == RD_METER && s.readyT > 0);  // a test copy's RDFULL
-  CHECK(rdFill(s) == 0);  // already full
+  // one near the ridge (away from yours: not knocked out): a nudge now, then one each RD_NUDGE_S, the same at 12 fps
+  int near = place(s, 19, RD_BASIC, 330, RD_LINE_Y - RD_PINCH_PX + 5);
+  int nudges = 0;
+  for (float t = 0; t < 2 * RD_NUDGE_S - 0.1f; t += DT) {
+    s.f[near].y = RD_LINE_Y - RD_PINCH_PX + 5;  // (held there)
+    nudges += (rdStep(s, DT, 0) & RDE_NUDGE) ? 1 : 0;
+  }
+  CHECK(nudges == 2);
+  CHECK(s.nudgeT > 0);
+  nudges = 0;
+  for (float t = 0; t < 2 * RD_NUDGE_S; t += 1 / 12.0f) {
+    s.f[near].y = RD_LINE_Y - RD_PINCH_PX + 5;
+    nudges += (rdStep(s, 1 / 12.0f, 0) & RDE_NUDGE) ? 1 : 0;
+  }
+  CHECK(nudges == 2);
+  // let go one at a time: each one fewer, the moment over only with the last
+  CHECK((rdSpecial(s) & RDE_SPECIAL) && s.charges == 2 && s.readyT > 0);
+  CHECK((rdSpecial(s) & RDE_SPECIAL) && s.charges == 1 && s.readyT > 0);
+  CHECK((rdSpecial(s) & RDE_SPECIAL) && s.charges == 0 && s.readyT == 0);
+  CHECK(rdSpecial(s) == 0);
+  place(s, 19, RD_BASIC, 330, RD_LINE_Y - RD_PINCH_PX + 5);
+  CHECK(!(rdStep(s, DT, 0) & RDE_NUDGE));  // none kept: no nudge
 }
 
 // tilting (Fedor: "using your finger or keyboard keys is MUCH more accurate"), a gentle tilt settles yours under the
@@ -324,13 +343,54 @@ TEST(rushdefend, a_person_on_a_small_screen_lasts_about_two_minutes_a_careful_pl
   CHECK(median(sp) >= 2);  // a few specials a game
 }
 
+// a sharp player's specials: kept for a pinch (one about to get past that won't fall in time), or let go when the third
+// is kept and many are out (not to waste the meter)
+static bool sharpSpecial(const RdState &s) {
+  if (!s.charges) return false;
+  int out = 0;
+  for (int i = 0; i < RD_MAX; i++) {
+    const RdFoe &e = s.f[i];
+    if (!e.on || e.koT > 0 || e.y < RD_OUT_Y) continue;
+    out++;
+    float left = (RD_LINE_Y - e.y) / (e.v > 1 ? e.v : 1);  // s till it's past
+    if (left < 1.2f && !(i == s.target && (e.hp + 1) / 2 <= 1)) return true;
+  }
+  return s.charges >= RD_CHARGES && out >= 8;
+}
+// every wave can be beaten if you're sharp (Fedor: "all the waves despite how hard they are should be 'possible' if you
+// are on point and sharp"), from the 10th only with specials ("maybe waves 10 and on you can only beat with a special"):
+// a sharp bot (0.12 s, 3 px) saving them for a pinch plays ten minutes, past wave 30; never letting one go, it's overrun
+// by wave 11
+TEST(rushdefend, every_wave_can_be_beaten_when_sharp_from_the_tenth_only_with_specials) {
+  int lasted = 0, overrun = 0;
+  for (uint32_t seed = 1; seed <= 20; seed++) {
+    for (int use = 0; use < 2; use++) {
+      RdState s;
+      rdStart(s, seed, 4, rdType(4), RD_TYPES_OFF);
+      RdBot b;
+      uint32_t rnd = seed * 2654435761u + 1;
+      while (s.phase == RDP_PLAY && s.t < 600) {
+        if (use && sharpSpecial(s)) rdSpecial(s);
+        rdStep(s, DT, rdBotTilt(s, b, DT, rnd, 0.12f, 3));
+      }
+      if (use) lasted += s.phase == RDP_PLAY && s.wave >= 30;
+      else overrun += s.phase == RDP_END && s.wave <= 11;
+    }
+  }
+  printf("    berry defend, a sharp bot: 10 minutes saving specials in %d of 20; overrun by wave 11 without in %d of 20\n",
+         lasted, overrun);
+  CHECK(lasted >= 19);
+  CHECK(overrun >= 18);
+}
+
 TEST(rushdefend, the_same_game_at_any_frame_rate) {
   // the Knomi draws it at about 21 frames a second (45 to 49 ms a frame, measured 2026-12-05), the Mac at 60, and a
-  // busy moment can drop lower: the game steps by the time each frame took, so it lasts as long at each
+  // busy moment can drop lower: the game steps by the time each frame took, so it lasts as long at each. Played as a
+  // person plays (since the waves stop growing, a careful player's games are long and turn on small edges)
   std::vector<float> at30, at12;
   for (uint32_t seed = 1; seed <= 60; seed++) {
-    at30.push_back(playBot(4, RD_TYPES_OFF, seed).t);
-    at12.push_back(playBot(4, RD_TYPES_OFF, seed, 0.25f, 8, 1.0f / 12).t);
+    at30.push_back(playBot(4, RD_TYPES_OFF, seed, 0.9f, 45).t);
+    at12.push_back(playBot(4, RD_TYPES_OFF, seed, 0.9f, 45, 1.0f / 12).t);
   }
   printf("    rush defend bot at 30 and 12 frames a second: %.0f s, %.0f s\n", median(at30), median(at12));
   CHECK(fabsf(median(at12) - median(at30)) < 8);

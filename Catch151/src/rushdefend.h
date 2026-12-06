@@ -58,8 +58,13 @@ static const uint8_t RD_PAST_HEARTS[3] = { 1, 1, 2 };  // a big one getting past
 #define RD_VMAX 40.0f      // ...up to this
 #define RD_BIG_V 0.6f      // a big one, this much of its wave's pace
 #define RD_BIG_EVERY 4     // a big one in every fourth wave
-inline uint8_t rdWaveCount(uint8_t n) { return (uint8_t)(4 + 2 * n); }               // 6, 8, 10, ...
-inline uint8_t rdWaveEvo(uint8_t n) { return n >= 3 ? (uint8_t)(n - 1) : 0; }       // 2 in wave 3, then one more each
+// waves stop growing after the 12th (28 a wave, 11 of them evolved; by then they walk at RD_VMAX): every wave can be
+// beaten by a sharp player saving specials for a pinch, though from the 10th not without them (Fedor: "I think all the
+// waves despite how hard they are should be 'possible' if you are on point and sharp", "maybe waves 10 and on you can
+// only beat with a special"). Growing on, by wave 19 even a perfect one was overrun
+#define RD_WAVE_CAP 12
+inline uint8_t rdWaveCount(uint8_t n) { n = n > RD_WAVE_CAP ? RD_WAVE_CAP : n; return (uint8_t)(4 + 2 * n); }  // 6, 8, 10, ...
+inline uint8_t rdWaveEvo(uint8_t n) { n = n > RD_WAVE_CAP ? RD_WAVE_CAP : n; return n >= 3 ? (uint8_t)(n - 1) : 0; }  // 2 in wave 3, then one more each
 inline uint8_t rdWaveBig(uint8_t n) { return n % RD_BIG_EVERY == 0 ? 1 : 0; }
 inline float rdWaveV(uint8_t n) {
   float v = RD_V0 + RD_DV * (n - 1);
@@ -71,9 +76,14 @@ inline float rdWaveV(uint8_t n) {
 #define RD_SPECIAL_HITS 3  // three hits on every one out of the grass...
 #define RD_SPECIAL_PUSH 40 // ...and the rest pushed back
 #define RD_SPECIAL_S 0.9f  // how long it shows
-// full and not let go: a nudge every 5 s, its button jumping with a sound (Fedor, after playing it on the XL: "your
-// finger is kind of on the button sliding left to right and you kind of forget that you have this superpower")
-#define RD_NUDGE_S 5.0f
+// specials stack: up to three kept, to save for a pinch (Fedor: "It would be great if you can stack specials, save them
+// for a pinch, maybe waves 10 and on you can only beat with a special"); the meter fills toward the next meanwhile
+#define RD_CHARGES 3
+// one kept and one near the ridge: a nudge, its button jumping with a sound, at most every 3 s (Fedor, after playing it
+// on the XL: "your finger is kind of on the button sliding left to right and you kind of forget that you have this
+// superpower"; every 5 s whatever was happening, it nagged one saved on purpose)
+#define RD_NUDGE_S 3.0f
+#define RD_PINCH_PX 70     // a pinch: one this close to the ridge
 
 // ----- type matchups (Fedor: "might need to test with and without") -----
 enum : uint8_t { RD_TYPES_OFF = 0, RD_TYPES_FULL, RD_TYPES_UP };
@@ -114,12 +124,12 @@ static const uint8_t RD_BIGS[] = { 143, 128, 95, 130, 112, 68, 103, 126, 125 };
 #define RDE_PAST 16u       // one got past: a heart gone
 #define RDE_WAVE 32u       // a new wave
 #define RDE_BIG 64u        // a big one came out
-#define RDE_CLEAR 128u     // a wave cleared: its bonus
-#define RDE_READY 256u     // the meter's full
+#define RDE_CLEAR 128u     // a wave all gone (clearWave): its bonus if none of it got past (clearBonus)
+#define RDE_READY 256u     // the meter filled: one more special kept
 #define RDE_SPECIAL 512u   // the special let go
 #define RDE_END 1024u      // the last heart gone
 #define RDE_LINES 2048u    // the lines in play changed: load their sprites
-#define RDE_NUDGE 4096u    // the special's been ready RD_NUDGE_S more without being let go
+#define RDE_NUDGE 4096u    // a special kept and one near the ridge: its button jumps
 
 enum RdPhase : uint8_t { RDP_PLAY, RDP_END };
 
@@ -155,14 +165,18 @@ struct RdState {
   uint8_t waveAlive[256];  // each wave's on the field, by its number
   bool waveLost[256];      // ...one of it got past (no bonus)
   bool waveDone[256];      // ...all of it gone
+  uint8_t clearWave;       // the last wave all gone (RDE_CLEAR)...
+  uint32_t clearBonus;     // ...and its bonus (0: one got past)
   uint8_t lines[RD_LINES_ON];
   uint8_t linesOld;        // which one goes next
   RdFoe f[RD_MAX];
   RdShot shots[4];
   float fireT;
   int8_t target;           // the one in yours' way now (-1: none)
-  uint8_t meter;
-  float readyT;            // since the meter filled (0: not full): its moment on the screen, the nudges
+  uint8_t charges;         // specials kept (0..RD_CHARGES)
+  uint8_t meter;           // toward the next one (0..RD_METER)
+  float readyT;            // since the last one was kept (0: none kept): its moment on the screen
+  float nudgeT;            // since the last nudge (0: none), for its jump on the screen and the wait for the next
   float specialT;          // since the special was let go (0: not showing)
   float pastT;             // since one last got past (for the red edge)
   int16_t pastDex;
@@ -300,15 +314,17 @@ inline uint32_t rdNewWave(RdState &s) {
   return ev;
 }
 
-// one gone from its wave (knocked out or past): the wave cleared when it was the last and none got past
+// one gone from its wave (knocked out or past): the wave's over when it was the last, every time (Fedor: "It stops
+// saying 'wave clear' and goes into later waves. It should say that every time"), its bonus only if none got past
 inline uint32_t rdGone(RdState &s, const RdFoe &e) {
   if (s.waveAlive[e.wave]) s.waveAlive[e.wave]--;
   bool spawning = e.wave == s.wave && s.waveSpawned < s.waveTotal;
   if (s.waveAlive[e.wave] || spawning || s.waveDone[e.wave]) return 0;
   s.waveDone[e.wave] = true;
   if (e.wave == s.wave && s.t + RD_CLEAR_GAP_S < s.nextWaveT) s.nextWaveT = s.t + RD_CLEAR_GAP_S;
-  if (s.waveLost[e.wave]) return 0;
-  s.score += RD_WAVE_BONUS * e.wave;
+  s.clearWave = e.wave;
+  s.clearBonus = s.waveLost[e.wave] ? 0 : RD_WAVE_BONUS * e.wave;
+  s.score += s.clearBonus;
   return RDE_CLEAR;
 }
 
@@ -321,9 +337,14 @@ inline uint32_t rdKo(RdState &s, RdFoe &e, bool bySpecial) {
   s.lastPts = RD_PTS[e.cls];
   s.kos++;
   if (e.cls == RD_BIG) s.bigsKo++;
-  if (!bySpecial && s.meter < RD_METER) {
-    s.meter = (uint8_t)(s.meter + RD_METER_ADD[e.cls] > RD_METER ? RD_METER : s.meter + RD_METER_ADD[e.cls]);
-    if (s.meter == RD_METER) ev |= RDE_READY, s.readyT = 0.0001f;
+  if (!bySpecial && s.charges < RD_CHARGES) {
+    s.meter = (uint8_t)(s.meter + RD_METER_ADD[e.cls]);
+    if (s.meter >= RD_METER) {  // one more kept; what's over goes toward the next (none past the third)
+      s.charges++;
+      s.meter = s.charges < RD_CHARGES ? (uint8_t)(s.meter - RD_METER) : 0;
+      s.readyT = 0.0001f;
+      ev |= RDE_READY;
+    }
   }
   return ev | rdGone(s, e);
 }
@@ -335,20 +356,20 @@ inline uint32_t rdHurt(RdState &s, RdFoe &e, int dmg, bool bySpecial) {
   return e.hp <= 0 ? rdKo(s, e, bySpecial) : 0;
 }
 
-// the meter full now (a test copy's RDFULL)
+// one more special kept now (a test copy's RDFULL)
 inline uint32_t rdFill(RdState &s) {
-  if (s.phase != RDP_PLAY || s.meter >= RD_METER) return 0;
-  s.meter = RD_METER;
+  if (s.phase != RDP_PLAY || s.charges >= RD_CHARGES) return 0;
+  s.charges++;
+  if (s.charges >= RD_CHARGES) s.meter = 0;
   s.readyT = 0.0001f;
   return RDE_READY;
 }
 
 // the special: three hits on every one out of the grass, the rest pushed back
 inline uint32_t rdSpecial(RdState &s) {
-  if (s.phase != RDP_PLAY || s.meter < RD_METER) return 0;
+  if (s.phase != RDP_PLAY || !s.charges) return 0;
   uint32_t ev = RDE_SPECIAL;
-  s.meter = 0;
-  s.readyT = 0;
+  if (!--s.charges) s.readyT = 0;
   s.specialT = 0.0001f;
   s.specials++;
   for (RdFoe &e : s.f) {
@@ -371,10 +392,15 @@ inline uint32_t rdStep(RdState &s, float dt, float tilt, bool snap = false) {
   s.t += dt;
   if (s.specialT > 0 && (s.specialT += dt) > RD_SPECIAL_S) s.specialT = 0;
   if (s.pastT > 0 && (s.pastT += dt) > 1.2f) s.pastT = 0;
-  if (s.readyT > 0) {
-    float was = s.readyT;
-    s.readyT += dt;
-    if ((int)(s.readyT / RD_NUDGE_S) > (int)(was / RD_NUDGE_S)) ev |= RDE_NUDGE;
+  if (s.readyT > 0) s.readyT += dt;
+  if (s.nudgeT > 0) s.nudgeT += dt;
+  if (s.charges && (s.nudgeT <= 0 || s.nudgeT >= RD_NUDGE_S) && s.readyT > 1.0f) {  // (not over its moment)
+    for (const RdFoe &e : s.f)
+      if (e.on && e.koT <= 0 && e.y > RD_LINE_Y - RD_PINCH_PX) {
+        ev |= RDE_NUDGE;
+        s.nudgeT = 0.0001f;
+        break;
+      }
   }
   tilt = tilt < -1 ? -1 : tilt > 1 ? 1 : tilt;
   s.meTilt = tilt;
@@ -470,7 +496,7 @@ inline float rdBotTilt(RdState &s, RdBot &b, float dt, uint32_t &rnd, float reac
   return d > 40 ? 1 : d < -40 ? -1 : d / 40;
 }
 inline bool rdBotSpecial(const RdState &s) {
-  if (s.meter < RD_METER) return false;
+  if (!s.charges) return false;
   int out = 0;
   bool close = false;
   for (const RdFoe &e : s.f)
