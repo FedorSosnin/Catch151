@@ -2,6 +2,7 @@
 #include "framework.h"
 #include "shim/Arduino.h"
 #include "../src/volley.h"
+#include "../src/tiltsnap.h"
 
 TEST(volley, walls_bounce_the_ball_back) {
   VbBall b = { VB_LEFT + 2.0f, 200, -100, 50, 0 };
@@ -118,3 +119,43 @@ TEST(volley, a_match_lasts_about_a_minute) {
 
 // a quick finger on a touch screen still finishes in a couple of minutes
 TEST(volley, quick_players_still_finish) { CHECK(playMatch(500, 0.2f) < 180); }
+
+// where it'll come down to the paddle, from wherever it is on the way down: the curve and the walls included
+static float landsAt(VbBall b) {  // (flown in the game's own small steps)
+  bool wall;
+  while (b.y < VB_PADDLE_Y) vbFly(b, 0.002f, wall);
+  return b.x;
+}
+TEST(volley, where_it_comes_down_is_known_ahead) {
+  VbBall straight = { 200, 120, 0, 200, 0 };
+  CHECK(fabsf(vbSnapX(straight) - 200) < 0.5f);
+  VbBall curving = { 233, VB_TOP + 5.0f, 40, 220, 60 };
+  float at = vbSnapX(curving);
+  CHECK(fabsf(at - landsAt(curving)) < 2);
+  CHECK(at > 233 + 40);  // it bends the way it's spun
+  VbBall wall = { VB_LEFT + 20.0f, VB_TOP + 5.0f, -150, 200, -40 };  // off the left wall on the way down
+  CHECK(fabsf(vbSnapX(wall) - landsAt(wall)) < 2);
+  CHECK(vbSnapX(wall) > VB_LEFT);
+  VbBall fast = { 300, VB_TOP + 5.0f, -200, VB_SPEED_MAX * 0.9f, -300 };
+  CHECK(fabsf(vbSnapX(fast) - landsAt(fast)) < 2);
+  VbBall up = { 200, 200, 0, -200, 0 };  // on its way to the net: nothing yet
+  CHECK(vbSnapX(up) != vbSnapX(up));
+  VbBall past = { 200, VB_PADDLE_Y + 10.0f, 0, 200, 0 };
+  CHECK(vbSnapX(past) != vbSnapX(past));
+}
+
+// tilting the device, a gentle tilt settles the paddle under where it's coming down (tiltsnap.h, Berry Defend's snap),
+// so it goes back up off the paddle's middle
+TEST(volley, a_gentle_tilt_settles_the_paddle_under_it) {
+  VbBall b = { 220, VB_TOP + 5.0f, 30, 180, 20 };
+  float pad = vbSnapX(b) - 25, dt = 1 / 30.0f, padAtHit = 0, ballAtHit = 0;
+  VbEvent ev = VB_NONE;
+  for (int i = 0; i < 200 && ev != VB_HIT && ev != VB_MISSED; i++) {
+    pad = tiltSnap(pad, vbSnapX(b), 0, dt, VB_PAD_V);  // (level: what the game does with tiltBySensor)
+    padAtHit = pad, ballAtHit = b.x;
+    ev = vbStep(b, dt, pad);
+  }
+  CHECK_EQ((int)ev, (int)VB_HIT);
+  CHECK(fabsf(padAtHit - ballAtHit) < 6);
+  CHECK(fabsf(tiltSnap(300, vbSnapX(b), 0, dt, VB_PAD_V) - 300) == 0);  // going up: no pull
+}

@@ -166,6 +166,42 @@ TEST(catch_, the_rings_reward_a_good_aim) {
   CHECK(catchChance(233 + CATCH_RADIUS, 233) == 0 && !catchHit(233 + CATCH_RADIUS, 233));  // the same edge
 }
 
+// the throw, tilting the device: a gentle tilt settles the ball on the wild one (tiltsnap.h, Berry Defend's snap), and
+// held there it keeps up with a slow or usual-pace runner; a quick one gets away. The arrow keys and a finger aren't
+// snapped
+TEST(catch_, a_gentle_tilt_settles_the_throw_on_the_wild_one) {
+  const float dt = 1 / 30.0f;
+  float x = 215;
+  for (float t = 0; t < 1.5f; t += dt) x = catchAim(x, 233, 0, dt, false);  // the keys, let go: it stays
+  CHECK(x == 215);
+  CHECK_EQ(catchChance(x, 233), CATCH_CHANCE_MID);
+  for (float t = 0; t < 0.6f; t += dt) x = catchAim(x, 233, 0, dt, true);  // the tilt, held level: the sure ring
+  CHECK_EQ(catchChance(x, 233), CATCH_CHANCE_IN);
+  // running (110 px either way of the middle and back in runMs: 4.5 s is the game's CATCH_RUN_MS, a base speed 70
+  // one's; 2.4 s the quickest), the ball on it to start and held level for the throw's 1.5 s, from every start
+  auto lands = [&](float runMs, float ph0, float &foe) {
+    float ph = ph0, b = 233 + 110 * sinf(ph0);
+    for (float t = 0; t < 1.5f; t += dt) {
+      ph += dt * 6283.18f / runMs;
+      foe = 233 + 110 * sinf(ph);
+      b = catchAim(b, foe, 0, dt, true);
+    }
+    return b;
+  };
+  int kept = 0, got = 0, n = 0;
+  for (float ph0 = 0; ph0 < 6.28f; ph0 += 0.1f, n++) {
+    float foe, b = lands(4500, ph0, foe);
+    if (catchChance(b, foe) >= CATCH_CHANCE_MID) kept++;  // the usual pace: it keeps up
+    b = lands(2400, ph0, foe);
+    if (!catchHit(b, foe)) got++;  // the quickest: away
+  }
+  CHECK(kept == n);
+  CHECK(got > n * 3 / 4);
+  CHECK(fabsf(catchAim(250, 233, 0.8f, dt, true) - (250 + 0.8f * CATCH_AIM_V * dt)) < 0.01f);  // tilting hard
+  CHECK(catchAim(80, 233, -1, 1, true) == CATCH_AIM_X0);
+  CHECK(catchAim(380, 233, 1, 1, true) == CATCH_AIM_X1);
+}
+
 // ---------- PikaSurf ----------
 
 TEST(surf, the_water_speeds_up_and_the_rows_close_in_as_in_pokerun) {
@@ -259,6 +295,39 @@ TEST(surf, a_stall_does_not_crash_through_a_rock) {
   surfStep(s, 5.0f, 0);  // five seconds' stall: counted as 0.12 s
   CHECK(s.t < 0.2f);
   CHECK(s.rows[0].y > SURF_PET_Y);
+}
+
+// tilting the device, a gentle tilt settles yours in the middle of the nearest open lane (tiltsnap.h, Berry Defend's
+// snap), so a lean doesn't swing it to and fro across the lane; never toward a rock; the arrow keys and a finger aren't
+// snapped
+TEST(surf, a_gentle_tilt_settles_yours_in_the_open_lane) {
+  SurfState s;
+  surfStart(s, 7);
+  s.spawnIn = 1e9f;  // (no rows)
+  s.x = surfLaneX(1) + 20;
+  for (int i = 0; i < 120; i++) surfStep(s, SURF_FIXED_DT, 0);  // the keys, let go: it stays
+  CHECK(s.x == surfLaneX(1) + 20);
+  for (int i = 0; i < 72; i++) surfStep(s, SURF_FIXED_DT, 0, true);  // the tilt, held level: in the lane in 0.6 s
+  CHECK(fabsf(s.x - surfLaneX(1)) < 1);
+  s.x = surfLaneX(0) - 15;  // from either side
+  for (int i = 0; i < 72; i++) surfStep(s, SURF_FIXED_DT, 0, true);
+  CHECK(fabsf(s.x - surfLaneX(0)) < 1);
+  s.x = (surfLaneX(0) + surfLaneX(1)) / 2.0f;  // halfway between two: neither
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.x = surfLaneX(1) + 20;
+  s.rows[0] = { 380.0f, 2, { 0, 0, 0 }, true };  // a rock on screen coming up the middle lane: no pull into it
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.rows[0].y = 520;  // still under the screen's edge: not seen yet
+  CHECK(surfSnapX(s) == surfLaneX(1));
+  s.rows[0] = { 380.0f, 1, { 0, 0, 0 }, true };  // the left one blocked: the middle's open
+  CHECK(surfSnapX(s) == surfLaneX(1));
+  s.x = surfLaneX(0) + 10;  // and none into the blocked one
+  CHECK(surfSnapX(s) != surfSnapX(s));
+  s.rows[0].on = false;
+  s.x = surfLaneX(1) + 20;
+  float was = s.x;
+  surfStep(s, SURF_FIXED_DT, 0.8f, true);  // tilting hard: its own speed, no more
+  CHECK(fabsf(s.x - (was + 0.8f * SURF_MOVE_V * SURF_FIXED_DT)) < 0.01f);
 }
 
 TEST(surf, the_record_and_its_reward) {

@@ -1,6 +1,7 @@
 #pragma once
 #include <math.h>
 #include <stdint.h>
+#include "tiltsnap.h"
 // Reel Fishing: rules without hardware (test/test_fishing.cpp). Logical pixels of the 466 canvas and seconds.
 // docs/FISHING.md is the plan these follow. Seen from the side: the pier on the left, the water's surface at
 // FISH_SURF_Y, blobs (fish, no shapes to give them away) under it. Five casts: cast by a blob, wait out the nibbles,
@@ -13,6 +14,7 @@
 #define FISH_CAST_X0 236     // where a cast can land: out past the middle of the screen (Fedor: 196, just past the
                              // pier, had it drop "so close to the dock")...
 #define FISH_CAST_X1 436     // ...to the far right
+#define FISH_AIM_V 220.0f    // px/s the aim ring moves at full tilt
 #define FISH_CAST_SPREAD 24  // and within this either way of where you tap: no two casts quite the same
 #define FISH_SHALLOW_X 262   // the water's three parts: the shallows to here, open water to FISH_DEEP_X, then the deep
 #define FISH_DEEP_X 352
@@ -327,6 +329,28 @@ inline uint32_t fishCastAt(FishState &s, float x) {
   s.fromX = FISH_PIER_X + 84;
   fishPhase(s, FP_FLY);
   return FE_CAST;
+}
+
+// where a gentle tilt settles the aim ring (tiltsnap.h): on the nearest fish in sight within TILT_SNAP_R of it (one in
+// the shallows short of where a cast can land: as near it as a cast goes), NAN none
+inline float fishSnapX(const FishState &s) {
+  float best = NAN, bd = TILT_SNAP_R;
+  for (int i = 0; i < FISH_BLOBS; i++) {
+    const FishBlob &b = s.b[i];
+    if (!b.on || b.gone > 0) continue;
+    float x = b.x < FISH_CAST_X0 ? FISH_CAST_X0 : b.x > FISH_CAST_X1 ? FISH_CAST_X1 : b.x, d = fabsf(x - s.aimX);
+    if (d < bd) bd = d, best = x;
+  }
+  return best;
+}
+
+// aiming, dt s of tilt (-1..1: the tilt or the arrow keys) moves the aim ring; snap: it's the device's tilt, and a
+// gentle one settles it on the nearest fish
+inline void fishAim(FishState &s, float tilt, float dt, bool snap = false) {
+  if (s.phase != FP_AIM) return;
+  s.aimX += tilt * FISH_AIM_V * dt;
+  if (snap) s.aimX = tiltSnap(s.aimX, fishSnapX(s), tilt, dt, FISH_AIM_V);
+  s.aimX = s.aimX < FISH_CAST_X0 ? FISH_CAST_X0 : s.aimX > FISH_CAST_X1 ? FISH_CAST_X1 : s.aimX;
 }
 
 // the line's zone for a tension: 0 too slack (blue), 1 the green, 2 too tight (red)

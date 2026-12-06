@@ -95,6 +95,54 @@ TEST(fishing, a_cast_lands_where_you_tap_and_the_nearest_fish_comes) {
 }
 
 // near where you tap, never by the dock: within FISH_CAST_SPREAD either way, and from FISH_CAST_X0 out
+// aiming by tilting the device (Fedor: "using your finger or keyboard keys is MUCH more accurate"), a gentle tilt
+// settles the aim ring on the nearest fish (tiltsnap.h, Berry Defend's snap); the arrow keys aren't snapped
+static void onlyFishAt(FishState &s, float x0, float x1 = -1) {
+  fishStart(s, 7);
+  for (int i = 0; i < FISH_BLOBS; i++) s.b[i].on = false;
+  s.b[0].on = true, s.b[0].x = x0, s.b[0].gone = 0;
+  if (x1 >= 0) s.b[1].on = true, s.b[1].x = x1, s.b[1].gone = 0;
+}
+static void aimFor(FishState &s, float secs, float tilt, bool snap) {
+  for (float t = 0; t < secs - DT / 2; t += DT) fishAim(s, tilt, DT, snap);
+}
+TEST(fishing, a_gentle_tilt_settles_the_aim_ring_on_the_nearest_fish) {
+  FishState s;
+  onlyFishAt(s, 300);
+  s.aimX = 280;
+  aimFor(s, 1.5f, 0, false);  // the arrow keys, let go: it stays
+  CHECK(s.aimX == 280);
+  aimFor(s, 0.6f, 0, true);  // the tilt, held level: on it
+  CHECK(fabsf(s.aimX - 300) < 1);
+  onlyFishAt(s, 300, 320);  // the nearer of two
+  s.aimX = 312;
+  aimFor(s, 0.6f, 0, true);
+  CHECK(fabsf(s.aimX - 320) < 1);
+  onlyFishAt(s, 300);
+  s.aimX = 300 - TILT_SNAP_R - 1;  // too far from it: no pull
+  aimFor(s, 1, 0, true);
+  CHECK(s.aimX == 300 - TILT_SNAP_R - 1);
+  s.aimX = 280;
+  s.b[0].gone = 1;  // one gone isn't there
+  aimFor(s, 0.5f, 0, true);
+  CHECK(s.aimX == 280);
+  onlyFishAt(s, FISH_CAST_X0 - 20);  // short of where a cast lands: as near it as it goes
+  s.aimX = FISH_CAST_X0 + 15;
+  aimFor(s, 0.6f, 0, true);
+  CHECK(fabsf(s.aimX - FISH_CAST_X0) < 1);
+  onlyFishAt(s, 300);
+  s.aimX = 290;
+  aimFor(s, 0.1f, 0.8f, true);  // tilting hard: its own speed, no more
+  CHECK(fabsf(s.aimX - (290 + 0.8f * FISH_AIM_V * 0.1f)) < 0.5f);
+  s.aimX = 290;
+  aimFor(s, 0.1f, -0.3f, true);  // tilting away from it: away
+  CHECK(s.aimX < 290);
+  fishCastAt(s, 300);  // cast: the ring stays where the float went
+  float was = s.aimX;
+  aimFor(s, 0.5f, 0, true);
+  CHECK(s.aimX == was);
+}
+
 TEST(fishing, a_cast_lands_near_the_tap_and_out_from_the_dock) {
   float lo = 1e9f, hi = -1e9f;
   for (uint32_t seed = 1; seed <= 200; seed++) {
