@@ -225,14 +225,14 @@ TEST(rushdefend, a_line_is_swapped_for_a_new_one_every_other_wave_for_the_sprite
 
 // ----- whole games -----
 struct RdGame { float t; uint8_t wave; uint32_t score; uint16_t specials, kos; };
-static RdGame playBot(int16_t me, uint8_t types, uint32_t seed, float react = 0.25f, float err = 8) {
+static RdGame playBot(int16_t me, uint8_t types, uint32_t seed, float react = 0.25f, float err = 8, float dt = DT) {
   RdState s;
   rdStart(s, seed, me, rdType(me), types);
   RdBot b;
   uint32_t rnd = seed * 2654435761u + 1;
   while (s.phase == RDP_PLAY && s.t < 900) {
     if (rdBotSpecial(s)) rdSpecial(s);
-    rdStep(s, DT, rdBotTilt(s, b, DT, rnd, react, err));
+    rdStep(s, dt, rdBotTilt(s, b, dt, rnd, react, err));
   }
   return { s.t, s.wave, s.score, s.specials, s.kos };
 }
@@ -256,6 +256,18 @@ TEST(rushdefend, a_good_player_is_overrun_at_about_two_minutes_a_careless_one_mu
   CHECK(median(good) > 105 && median(good) < 165);  // "really challenging around 2 minutes"
   CHECK(median(slow) < median(good) - 15);
   CHECK(median(sp) >= 2);  // a few specials a game
+}
+
+TEST(rushdefend, the_same_game_at_any_frame_rate) {
+  // the Knomi draws it at about 21 frames a second (45 to 49 ms a frame, measured 2026-12-05), the Mac at 60, and a
+  // busy moment can drop lower: the game steps by the time each frame took, so it lasts as long at each
+  std::vector<float> at30, at12;
+  for (uint32_t seed = 1; seed <= 60; seed++) {
+    at30.push_back(playBot(4, RD_TYPES_OFF, seed).t);
+    at12.push_back(playBot(4, RD_TYPES_OFF, seed, 0.25f, 8, 1.0f / 12).t);
+  }
+  printf("    rush defend bot at 30 and 12 frames a second: %.0f s, %.0f s\n", median(at30), median(at12));
+  CHECK(fabsf(median(at12) - median(at30)) < 8);
 }
 
 TEST(rushdefend, the_151_end_up_closer_with_only_the_good_side_of_the_matchups) {

@@ -71,6 +71,15 @@ two-minute game. Let go (a tap on the badge, the button, Space): three hits on e
 pushed back 40 px. Its knock-outs score but don't fill it again. The move is yours' strongest of its own type at its
 level (`rushSpecialMove()`), or its strongest.
 
+## On the Knomi
+
+Measured on Fedor's Knomi (2026-12-05, `FPS` on the console every 15 s, a bot game as Golduck under `NOSAVE`): about
+21 frames a second from wave 1 to wave 10, a frame taking 45 to 49 ms to draw (the slowest 148 ms). That's under the
+arcade games' 25 (40 ms a frame), and it doesn't change the game: each frame steps by the time it took, and the bot's
+median game is the same at 60, 30, 21 and 12 frames a second (127 to 131 s, wave 9; `the_same_game_at_any_frame_rate`
+checks 30 against 12). Nor does a shot miss for it: each one flies to the Pokémon it was aimed at and hits when it
+gets there. The board's game went 2:27 to wave 10, 4,065 points, 5 specials.
+
 ## Console (test copies, NOSAVE)
 
 `RUSHDEFEND` (the game under its card), `PLAY 9`, `RDBOT` (plays by itself), `RDTYPES n` (0 off, 1 full, 2 good side),
@@ -78,6 +87,6 @@ level (`rushSpecialMove()`), or its strongest.
 
 ## Not done
 
-- Not run on a board: its frame rate on the Knomi and the XL (the `FPS` console command) needs a flash.
+- Not run on the Waveshare yet: its frame rate there (`FPS`) needs a flash.
 - The relay with game 9 isn't deployed: until it is, a best stays on the device (as the other games' do offline) and goes
   up on the next connect.
