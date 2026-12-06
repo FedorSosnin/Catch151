@@ -15,7 +15,6 @@ static void fxBurst(uint8_t ty, int cx, int cy, float k);
 
 #define RD_SC 2              // every Pokemon's scale
 #define RD_ME_TALL 64        // yours no taller than this (px)
-#define RD_BADGE_R 18        // the special's badge (where: rushdefend.h)
 #define RD_INK 0x1B1B25
 #define RD_WATER 72          // how far in the lake's bank comes from the right edge
 #define RD_ROCK 100          // ...and the hill's foot from the left
@@ -149,18 +148,18 @@ static void rdPaintScene() {
   const ScKey k[2] = { { 'G', 0x2F6A3A }, { 'g', 0x58B868 } };
   for (int row = 0; row < 7; row++)
     for (int x = -20 + (row % 2) * 18; x < V2_W; x += 36) scSprite(SPR_V2_TALLGRASS, 5, x, 2 + row * 14, 3, k, 2);
-  static const int16_t fl[8][2] = { { 150, 140 }, { 300, 162 }, { 190, 250 }, { 330, 300 }, { 140, 344 },
-                                    { 260, 400 }, { 214, 186 }, { 352, 214 } };
+  static const int16_t fl[8][2] = { { 150, 140 }, { 300, 162 }, { 190, 250 }, { 330, 300 }, { 140, 330 },
+                                    { 250, 292 }, { 214, 186 }, { 352, 214 } };
   scFlowers(fl, 8, SC_DAY.fl, 3);
   rdHill();
   rdLake();
-  for (int y = 404; y < V2_W; y += 4)  // yours' patch along the bottom, worn lighter
+  const int worn = (RD_ME_Y - 20) / 4 * 4;
+  for (int y = worn; y < V2_W; y += 4)  // yours' patch along the bottom, worn lighter
     for (int x = 0; x < V2_W; x += 4) {
       int l = RD_ROCK + 4, r = 464 - rdEdge(y, RD_WATER, 2.2f);
-      if (x > l + 4 && x < r - 4 && (y > 404 || (x / 4) % 2)) scCell(x, y, 0x8FCB6A);
+      if (x > l + 4 && x < r - 4 && (y > worn || (x / 4) % 2)) scCell(x, y, 0x8FCB6A);
     }
   rdLip();
-  for (int x = RD_ROCK + 8; x < rdLakeX(RD_REACH_Y) - 16; x += 20) fsBlend(x, RD_REACH_Y - 2, x + 9, RD_REACH_Y + 1, 0xFFFFFF, 130);
 }
 static bool rdPicsReady() { return rdPic && rdPicDone; }
 // the scene into its picture (and onto the screen), or the picture onto the screen
@@ -337,25 +336,72 @@ static Rgb rdTypeCol(uint8_t ty) {
   uint16_t a = TYPE_ACCENT[ty < TY_COUNT ? ty : 0];
   return scMix(scRgb((a >> 11) << 3, ((a >> 5) & 63) << 2, (a & 31) << 3), 0xFFFFFF, 0.15);
 }
-// the special's badge: a ring filling in yours' type's colour round its move's own piece; full, it glows
-static void rdBadge(float fill, uint8_t ty, bool ready, uint32_t now) {
-  const int cx = RD_BADGE_X, cy = RD_BADGE_Y;
-  Rgb col = rdTypeCol(ty);
-  if (ready) {
-    int p = (int)(now / 120) % 4;
-    fsCircle(cx, cy, 24 + p % 2, scMix(col, 0xFFFFFF, .55), 2);
-    fsCircle(cx, cy, 28 + p / 2, scMix(col, 0xFFFFFF, .25), 2);
-  }
-  fsCircle(cx, cy, RD_BADGE_R, RD_INK, 10);
-  fsCircle(cx, cy, RD_BADGE_R, 0x4A4660, 4);
-  const int n = 90;
-  for (int i = 0; i < n * fill; i++) {
-    float a = (-90 + 360.0f * i / n) * 3.14159f / 180;
-    fsSq(cx + (int)(RD_BADGE_R * cosf(a)), cy + (int)(RD_BADGE_R * sinf(a)), 4, col);
-  }
-  fxPiece(ty, cx, cy + (ty == TY_FIRE ? 4 : 0), 1, 0.2f);
+// ===================================================================== the special's bar, then its button
+// Knock-outs fill a bar with yours' move's name on it; full, it's that move's button, as in a battle (Fedor, after
+// playing it on the Knomi: "Maybe the bar is horizontal and once it fills, there is a button just like the move button
+// when you battle under your pokemon. So its easy to press? ... We also have the left and right areas to try."). Under
+// yours (the default), on the hill, or over the lake: RDBTN n on a test copy's console.
+enum : uint8_t { RD_BTN_UNDER = 0, RD_BTN_LEFT, RD_BTN_RIGHT };
+struct RdBox { int16_t x, y, w, h; };
+static RdBox rdBtnBox(uint8_t at) {
+  if (at == RD_BTN_LEFT) return { 6, 204, 100, 56 };     // on the hill, where the round screen is widest
+  if (at == RD_BTN_RIGHT) return { 360, 204, 100, 56 };  // over the lake
+  return { 151, 410, 164, 34 };                          // under yours, inside the round screen
 }
-static bool rdBadgeHit(int x, int y) { return (x - RD_BADGE_X) * (x - RD_BADGE_X) + (y - RD_BADGE_Y) * (y - RD_BADGE_Y) <= RD_BADGE_HIT * RD_BADGE_HIT; }
+// a finger on it (a little past its edges)
+static bool rdBtnHit(uint8_t at, int x, int y) {
+  RdBox b = rdBtnBox(at);
+  return x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 12 && y <= b.y + b.h + 14;
+}
+// the move's name on it: on one line; too wide, on two at its space or dash; else smaller
+static void rdBtnName(const char *name, const RdBox &b, uint16_t col) {
+  const int cx = b.x + b.w / 2, cy = b.y + b.h / 2, room = b.w - 8;
+  gfx->setTextColor(col);
+  setSize(2);
+  if ((int)textW(name, 2) <= room) {
+    setCur(cx - textW(name, 2) / 2, cy - 7);
+    printT(name);
+    return;
+  }
+  const char *cut = strchr(name, ' ');
+  if (!cut) cut = strchr(name, '-');
+  if (cut && b.h >= 48) {
+    char a[16], c[16];
+    snprintf(a, sizeof(a), "%.*s", (int)(cut - name) + (*cut == '-' ? 1 : 0), name);
+    snprintf(c, sizeof(c), "%s", cut + 1);
+    if ((int)textW(a, 2) <= room && (int)textW(c, 2) <= room) {
+      setCur(cx - textW(a, 2) / 2, cy - 17);
+      printT(a);
+      setCur(cx - textW(c, 2) / 2, cy + 3);
+      printT(c);
+      return;
+    }
+  }
+  setSize(1);
+  setCur(cx - textW(name, 1) / 2, cy - 4);
+  printT(name);
+  setSize(2);
+}
+// filling: the button greyed, its type's colour coming in from the left, the name dim; full: the move's button, a glow
+// beating round it
+static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, bool ready, uint32_t now) {
+  const RdBox b = rdBtnBox(at);
+  const uint16_t col = TYPE_ACCENT[ty < TY_COUNT ? ty : 0];
+  if (ready) {
+    int p = (int)(now / 160) % 2 * 2;
+    uint16_t g = v2Blend(col, UI_WHITE, 150);
+    for (int k = 0; k < 2; k++)
+      gfx->drawRoundRect(b.x - 7 - p - k, b.y - 7 - p - k, b.w + 14 + 2 * (p + k), b.h + 14 + 2 * (p + k), 13, g);
+    v2Button(b.x, b.y, b.w, b.h, col);
+    rdBtnName(name, b, UI_WHITE);
+    return;
+  }
+  gfx->fillRoundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 10, V2_RIM);
+  gfx->fillRoundRect(b.x, b.y, b.w, b.h, 8, v2Blend(col, V2_RIM, 175));
+  int w = (int)(b.w * (fill < 0 ? 0 : fill > 1 ? 1 : fill));
+  if (w >= 2) gfx->fillRoundRect(b.x, b.y, w, b.h, 8, col);
+  rdBtnName(name, b, C565(0xc8, 0xcc, 0xd8));
+}
 // the score, the wave and the hearts along the top
 static void rdHud(const RdState &s) {
   char b[24];
@@ -407,8 +453,10 @@ static void rdSpecialFx(const RdState &s, uint32_t now) {
 }
 
 // ===================================================================== the game, drawn from rushdefend.h's state
-// say: the word over the field now (nullptr: none), and how far through it (0..1)
-static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char *say, float sayK, uint8_t sayCol) {
+// say: the word over the field now (nullptr: none), and how far through it (0..1); spName: the special's move, on its
+// button; btnAt: where the button is (RD_BTN_UNDER...)
+static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char *say, float sayK, uint8_t sayCol,
+                   const char *spName, uint8_t btnAt) {
   rdScene();
   // the wild ones, the far first; feet still in the grass are hidden in it; the KO'd fading white
   int order[RD_MAX], n = 0;
@@ -475,7 +523,7 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
       drawSparkle(mx + SX[i], head + SY[i], r);
     }
   }
-  // the attack: the dotted line up to the crosshair, on the one in its way (white up to the reach line when none)
+  // the attack: the dotted line up to the crosshair, on the one in its way (white up to the grass when none: its reach)
   if (s.phase == RDP_PLAY) {
     Rgb col = rdTypeCol(s.meType);
     int ty;
@@ -511,7 +559,7 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
     fsSay(say, CX, y, SAYC[sayCol & 3], 3);
   }
   rdHud(s);
-  rdBadge(s.meter / (float)RD_METER, s.spType, s.meter >= RD_METER, now);
+  rdSpecialBtn(btnAt, s.meter / (float)RD_METER, s.spType, spName, s.meter >= RD_METER && s.phase == RDP_PLAY, now);
 }
 
 // ----- the cartridge's label (menus_v2.h v2PaintGameLabels(), at the canvas's top left, its own size): the tall grass,

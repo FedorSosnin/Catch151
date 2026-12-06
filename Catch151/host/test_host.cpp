@@ -1047,7 +1047,7 @@ static void testGame() {
       CHECK(gamesMenuOpen && gameAt(150, 128) == 3);
     }
     {  // Rush Defend, beside Pic Snap on the third page: its page, TAP TO PLAY, its card; READY, GO! by the button; a
-       // wave comes out of the grass; the meter full, the special by its badge; one over the ridge with the last heart
+       // wave comes out of the grass; the bar full, the special by its button under yours; one over the ridge with the last heart
        // ends it: the score, the record and the board's best kept with yours; PLAY AGAIN! a new game; a swipe up quits,
        // its sprites freed
       extern bool rdOpen;
@@ -1069,10 +1069,12 @@ static void testGame() {
       int out = 0;
       for (const RdFoe &e : rd.f) out += e.on;
       CHECK(out == rd.waveSpawned);
+      tapAt(233, 427);  // the special's bar under yours, still filling: nothing
+      CHECK(rd.specials == 0);
       hostSerialPush("RDFULL");
       runTicks(200);
       CHECK(rd.meter == RD_METER);
-      tapAt(RD_BADGE_X, RD_BADGE_Y);  // its badge: the special
+      tapAt(233, 427);  // full, it's the move's button: the special
       CHECK(rd.meter == 0 && rd.specials == 1);
       runTicks(1200);
       rd.hearts = 1;  // the last heart, and one at the ridge

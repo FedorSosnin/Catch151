@@ -205,9 +205,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Tienes %s!", "Bolsa llena!", "Toca uno para usarlo", "Tu bolsa est\240 vac\241a", "Golpes m\240s fuertes!", "Sigue la flecha!", "Nadie se acerca!", "Ahora no!", "Toca tu Pokemon!", "Cura tus PS", "3 golpes el doble", "Muestra la escalera", "Aleja a los Pokemon", "2 casillas por toque", "CARAMELO", "A toda velocidad!", "FX festivos", "Ya criaste uno as\241",
     // Rush Defend
     "Rush Defend",
-    "Los Pokemon salvajes salen de la hierba! Inclina, o deja un dedo a un lado, para moverte. El tuyo ataca solo. Que no crucen la loma! Insignia brillando? Tocala!",
-    "Los Pokemon salvajes salen de la hierba! Flechas izquierda y derecha para moverte: el tuyo ataca solo. Que no crucen la loma! Insignia brillando? Pulsa Espacio!",
-    "OLEADA %u", "UNO GRANDE!", "SE COLO!", "OLEADA SUPERADA!", "ESPECIAL LISTO!", "TOCA LA INSIGNIA!", "PULSA ESPACIO!",
+    "Los Pokemon salvajes salen de la hierba! Inclina, o deja un dedo a un lado, para moverte. El tuyo ataca solo. Que no crucen la loma! Barra llena? Toca tu ataque!",
+    "Los Pokemon salvajes salen de la hierba! Flechas izquierda y derecha para moverte: el tuyo ataca solo. Que no crucen la loma! Barra llena? Pulsa Espacio!",
+    "OLEADA %u", "UNO GRANDE!", "SE COLO!", "OLEADA SUPERADA!", "ESPECIAL LISTO!", "TOCA TU ATAQUE!", "PULSA ESPACIO!",
   },
   // ---------------- EN ----------------
   {
@@ -404,9 +404,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Got %s!", "Bag full!", "Tap one to use it", "Your bag is empty", "Stronger hits!", "Follow the arrow!", "Nobody comes near!", "Not now!", "Tap your Pokemon!", "Heals your HP", "3 hits twice as hard", "Shows the way down", "Keeps Pokemon away", "2 tiles per tap", "CANDY", "Speed burst!", "Holiday FX", "You raised one already",
     // Rush Defend
     "Rush Defend",
-    "Wild Pokemon rush out of the grass! Tilt, or hold a finger to one side, to move. Yours attacks by itself. Don't let them cross the ridge! Badge glowing? Tap it!",
-    "Wild Pokemon rush out of the grass! Left and right arrows to move: yours attacks by itself. Don't let them cross the ridge! Badge glowing? Press Space!",
-    "WAVE %u", "A BIG ONE!", "GOT PAST!", "WAVE CLEAR!", "SPECIAL READY!", "TAP THE BADGE!", "PRESS SPACE!",
+    "Wild Pokemon rush out of the grass! Tilt, or hold a finger to one side, to move. Yours attacks by itself. Don't let them cross the ridge! Bar full? Tap your move!",
+    "Wild Pokemon rush out of the grass! Left and right arrows to move: yours attacks by itself. Don't let them cross the ridge! Bar full? Press Space!",
+    "WAVE %u", "A BIG ONE!", "GOT PAST!", "WAVE CLEAR!", "SPECIAL READY!", "TAP YOUR MOVE!", "PRESS SPACE!",
   },
   // ---------------- FR ----------------
   {
@@ -607,9 +607,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Trouv\202: %s!", "Sac plein!", "Touche pour l'utiliser", "Ton sac est vide", "Coups plus forts!", "Suis la fl\212che!", "Personne n'approche!", "Pas maintenant!", "Touche ton Pokemon!", "Soigne tes PV", "3 coups 2x plus forts", "Montre l'escalier", "Eloigne les Pokemon", "2 cases par pas", "BONBON", "A toute vitesse!", "FX de f\210tes", "Tu en as d\202j\205 \202lev\202 un",
     // Rush Defend
     "Rush Defend",
-    "Les Pokemon sauvages sortent des herbes ! Penche, ou un doigt sur le cote, pour bouger. Le tien attaque seul. Bloque-les ! Badge brillant ? Touche-le !",
-    "Les Pokemon sauvages sortent des herbes ! Fleches gauche et droite pour bouger : le tien attaque seul. Bloque-les ! Badge brillant ? Espace !",
-    "VAGUE %u", "UN GROS !", "IL EST PASSE !", "VAGUE FINIE !", "SPECIAL PRET !", "TOUCHE LE BADGE !", "APPUIE SUR ESPACE !",
+    "Les Pokemon sauvages sortent des herbes ! Penche, ou un doigt sur le cote, pour bouger. Le tien attaque seul. Bloque-les ! Barre pleine ? Touche-la !",
+    "Les Pokemon sauvages sortent des herbes ! Fleches gauche et droite pour bouger : le tien attaque seul. Bloque-les ! Barre pleine ? Espace !",
+    "VAGUE %u", "UN GROS !", "IL EST PASSE !", "VAGUE FINIE !", "SPECIAL PRET !", "TOUCHE TON ATTAQUE !", "APPUIE SUR ESPACE !",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -813,9 +813,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%s gefunden!", "Tasche voll!", "Tippe zum Benutzen", "Deine Tasche ist leer", "St\204rkere Treffer!", "Folge dem Pfeil!", "Keiner kommt nah!", "Jetzt nicht!", "Tippe auf dein Pokemon!", "Heilt deine KP", "3 Treffer doppelt", "Zeigt die Treppe", "H\204lt Pokemon fern", "2 Felder pro Tipp", "BONBON", "Turbo!", "Feiertags-FX", "Schon einen aufgezogen",
     // Rush Defend
     "Rush Defend",
-    "Wilde Pokemon stuermen aus dem Gras! Neige, oder halte einen Finger seitlich. Deins greift selbst an. Halte sie auf! Abzeichen leuchtet? Tippen!",
-    "Wilde Pokemon stuermen aus dem Gras! Pfeile links und rechts zum Laufen: deins greift selbst an. Halte sie auf! Abzeichen leuchtet? Leertaste!",
-    "WELLE %u", "EIN GROSSER!", "DURCHGEKOMMEN!", "WELLE GESCHAFFT!", "SPEZIAL BEREIT!", "TIPP AUFS ABZEICHEN!", "LEERTASTE!",
+    "Wilde Pokemon stuermen aus dem Gras! Neige, oder halte einen Finger seitlich. Deins greift selbst an. Halte sie auf! Leiste voll? Tipp deine Attacke!",
+    "Wilde Pokemon stuermen aus dem Gras! Pfeile links und rechts zum Laufen: deins greift selbst an. Halte sie auf! Leiste voll? Leertaste!",
+    "WELLE %u", "EIN GROSSER!", "DURCHGEKOMMEN!", "WELLE GESCHAFFT!", "SPEZIAL BEREIT!", "TIPP DEINE ATTACKE!", "LEERTASTE!",
   },
   // ---------------- IT ----------------
   {
@@ -1014,9 +1014,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Hai trovato %s!", "Borsa piena!", "Toccane uno per usarlo", "La borsa \212 vuota", "Colpi pi\243 forti!", "Segui la freccia!", "Nessuno si avvicina!", "Non ora!", "Tocca il tuo Pokemon!", "Cura i tuoi PS", "3 colpi il doppio", "Mostra le scale", "Tiene via i Pokemon", "2 caselle a tocco", "CARAMELLA", "A tutta velocit\205!", "FX festivi", "Ne hai gi\205 cresciuto uno",
     // Rush Defend
     "Rush Defend",
-    "I Pokemon selvatici escono dall'erba! Inclina, o tieni un dito di lato, per muoverti. Il tuo attacca da solo. Fermali! Medaglia accesa? Toccala!",
-    "I Pokemon selvatici escono dall'erba! Frecce sinistra e destra per muoverti: il tuo attacca da solo. Fermali! Medaglia accesa? Premi Spazio!",
-    "ONDATA %u", "UNO GROSSO!", "E' PASSATO!", "ONDATA SUPERATA!", "SPECIALE PRONTO!", "TOCCA LA MEDAGLIA!", "PREMI SPAZIO!",
+    "I Pokemon selvatici escono dall'erba! Inclina, o tieni un dito di lato, per muoverti. Il tuo attacca da solo. Fermali! Barra piena? Tocca la mossa!",
+    "I Pokemon selvatici escono dall'erba! Frecce sinistra e destra per muoverti: il tuo attacca da solo. Fermali! Barra piena? Premi Spazio!",
+    "ONDATA %u", "UNO GROSSO!", "E' PASSATO!", "ONDATA SUPERATA!", "SPECIALE PRONTO!", "TOCCA LA MOSSA!", "PREMI SPAZIO!",
   },
   // ---------------- PT ----------------
   {
@@ -1215,9 +1215,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Apanhaste %s!", "Saco cheio!", "Toca num para usar", "O saco est\240 vazio", "Golpes mais fortes!", "Segue a seta!", "Nenhum se aproxima!", "Agora nao!", "Toca no teu Pokemon!", "Cura os teus PS", "3 golpes a dobrar", "Mostra as escadas", "Afasta os Pokemon", "2 casas por toque", "DOCE", "A toda a velocidade!", "FX festivos", "J\240 criaste um assim",
     // Rush Defend
     "Rush Defend",
-    "Pokemon selvagens saem da relva! Inclina, ou deixa um dedo de lado, para andar. O teu ataca sozinho. Nao os deixes passar a lomba! Emblema a brilhar? Toca-lhe!",
-    "Pokemon selvagens saem da relva! Setas esquerda e direita para andar: o teu ataca sozinho. Nao os deixes passar a lomba! Emblema a brilhar? Carrega no Espaco!",
-    "VAGA %u", "UM GRANDE!", "PASSOU!", "VAGA LIMPA!", "ESPECIAL PRONTO!", "TOCA NO EMBLEMA!", "CARREGA NO ESPACO!",
+    "Pokemon selvagens saem da relva! Inclina, ou deixa um dedo de lado, para andar. O teu ataca sozinho. Nao os deixes passar a lomba! Barra cheia? Toca no ataque!",
+    "Pokemon selvagens saem da relva! Setas esquerda e direita para andar: o teu ataca sozinho. Nao os deixes passar a lomba! Barra cheia? Carrega no Espaco!",
+    "VAGA %u", "UM GRANDE!", "PASSOU!", "VAGA LIMPA!", "ESPECIAL PRONTO!", "TOCA NO ATAQUE!", "CARREGA NO ESPACO!",
   },
   // ---------------- JA ----------------
   {
@@ -1432,9 +1432,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%sを ゲット!", "バッグが いっぱい!", "タッチして つかおう", "バッグは からっぽ", "こうげきが つよくなった!", "やじるしの ほうへ!", "だれも よってこない!", "いまは つかえない!", "ポケモンに タッチ!", "HPを かいふく", "3かい こうげき 2ばい", "かいだんを おしえる", "ポケモンを よせつけない", "1かいで 2マス すすむ", "アメ", "スピード アップ!", "ホリデーFX", "もう そだてて いるよ",
     // Rush Defend
     "Rush Defend",
-    "やせいの ポケモンが くさむらから でてくるよ！ かたむけるか、ゆびを よこに おいて うごこう。きみの ポケモンは じぶんで こうげきするよ。おかを こえさせないで！ バッジが ひかったら タッチ！",
-    "やせいの ポケモンが くさむらから でてくるよ！ やじるしの ひだりと みぎで うごこう。じぶんで こうげきするよ。おかを こえさせないで！ バッジが ひかったら スペース！",
-    "ウェーブ %u", "おおものだ!", "とおられた!", "ウェーブ クリア!", "ひっさつ OK!", "バッジを タッチ!", "スペースキー!",
+    "やせいの ポケモンが くさむらから でてくるよ！ かたむけるか、ゆびを よこに おいて うごこう。きみの ポケモンは じぶんで こうげきするよ。おかを こえさせないで！ ゲージが たまったら わざを タッチ！",
+    "やせいの ポケモンが くさむらから でてくるよ！ やじるしの ひだりと みぎで うごこう。じぶんで こうげきするよ。おかを こえさせないで！ ゲージが たまったら スペース！",
+    "ウェーブ %u", "おおものだ!", "とおられた!", "ウェーブ クリア!", "ひっさつ OK!", "わざを タッチ!", "スペースキー!",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1630,9 +1630,9 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "%s 획득!", "가방이 꽉 찼어요!", "눌러서 사용해요", "가방이 비었어요", "공격이 세졌어요!", "화살표를 따라가요!", "아무도 안 다가와요!", "지금은 못 써요!", "포켓몬을 눌러요!", "HP를 회복해요", "3번 공격이 2배", "계단을 알려줘요", "포켓몬이 못 다가와요", "한 번에 2칸 이동", "사탕", "스피드 업!", "홀리데이 FX", "이미 키운 적이 있어요",
     // Rush Defend
     "Rush Defend",
-    "야생 포켓몬이 풀숲에서 몰려와요! 기울이거나 손가락을 옆에 대서 움직여요. 내 포켓몬은 알아서 공격해요. 언덕을 넘지 못하게 막아요! 배지가 빛나면 눌러요!",
-    "야생 포켓몬이 풀숲에서 몰려와요! 왼쪽, 오른쪽 화살표로 움직여요. 알아서 공격해요. 언덕을 넘지 못하게 막아요! 배지가 빛나면 스페이스!",
-    "웨이브 %u", "큰 녀석이다!", "뚫렸다!", "웨이브 클리어!", "필살기 준비!", "배지를 눌러요!", "스페이스!",
+    "야생 포켓몬이 풀숲에서 몰려와요! 기울이거나 손가락을 옆에 대서 움직여요. 내 포켓몬은 알아서 공격해요. 언덕을 넘지 못하게 막아요! 게이지가 차면 기술을 눌러요!",
+    "야생 포켓몬이 풀숲에서 몰려와요! 왼쪽, 오른쪽 화살표로 움직여요. 알아서 공격해요. 언덕을 넘지 못하게 막아요! 게이지가 차면 스페이스!",
+    "웨이브 %u", "큰 녀석이다!", "뚫렸다!", "웨이브 클리어!", "필살기 준비!", "기술을 눌러요!", "스페이스!",
   },
 };
 

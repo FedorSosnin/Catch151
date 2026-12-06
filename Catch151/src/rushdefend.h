@@ -13,21 +13,22 @@
 // The wild ones come out of the tall grass along the top in waves and walk down the field, between a sandstone hill on
 // the left and a lake on the right, toward a low lip of land near the bottom (Fedor picked each from the mockups, the
 // shared notes' wave-defend/). Yours walks left and right along the bottom, its back to you (tilt, a finger held to one
-// side, the arrow keys), and attacks straight up by itself, twice a second, the first one in its way once that one is
-// past the dashed line (its reach). Each one that reaches the lip gets past: a heart; three and the game is over.
-// Knocking them out fills a meter; full, the Knomi's button (Space, a tap on the badge) lets go of its special move.
+// side, the arrow keys), and attacks straight up by itself, twice a second, the first one in its way anywhere on the
+// field (Fedor, after playing it: "allow our pokemon to shoot way further down the field"). Each one that reaches the
+// lip gets past: a heart; three and the game is over. Knocking them out fills a bar under yours; full, it's a button
+// with its move's name, as in a battle: a tap on it (the Knomi's button, Space) lets go of its special move.
 // Waves grow every 15 s; about two minutes in, more walks in than yours can knock down (docs/RUSHDEFEND.md).
 
 // ----- the field (screen px, the 466 canvas) -----
 #define RD_X0 132          // the foes' middles: from the hill's foot...
 #define RD_X1 348          // ...to the lake's bank
-#define RD_ME_Y 424        // yours' feet: high enough that the round screen leaves it the field's width
+#define RD_ME_Y 396        // yours' feet: room under it for the special's button (rushdefend_v2.h)
 #define RD_ME_X0 124       // where yours can walk (its middle)
 #define RD_ME_X1 344
 #define RD_GRASS_Y 98      // where they come out: their feet in the tall grass along the top
 #define RD_OUT_Y 128       // out of the grass: the special reaches them from here
-#define RD_REACH_Y 262     // past here (the dashed line) yours' attack reaches them
-#define RD_LINE_Y 372      // the lip: one whose feet reach it has got past
+#define RD_REACH_Y 136     // past here yours' attack reaches them: just out of the grass, the whole field
+#define RD_LINE_Y 348      // the lip: one whose feet reach it has got past
 
 // ----- yours and its attack -----
 #define RD_ME_V 260.0f     // px a second at full tilt
@@ -41,7 +42,7 @@
 
 // ----- the wild ones: HP in halves of a hit (a hit does 2; super effective 4, not very 1) -----
 enum : uint8_t { RD_BASIC = 0, RD_EVO, RD_BIG };
-static const uint8_t RD_HP[3] = { 2, 4, 24 };       // 1 hit, 2 hits, 12 hits
+static const uint8_t RD_HP[3] = { 2, 4, 16 };       // 1 hit, 2 hits, 8 hits (Fedor: "the pokemon with health bars take so long")
 static const uint16_t RD_PTS[3] = { 10, 25, 100 };
 static const uint8_t RD_METER_ADD[3] = { 1, 2, 5 };
 static const uint8_t RD_PAST_HEARTS[3] = { 1, 1, 2 };  // a big one getting past costs two
@@ -69,9 +70,6 @@ inline float rdWaveV(uint8_t n) {
 #define RD_SPECIAL_HITS 3  // three hits on every one out of the grass...
 #define RD_SPECIAL_PUSH 40 // ...and the rest pushed back
 #define RD_SPECIAL_S 0.9f  // how long it shows
-#define RD_BADGE_X 334     // its badge, by the hearts (a ring filling round the move's piece)...
-#define RD_BADGE_Y 56
-#define RD_BADGE_HIT 34    // ...and a finger this near it lets it go
 
 // ----- type matchups (Fedor: "might need to test with and without") -----
 enum : uint8_t { RD_TYPES_OFF = 0, RD_TYPES_FULL, RD_TYPES_UP };
@@ -99,7 +97,7 @@ static const RdLine RD_LINES[] = {
 #define RD_EARLY 8         // a game starts with Rattata's line and two more of the first eight
 #define RD_LINES_ON 3      // lines in play at once (their sprites loaded); one is swapped for a new one now and then
 #define RD_SWAP_EVERY 2    // ...at the start of waves 3, 5, 7, ... (more kinds, so no one type decides a game)
-// the big ones, of nine types (a super effective hit halves a big one's twelve: with five Normal or Rock ones, the Fighting
+// the big ones, of nine types (a super effective hit halves a big one's eight: with five Normal or Rock ones, the Fighting
 // types far outscored the rest): Snorlax, Tauros, Onix, Gyarados, Rhydon, Machamp, Exeggutor, Magmar, Electabuzz
 static const uint8_t RD_BIGS[] = { 143, 128, 95, 130, 112, 68, 103, 126, 125 };
 #define RD_NBIGS (int)sizeof(RD_BIGS)

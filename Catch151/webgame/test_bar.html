@@ -1,0 +1,59 @@
+<!-- The test copy's bar (WEB_TEST=1 webgame/build.sh puts it in; the real site never has it): it sets up the game under
+     test through the game's console (webConsole), with nothing saved (NOSAVE). Now: Rush Defend, with the Pokemon to
+     play as, where the special's button goes (Fedor: "We also have the left and right areas to try"), a new game, wave 5,
+     and the bot. The picks are kept in this browser (localStorage) for the next visit. -->
+<style>
+  #tbar { position: absolute; left: 0; right: 0; top: max(6px, env(safe-area-inset-top)); z-index: 5; display: flex;
+          flex-wrap: wrap; gap: 5px; justify-content: center; padding: 0 6px; font: 13px system-ui, sans-serif; }
+  #tbar select, #tbar button { background: #1c1c22; border: 1px solid #444; color: #ccc; border-radius: 14px;
+          padding: 5px 9px; font: inherit; }
+  #tbar button.on { border-color: #e8b04a; color: #ffd27a; }
+  #tbar .lbl { color: #777; align-self: center; }
+</style>
+<div id="tbar">
+  <select id="tMon" aria-label="Your Pokemon">
+    <option value="4">Charmander</option><option value="7">Squirtle</option><option value="1">Bulbasaur</option>
+    <option value="25">Pikachu</option><option value="55">Golduck</option><option value="74">Geodude</option>
+    <option value="16">Pidgey</option><option value="95">Onix</option><option value="130">Gyarados</option>
+    <option value="143">Snorlax</option><option value="150">Mewtwo</option>
+  </select>
+  <span class="lbl">Button:</span>
+  <button type="button" data-btn="0">Under</button><button type="button" data-btn="1">Left</button><button type="button" data-btn="2">Right</button>
+  <button type="button" id="tNew">New game</button>
+  <button type="button" id="tWave">Wave 5</button>
+  <button type="button" id="tBot">Bot</button>
+</div>
+<script>
+'use strict';
+(() => {
+  let mon = +(localStorage.getItem('testMon') || 4), btn = +(localStorage.getItem('testBtn') || 0), bot = false;
+  const say = (line) => {  // a console line to the game
+    const bytes = new TextEncoder().encode(line), heap = Module.HEAPU8 || HEAPU8, p = Module._malloc(bytes.length + 1);
+    heap.set(bytes, p);
+    heap[p + bytes.length] = 0;
+    Module._webConsole(p);
+    Module._free(p);
+  };
+  const monSel = document.getElementById('tMon'), btns = [...document.querySelectorAll('#tbar [data-btn]')];
+  const show = () => {
+    monSel.value = String(mon);
+    btns.forEach(b => b.classList.toggle('on', +b.dataset.btn === btn));
+    document.getElementById('tBot').classList.toggle('on', bot);
+  };
+  const game = () => {  // yours at level 25, its needs full, the button where picked, and a new game under its card
+    say('TOWERPET ' + mon + ' 25 30 10 30');
+    say('NEEDS 90 90 90 90');
+    say('AWAKE');
+    say('RDBTN ' + btn);
+    say('RUSHDEFEND');
+    if (bot) say('RDBOT'), bot = false, show();
+  };
+  monSel.onchange = () => { mon = +monSel.value; localStorage.setItem('testMon', mon); say('QUIT'); game(); };
+  btns.forEach(b => b.onclick = () => { btn = +b.dataset.btn; localStorage.setItem('testBtn', btn); say('RDBTN ' + btn); show(); });
+  document.getElementById('tNew').onclick = () => { say('QUIT'); game(); };
+  document.getElementById('tWave').onclick = () => say('RDWAVE 5');
+  document.getElementById('tBot').onclick = () => { bot = !bot; say('RDBOT'); show(); };
+  show();
+  window.testStart = () => setTimeout(() => { say('NOSAVE'); say('HOLIDAY 0'); game(); }, 2500);  // (after the logo)
+})();
+</script>

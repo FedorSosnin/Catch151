@@ -93,13 +93,13 @@ TEST(rushdefend, it_attacks_by_itself_twice_a_second_the_first_one_in_its_way_an
   CHECK(s.meter == 1 && s.kos == 1);
   ev = run(s, 1.2f);  // then the evolved one: two hits, half a second apart
   CHECK(s.f[evo].koT > 0 && s.score == 35 && s.meter == 3);
-  // a big one: twelve hits, 100 points, 5 on the meter
+  // a big one: eight hits, 100 points, 5 on the meter
   RdState b;
   quiet(b);
   b.meX = 300;
   int big = place(b, 143, RD_BIG, 300 + RD_HIT_HALF_BIG - 2, 300);
-  run(b, 5.0f);
-  CHECK(b.f[big].hp == 24 - 2 * 10 && b.f[big].koT <= 0);  // ten hits in five seconds (the first at once)
+  run(b, 3.0f);
+  CHECK(RD_HP[RD_BIG] == 16 && b.f[big].hp == 16 - 2 * 6 && b.f[big].koT <= 0);  // six hits in three seconds (the first at once)
   run(b, 1.1f);
   CHECK(b.f[big].koT > 0 && b.score == 100 && b.meter == 5 && b.bigsKo == 1);
 }
@@ -156,11 +156,11 @@ TEST(rushdefend, a_wave_all_knocked_out_earns_its_bonus_and_brings_the_next_one_
       else e.y = RD_GRASS_Y, e.v = 0;
     }
   run(s, 0.1f);
-  uint32_t score = s.score;
+  uint32_t score = s.score, left = 0;  // (yours has knocked some down already: it reaches the whole field)
   ev = 0;
   for (RdFoe &e : s.f)
-    if (e.on && e.koT <= 0) ev |= rdHurt(s, e, 2, false);
-  CHECK(!(ev & RDE_CLEAR) && s.score == score + 7 * 10 && s.hearts == 2);
+    if (e.on && e.koT <= 0) ev |= rdHurt(s, e, 2, false), left++;
+  CHECK(left > 0 && !(ev & RDE_CLEAR) && s.score == score + left * 10 && s.hearts == 2);
 }
 
 TEST(rushdefend, the_special_fills_from_knock_outs_hits_everything_out_of_the_grass_and_pushes_the_rest_back) {
@@ -182,7 +182,7 @@ TEST(rushdefend, the_special_fills_from_knock_outs_hits_everything_out_of_the_gr
   ev = rdSpecial(s);
   CHECK((ev & RDE_SPECIAL) && (ev & RDE_KO) && s.meter == 0 && s.specialT > 0 && s.specials == 1);
   CHECK(s.f[a].koT > 0 && s.f[b].koT > 0 && s.f[a].special && s.f[b].special);
-  CHECK(s.f[c].koT <= 0 && s.f[c].hp == 24 - 6 && s.f[c].y == 300 - RD_SPECIAL_PUSH);
+  CHECK(s.f[c].koT <= 0 && s.f[c].hp == RD_HP[RD_BIG] - 6 && s.f[c].y == 300 - RD_SPECIAL_PUSH);
   CHECK(s.f[g].hp == 2 && s.f[g].y == RD_OUT_Y - 10);
   CHECK(s.score == score + 10 + 25 && s.meter == 0);  // points as usual, nothing on the meter
   CHECK(rdSpecial(s) == 0);  // used
@@ -241,20 +241,26 @@ static float median(std::vector<float> v) {
   return v[v.size() / 2];
 }
 
-TEST(rushdefend, a_good_player_is_overrun_at_about_two_minutes_a_careless_one_much_sooner) {
-  std::vector<float> good, slow, wave, score, sp;
+TEST(rushdefend, a_person_on_a_small_screen_lasts_about_two_minutes_a_careful_player_longer) {
+  // the bot as a person on the Knomi's small screen (0.9 s to react, 45 px out): when yours reached only the field's
+  // lower half and a big one took 12 hits, it lost in wave 5, about 75 s in, as Fedor did on his Knomi ("I feel like
+  // wave 5 is very intense too quickly ... you lose everytime we see one"). Now it's hard at about two minutes ("I'd
+  // like game to get really challenging around 2 minutes"), and a careful player (0.25 s, 8 px) lasts well past that
+  std::vector<float> person, careful, wave, sp;
+  int past5 = 0;
   for (uint32_t seed = 1; seed <= 120; seed++) {
-    RdGame g = playBot(4, RD_TYPES_OFF, seed);
-    good.push_back(g.t);
+    RdGame g = playBot(4, RD_TYPES_OFF, seed, 0.9f, 45);
+    person.push_back(g.t);
     wave.push_back(g.wave);
-    score.push_back((float)g.score);
     sp.push_back(g.specials);
-    slow.push_back(playBot(4, RD_TYPES_OFF, seed, 0.6f, 30).t);
+    past5 += g.wave > 5;
+    careful.push_back(playBot(4, RD_TYPES_OFF, seed).t);
   }
-  printf("    rush defend bot (Charmander, matchups off): good %.0f s (wave %.0f, %.0f points, %.0f specials), "
-         "slow %.0f s\n", median(good), median(wave), median(score), median(sp), median(slow));
-  CHECK(median(good) > 105 && median(good) < 165);  // "really challenging around 2 minutes"
-  CHECK(median(slow) < median(good) - 15);
+  printf("    rush defend bot (Charmander, matchups off): a person %.0f s (wave %.0f, %.0f specials, %d%% past wave 5), "
+         "careful %.0f s\n", median(person), median(wave), median(sp), past5 * 100 / 120, median(careful));
+  CHECK(median(person) > 110 && median(person) < 160);
+  CHECK(past5 >= 108);  // nine games in ten get past wave 5
+  CHECK(median(careful) > median(person) + 30);
   CHECK(median(sp) >= 2);  // a few specials a game
 }
 

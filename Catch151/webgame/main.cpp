@@ -65,7 +65,11 @@ EMSCRIPTEN_KEEPALIVE void webStart(void) {
   hostSetHaptic(haptic);
   hostSetOpenUrl(openUrl);
   char *param = jsCloudParam();
+#ifdef WEB_TEST  // a test copy (WEB_TEST=1 webgame/build.sh): no cloud save wherever it's served from
+  hostSetCloud(param[0] ? param : NULL, "Web");
+#else
   hostSetCloud(jsCloudLocal() ? (param[0] ? param : NULL) : HOST_CLOUD_URL, "Web");
+#endif
   free(param);
   hostSetStartup(true);  // the logo dropping in first
   hostInit(RES_DIR, SAVE_DIR);
@@ -123,6 +127,10 @@ EMSCRIPTEN_KEEPALIVE int webQuietForUpdate(void) { return hostQuietForUpdate(); 
 EMSCRIPTEN_KEEPALIVE void webAudio(int16_t *out, int frames) { hostAudioRender(out, frames); }
 EMSCRIPTEN_KEEPALIVE int webAudioRate(void) { return HOST_AUDIO_RATE; }
 EMSCRIPTEN_KEEPALIVE void webTiltSensor(float x) { hostTiltSensor(x); }
+#ifdef WEB_TEST
+// a test copy's console (webgame/test_bar.html): a line as typed on the Mac's, e.g. NOSAVE, then the game under test
+EMSCRIPTEN_KEEPALIVE void webConsole(const char *line) { hostSerialPush(line); }
+#endif
 
 // ---- the buddy relay: the page owns the WebSocket (Module.relaySend) ----
 EM_JS(void, jsRelaySend, (const uint8_t *data, int len), { Module.relaySend(HEAPU8.slice(data, data + len)); });

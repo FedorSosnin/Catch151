@@ -392,6 +392,8 @@ uint32_t rdSayT = 0, rdSayMs = 1300;   // the word over the field (rushSay())
 char rdSayBuf[40] = "";
 uint8_t rdSayCol = 0, rdSayRank = 0;
 bool rdUseShown = false;               // the special's first time ready this game: how to let it go, not just READY
+uint8_t rdBtnAt = 0;                   // the special's button: under yours (0), on the hill (1), over the lake (2): RDBTN n
+bool rdBtnTouch = false;               // this finger came down on the special's button: it doesn't steer
 uint32_t fishBotT = 0;
 uint32_t gBacklightFlashUntil = 0;     // the Knomi's backlight to full until then (the bite; too tight)
 // a PikaSurf duel with a buddy (BK_SURF): both on the same course (the session id is the seed), each
@@ -1657,6 +1659,10 @@ void handleSerial() {
   } else if (line.startsWith("RDTYPES ") && pet.noSave) {  // Rush Defend's matchups from the next game: 0 off, 1 full,
     int n = atoi(line.c_str() + 8);                         // 2 only the good side (testing: Fedor, "test with and without")
     if (n >= 0 && n <= 2) rdTypesMode = (uint8_t)n;
+    Serial.println("DONE");
+  } else if (line.startsWith("RDBTN ") && pet.noSave) {  // Rush Defend: the special's button under yours (0), on the
+    int n = atoi(line.c_str() + 6);                        // hill (1) or over the lake (2) (Fedor: "the left and right
+    if (n >= 0 && n <= 2) rdBtnAt = (uint8_t)n;           // areas to try")
     Serial.println("DONE");
   } else if (line == "RDFULL" && pet.noSave) {  // Rush Defend: the special's meter full now (testing, pictures)
     if (rdOpen && rd.phase == RDP_PLAY) rdEvents(rd.meter < RD_METER ? (rd.meter = RD_METER, RDE_READY) : 0);
@@ -6861,16 +6867,21 @@ void rdEvents(uint32_t ev) {
   }
 }
 
-// the special, if it's ready (a tap on its badge, the Knomi's button, Space)
+// the special, if it's ready (a tap on its button, the Knomi's button, Space)
 void rushSpecial() {
   if (!rdOpen || rdOverT || introUp()) return;
   v2PlayInputAt = millis();
   rdEvents(rdSpecial(rd));
 }
-// a finger down: on the badge, the special; anywhere else it steers (renderRush(): playerTilt())
+// a finger down: on the special's button once it's full, the special; anywhere else (the bar still filling too) it
+// steers (renderRush(): playerTilt())
 void rushTouchDown(int16_t x, int16_t y) {
+  rdBtnTouch = false;
   if (!rdOpen || rdOverT) return;
-  if (rdBadgeHit(x, y)) rushSpecial();
+  if (rd.meter >= RD_METER && rdBtnHit(rdBtnAt, x, y)) {
+    rdBtnTouch = true;
+    rushSpecial();
+  }
 }
 // the Knomi's button (Space on a computer): the card's READY, GO!; then the special
 void rushButton() {
@@ -6892,8 +6903,8 @@ void renderRush() {
   rdLast = now;
   if (dt > 0.1f) dt = 0.1f;  // a stall (a flash save) mustn't make them leap ahead
   if (!introPaused() && !rdOverT) {
-    bool onBadge = wasPressed && rdBadgeHit(tX0, tY0);  // (a finger on the badge doesn't steer)
-    float tilt = onBadge ? 0 : playerTilt();
+    if (!wasPressed) rdBtnTouch = false;
+    float tilt = wasPressed && rdBtnTouch ? 0 : playerTilt();  // (a finger that let the special go doesn't steer)
     if (rdBot) {
       if (rdBotSpecial(rd)) rdEvents(rdSpecial(rd));
       tilt = rdBotTilt(rd, rdBotState, dt, rdBotRnd);
@@ -6912,7 +6923,7 @@ void renderRush() {
     float k = 0;
     if (rdSayT && now - rdSayT < rdSayMs) say = rdSayBuf, k = (now - rdSayT) / (float)rdSayMs;
     else rdSayT = 0;
-    rdDraw(rd, pmd, now, say, k, rdSayCol);
+    rdDraw(rd, pmd, now, say, k, rdSayCol, MOVE_TBL[rdSpMove].name, rdBtnAt);
   }
   if (rdOverT) {  // the end: the score, the record, the joy, as every game shows it
     char big[16], rec[32], top[24];
