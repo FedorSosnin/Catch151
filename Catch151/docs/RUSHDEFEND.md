@@ -48,14 +48,15 @@ takes 8 hits, and the special is a bar that becomes its move's button.
 
 ## The berries
 
-A stockpile at the bottom, behind yours (`rdBerryPile()`): 25 of the game's own Razz, Oran and Pinap Berries, Berry
-Match's pieces at 36 px (their 18 x 18 icons in 2 px cells, sharp on the Knomi), heaped in the bottom of the round
-screen. One getting past walks down into it and a third of it goes, from the top down: 25, 16, 8 left with 3, 2, 1
-hearts. "GOT PAST!" names it now (Fedor: "the got past message should include the pokemon name. 'Ratata got past!'"):
+A stockpile at the bottom, behind yours (`rdBerryPile()`): 19 of the game's own Razz, Oran and Pinap Berries, Berry
+Match's pieces at 36 px (their 18 x 18 icons in 2 px cells, sharp on the Knomi), in three rows in the bottom of the
+round screen, the front one running off its edge. All of it is under yours' feet, so its walk left and right stays
+clear: the first pile heaped up behind it, and Fedor: "That berry pile is under your pokemon. It needs to not be in the
+way. The pokemon should have a clear path to walk left and right." One getting past walks down into it and a third of it
+goes, from the back: 19, 12, 6 left with 3, 2, 1 hearts. "GOT PAST!" names it now (Fedor: "the got past message should include the pokemon name. 'Ratata got past!'"):
 `S_RD_PAST_FMT`, the name in the player's language (`dexName()`), smaller when it's long.
 
-The special's button under yours covers the pile's middle (and with a heart or two gone, what's left of it); on the hill
-or over the lake it's all in view.
+The special's button under yours covers nearly all of the pile; on the hill or over the lake it's all in view.
 
 ## Steering by tilt
 

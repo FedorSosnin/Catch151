@@ -327,13 +327,14 @@ static int rdTall(const PmdMon &m, uint8_t act, int sc) {
 // pokemon a reason why they are rushing over to us. Lets put a stock pile of berries on the bottom of the screen behind
 // where your pokemon is. We can call this Berry Defend."). The game's own Razz, Oran and Pinap Berries (Berry Match's
 // pieces, its 18 x 18 icons in 2 px cells: 36 px), heaped in the bottom of the round screen; each heart gone, one of them
-// got to it and a third of it's gone, from the top down. Centres, the top first (drawn first: the lower ones in front)
+// got to it and a third of it's gone, from the top down. All of it under yours' feet (RD_ME_Y): its walk along the
+// bottom stays clear (Fedor, the first pile reaching up behind it: "That berry pile is under your pokemon. It needs to not
+// be in the way. The pokemon should have a clear path to walk left and right."). Centres, the back first (drawn first:
+// the front ones over them); the front ones run off the round screen's edge
 static const int16_t RD_PILE[][2] = {
-  { 219, 390 }, { 247, 390 },                                                                    // the top
-  { 177, 406 }, { 205, 406 }, { 233, 406 }, { 261, 406 }, { 289, 406 },
-  { 135, 422 }, { 163, 422 }, { 191, 422 }, { 219, 422 }, { 247, 422 }, { 275, 422 }, { 303, 422 }, { 331, 422 },
-  { 149, 438 }, { 177, 438 }, { 205, 438 }, { 233, 438 }, { 261, 438 }, { 289, 438 }, { 317, 438 },
-  { 205, 454 }, { 233, 454 }, { 261, 454 },                                                      // the front, by the edge
+  { 135, 424 }, { 163, 424 }, { 191, 424 }, { 219, 424 }, { 247, 424 }, { 275, 424 }, { 303, 424 }, { 331, 424 },  // back
+  { 149, 442 }, { 177, 442 }, { 205, 442 }, { 233, 442 }, { 261, 442 }, { 289, 442 }, { 317, 442 },
+  { 191, 460 }, { 219, 460 }, { 247, 460 }, { 275, 460 },                                                          // front
 };
 #define RD_PILE_N (int)(sizeof(RD_PILE) / sizeof(RD_PILE[0]))
 static void rdBerryPile(uint8_t hearts) {
