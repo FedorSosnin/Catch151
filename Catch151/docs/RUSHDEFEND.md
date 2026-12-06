@@ -183,7 +183,13 @@ frame), 24.2 to 24.4 around waves 9 to 12 (38 to 39 ms), 23.0 to 23.7 to the end
 to 146 ms, were the ones where a new line's two sprites (or a big one's) were unpacked together, every other wave: now
 one a frame at most (`rdSpritesFrame()`, `rdSpritesWarmOne()` in play too; Fedor: "Yes, smooth them out"), the others
 drawn from their thumbnails a frame or two meanwhile, and one that didn't load waits on its own, not holding up the rest.
-One sheet still unpacks in one go (40 to 150 ms), so a hiccup is shorter, not gone. No sprite failed
+One sheet still unpacks in one go (40 to 150 ms), so a hiccup is shorter, not gone.
+
+Measured again on the XL after (01703eb; the slowest frame in a window after each moment, three times over, no bot): a
+quiet field 39 to 44 ms; a wave's start with a new line's sprites 42 to 72 ms (it was 115 to 146); the special let go 47
+to 86 ms; one kept, its banner, 117 to 150 ms. That last was the banner's thump flashing the whole screen white (a blend
+of all 217,000 pixels for a few frames): now only the banner flashes. The game's end screen draws at about 11 frames a
+second (90 ms): not looked at yet. No sprite failed
 to load; the PSRAM's largest free piece went as low as 850 KB, less than an Onix's or a Gyarados's sheet, which would
 have been drawn from its thumbnail then. The careful bot keeps the field thinner than a person being overrun does, so a
 crowd's worst isn't in these numbers.

@@ -566,9 +566,11 @@ static void rdReadyFx(const RdState &s, const char *spName, const char *sub, uin
     const RdBox b = rdBtnBox(btnAt);
     x += (b.x - x) * k, y += (b.y - y) * k, w += (b.w - w) * k, h += (b.h - h) * k;
   }
-  if (t >= RD_RB_DROP && t < RD_RB_DROP + 0.1f)  // the thump: the screen flashes white
-    fsBlend(0, 0, V2_W - 1, V2_W - 1, 0xFFFFFF, (int)(110 * (1 - (t - RD_RB_DROP) / 0.1f)));
-  rdBanner((int)x, (int)y, (int)w, (int)h, col);
+  // the thump: the banner flashes white (the whole screen flashing held a frame 0.12 to 0.15 s on the XL, measured
+  // 2026-12-06: the stutter left once the sprites were unpacked one a frame)
+  uint16_t face = col;
+  if (t >= RD_RB_DROP && t < RD_RB_DROP + 0.1f) face = v2Blend(col, UI_WHITE, (int)(200 * (1 - (t - RD_RB_DROP) / 0.1f)));
+  rdBanner((int)x, (int)y, (int)w, (int)h, face);
   if (t >= 0.22f && t < 0.5f) {  // a shine sweeping across it, leaning
     int sx = (int)(x - 40 + (w + 80) * (t - 0.22f) / 0.28f);
     for (int yy = (int)y + 2; yy < (int)(y + h) - 2; yy += 2) {
