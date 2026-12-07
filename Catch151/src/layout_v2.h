@@ -102,7 +102,7 @@ static const int16_t V2_BTN[5][2] = { {90, 336}, {158, 392}, {232, 408}, {306, 3
 // over all 151 and every action the home plays then, nothing reaches it but Moltres's wingtips, which pass in
 // front of it (the home draws it behind them all). Inside the need bars' ring, a little off it
 #define V2_PB_X 354
-#define V2_PB_Y 126
+#define V2_PB_Y (gGrid ? 144 : 126)  // (the pixel grid: lower, clear of the wider mood line)
 #define V2_PB_R 33
 
 // pet

@@ -22,6 +22,8 @@ static inline void v2Cell(uint16_t *fb, int x, int y, uint16_t col, int a) {
   p[466] = v2Blend(p[466], col, a); p[467] = v2Blend(p[467], col, a);
 }
 
+#include "grid_v2.h"  // the pixel grid (GRID 1): everything in 4 px cells
+
 // Blends one after another toward fixed colours, as a table for each 565 channel. v2Blend works on each channel apart
 // (a channel's result depends on that channel alone), so a pixel goes through the whole chain in three lookups and
 // comes out the very colour the blends one by one give. For the passes over most of the screen (v2DimFrame, the radial
@@ -558,6 +560,13 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
+  if (gGrid) {  // the pixel grid: in whole cells, a picture for each (grid_v2.h)
+    gBar(0, pet.fullness, dim);
+    gBar(1, pet.joy, dim);
+    gBar(2, pet.energy, dim);
+    gBar(3, pet.hygiene, dim);
+    return;
+  }
 #ifdef KNOMI_RIM
   knomiLiftClear();  // (the labels mark what goes over the rim's shadow)
 #endif
@@ -580,6 +589,13 @@ static void v2BandInk(uint16_t &col, int &ra, int &ta) {
 // The band under the five icons: one curved see-through strip, its round ends on the bag and the drop.
 // It takes the place of the shadows under them.
 static void v2DrawBand() {
+  if (gGrid) {  // the pixel grid: in whole cells (grid_v2.h)
+    uint16_t gc;
+    int gra, gta;
+    v2BandInk(gc, gra, gta);
+    gBand(gc, gra, gta);
+    return;
+  }
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   V2Seg rim = v2Seg(V2_BAND_RIN - 3, V2_BAND_ROUT + 3, V2_BAND_A0, V2_BAND_A1);
   V2Seg band = v2Seg(V2_BAND_RIN, V2_BAND_ROUT, V2_BAND_A0, V2_BAND_A1);
@@ -660,8 +676,8 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
   // (on the stack, not static: internal RAM is what the Wi-Fi and the relay's TLS need)
   uint32_t out[N + 2] = {};  // the outside, a bit a cell: the empty cells reached from the edge (a ring round it)
   int16_t stk[(N + 2) * (N + 2)];
-  x = SNAP2(x);
-  y = SNAP2(y);
+  x = gGrid ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
+  y = gGrid ? SNAP4(y) : SNAP2(y);
   auto empty = [&](int r, int c) { return r < 0 || c < 0 || r >= N || c >= N || map[r][c] == '.'; };
   int sp = 0;
   out[0] = 1;
@@ -903,6 +919,23 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
   }
   uint32_t e = v2ClockEpoch();
   float sleepP = v2SleepClockP();
+  if (gGrid) {  // the pixel grid: the small font for the clock, the level and the mood, the name in the big one, all on
+                // the cells (grid_v2.h)
+    uint16_t ink = inkColor();
+    if (e) {
+      char clk[12];
+      int h = (e / 3600) % 24;
+      snprintf(clk, sizeof(clk), "%d:%02d %s", clock12Hour(h), (int)((e / 60) % 60), h < 12 ? "AM" : "PM");
+      gTextC(clk, 8, ink);
+    }
+    if (level) gTextC(level, 32, ink);
+    gfx->setTextColor(nameColor);
+    setSize(4);
+    setCur(SNAP4(centerX(name, 4)), 56);
+    printT(name);
+    gTextC(msg, 92, ink);
+    return;
+  }
   gfx->setTextColor(inkColor());
   if (bat >= 0) {
     if (sleepP <= 0 || sleepP >= 0.1f) v2Battery(bat, charging, V2_CLOCK_Y);  // (not while the sleep clock leaves it)
@@ -1230,6 +1263,12 @@ static inline void scCell(int x, int y, Rgb c) { scRect(x, y, x + 3, y + 3, c); 
 
 struct ScKey { char ch; Rgb c; };
 static void scSprite(const char *const *rows, int nr, int x, int y, int s, const ScKey *keys, int nk) {
+  if (gGrid) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
+    rows = gSmallOf(rows, nr, s, x, y);
+    s = 4;
+    x = SNAP4(x);
+    y = SNAP4(y);
+  }
   for (int j = 0; j < nr; j++)
     for (int i = 0; rows[j][i]; i++)
       for (int k = 0; k < nk; k++)

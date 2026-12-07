@@ -186,6 +186,7 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
+bool gGrid = false;         // the pixel grid (grid_v2.h): every piece of art in 4 px cells (a mockup: GRID 1)
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -1784,6 +1785,9 @@ void handleSerial() {
     beh.act = (uint8_t)line.substring(5).toInt();
     beh.t0 = millis();
     beh.until = millis() + 60000;
+    Serial.println("DONE");
+  } else if (line.startsWith("GRID")) {  // the pixel grid (grid_v2.h): "GRID 1" on, "GRID 0" off
+    gGrid = line == "GRID 1";
     Serial.println("DONE");
   } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date, "HOLIDAY HATS" the hats without the snow
     String a = line.length() > 8 ? line.substring(8) : String("AUTO");
@@ -10528,11 +10532,13 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   uint8_t s = sBase;
   while (s > 2 && (a.base > a.top ? a.base - a.top : a.h) * s > 250) s--;  // V2: by what it draws, not its box
   if (gPmdForceScale) s = gPmdForceScale;
+  if (gGrid) s = 4;  // the pixel grid: every Pokemon one cell a pixel (grid_v2.h)
   uint8_t fi = pmdFrameAt(a, t, loop);
   const uint8_t *fr = a.data + (uint32_t)fi * a.w * a.h;
   // anchor by the feet (a.base), not by the canvas height: that way actions
   // with different padding (Hurt, Eat...) all end up at the same ground height
   int x0 = SNAP2(cx - a.w * s / 2), y0 = SNAP2(groundY - pmdFrameRise(a, fi, s));  // V2: each frame on its own feet
+  if (gGrid) x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);  // (on the cells)
   int left = a.w, right = -1, top = -1;  // what it fills, for the sparkles
   for (int r = 0; r < a.h; r++) {
     const uint8_t *row = fr + r * a.w;
