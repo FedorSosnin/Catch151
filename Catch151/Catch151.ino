@@ -186,7 +186,8 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 9 sharp
+uint32_t gAskAllUntil = 0;  // GRID 10: the Pokemon tapped, all four bubbles up till then (grid_v2.h)
+uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 11 sharp
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -2716,6 +2717,7 @@ void onTap(int16_t x, int16_t y) {
   // tap the pet = caress
   if (inPetZone(x, y)) {
     Serial.println("PET");
+    if (gGrid == 10) gAskAllUntil = millis() + 4000;  // (the pixel grid: all four of its bubbles, a few seconds)
     pet.caress();
     if (!pet.sleeping) sfxPlay(SFX_HEART);
 #if HAS_MUSIC
@@ -4434,7 +4436,8 @@ void drawVisitBanner(const char *msg) {
 // the needs' circles at the sides
 static int16_t partyX(int n, int k) {
   int16_t x = partyBuddyX(n, k);
-  if (G_HUD2 && n <= 2) x += x < 233 ? 14 : -14;
+  if (gGrid >= 2 && gGrid <= 7 && n <= 2) x += x < 233 ? 14 : -14;  // (clear of the needs at the sides)
+  if (gGrid == 10 && n <= 2) x += x < 233 ? -14 : 14;                // (clear of the bubbles round its head)
   return x;
 }
 
@@ -10692,6 +10695,14 @@ void drawPetPMD() {
       for (int c = 0; c < ia.w; c++)
         if (ia.data[r * ia.w + c] != 0xFF) { top = r; break; }
     gNeedBubble(px, PET_GROUND + v2Bob - ((ia.base ? ia.base : ia.h) - top) * 4, pet.sleeping);
+  }
+  if (gGrid == 10 && pmd.acts[PMD_IDLE].frames) {  // up to four bubbles round its head (grid_v2.h)
+    const PmdAct &ia = pmd.acts[PMD_IDLE];
+    int top = ia.h;
+    for (int r = 0; r < ia.h && top == ia.h; r++)
+      for (int c = 0; c < ia.w; c++)
+        if (ia.data[r * ia.w + c] != 0xFF) { top = r; break; }
+    gAskBubbles(px, PET_GROUND + v2Bob - ((ia.base ? ia.base : ia.h) - top) * 4);
   }
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, px + (n > 2 ? 20 : 50), PET_GROUND - (n > 2 ? 140 : 190), n > 2 ? 1 : 2, false);

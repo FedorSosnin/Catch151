@@ -5,7 +5,8 @@
 // has, never from drawing its cells bigger. "GRID 1" on the console turns it on, "GRID 0" back to the released look.
 // Included at the top of scene_v2.h: gfx and the layout are known by then.
 
-extern uint8_t gGrid;  // 0 off, 1 the 4 px grid, 2 and 3 the 2 px one (Catch151.ino: the console sets it)
+extern uint8_t gGrid;
+extern uint32_t gAskAllUntil;  // 0 off, 1 the 4 px grid, 2 and 3 the 2 px one (Catch151.ino: the console sets it)
 #define SNAP4(v) ((v) & ~3)  // (& ~3 floors negatives too)
 #define G_CELL 4
 
@@ -272,7 +273,8 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 // (Pokemon, scenery, icons, hills) on the 4 px grid, each pixel plainly doubled as GRID 1, and the things over it
 // (the clock, level and mood, the needs) on the 2 px one: calmer rings, no disc, the picture plainly doubled.
 #define G_FINE (gGrid >= 2 && gGrid <= 5)  // the world Scale2x'd into 2 px cells
-#define G_SHARP (gGrid >= 6)  // 6 thin rings, 7 the pictures alone, 8 bars on the buttons, 9 a thought bubble when low
+#define G_SHARP (gGrid >= 6)  // 6 thin rings, 7 the pictures alone, 8 bars on the buttons, 9 a thought bubble when low,
+                              // 10 up to four bubbles, 11 four upright bars over the bag
 #define G_W4 (gGrid == 1 || gGrid >= 6)  // the world on the 4 px grid, plainly doubled
 #define G_HUD2 (gGrid >= 2)              // the header and the needs on the 2 px grid
 static inline int gStep() { return G_FINE ? 2 : 4; }
@@ -445,6 +447,112 @@ static void gNeedBubble(int px, int topY, bool dim) {
   for (int r = 0; r < 12; r++)
     for (int c = 0; c < 12; c++)
       if (ic[r][c] != '.') gfx->fillRect(bx - 12 + c * 2, by - 12 + r * 2, 2, 2, ic[r][c] == 'k' ? line : gIconCol(ic[r][c]));
+}
+
+// GRID 10 (Fedor: "I like that the pokemon can ask for things in bubbles. Maybe there are 4 bubbles it can ask for that
+// can appear all at once. I also like the clean look with nothing there. However, how would you know how much you are
+// feeding it"): a bubble for each need under half, each in its own place round its head (FOOD and JOY above either
+// side, ENE and HYG lower down), with puffs toward it. Its rim is the gauge: a ring that empties clockwise from the
+// top. The food bubble stays up while the bag is open, so the ring fills as it eats; the energy one while it sleeps,
+// the hygiene one in the bath; a tap on the Pokemon puts all four up for a few seconds.
+#define G_ASK_R 26
+static void gAskBubble(int bx, int by, int hx, int hy, int i, uint8_t val, bool dim) {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
+  uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+  if (dim) fill = v2Blend(fill, night, 102);
+  auto put = [&](int x, int y, uint16_t c, int a) {
+    if (x < 0 || y < 0 || x > 464 || y > 464) return;
+    uint16_t *p = fb + y * 466 + x;
+    if (a >= 256) p[0] = p[1] = p[466] = p[467] = c;
+    else p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
+  };
+  auto puff = [&](int cx, int cy, float R) {
+    cx &= ~1, cy &= ~1;
+    for (int y = cy - (int)R - 2; y <= cy + (int)R + 2; y += 2)
+      for (int x = cx - (int)R - 2; x <= cx + (int)R + 2; x += 2) {
+        float fx = x + 1 - cx, fy = y + 1 - cy, d = sqrtf(fx * fx + fy * fy);
+        if (d <= R) put(x, y, d > R - 2.5f ? ink : V2_TRACK, d > R - 2.5f ? 220 : 130);
+      }
+  };
+  float ux = hx - bx, uy = hy - by, ul = sqrtf(ux * ux + uy * uy);
+  if (ul > 1) ux /= ul, uy /= ul;
+  puff(bx + (int)(ux * (G_ASK_R + 9)), by + (int)(uy * (G_ASK_R + 9)), 5);
+  puff(bx + (int)(ux * (G_ASK_R + 19)), by + (int)(uy * (G_ASK_R + 19)), 3);
+  const int R = G_ASK_R;
+  for (int y = by - R - 2; y <= by + R + 2; y += 2)
+    for (int x = bx - R - 2; x <= bx + R + 2; x += 2) {
+      float fx = x + 1 - bx, fy = y + 1 - by, d = sqrtf(fx * fx + fy * fy);
+      if (d > R) continue;
+      if (d > R - 2.5f) { put(x, y, ink, 230); continue; }
+      if (d > R - 6.5f) {
+        float t = atan2f(fx, -fy) * 57.29578f;
+        if (t < 0) t += 360;
+        if (val && t >= 360.0f * (100 - val) / 100) put(x, y, fill, 256);
+        else put(x, y, V2_TRACK, 150);
+        continue;
+      }
+      if (d > R - 8.5f) { put(x, y, ink, 200); continue; }
+      put(x, y, V2_TRACK, 120);
+    }
+  const char *const *ic = G_GAUGE_ICON[i];
+  for (int r = 0; r < 12; r++)
+    for (int c = 0; c < 12; c++)
+      if (ic[r][c] != '.') {
+        uint16_t col = gIconCol(ic[r][c]);
+        gfx->fillRect(bx - 12 + c * 2, by - 12 + r * 2, 2, 2, dim ? v2Blend(col, night, 102) : col);
+      }
+}
+static void gAskBubbles(int px, int topY) {
+  uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
+  bool all = gAskAllUntil && (int32_t)(millis() - gAskAllUntil) < 0;
+  bool feeding = feedMenuUntil && timeLeft(feedMenuUntil), bath = bathUntil != 0;
+  static const int8_t DX[4] = { -74, 74, -98, 98 }, DY[4] = { -2, -2, 50, 50 };  // FOOD, JOY, ENE, HYG
+  int hx = px, hy = topY + 34;  // about its head
+  for (int i = 0; i < 4; i++) {
+    bool up = all || (!pet.sleeping && v[i] < 50) || (i == 0 && feeding) || (i == 2 && pet.sleeping) || (i == 3 && bath);
+    if (!up) continue;
+    int by = topY + DY[i];
+    if (by < 136) by = 136;  // clear of the mood line
+    gAskBubble((px + DX[i]) & ~1, by & ~1, hx, hy, i, v[i], pet.sleeping);
+  }
+}
+
+// GRID 11 (Fedor: "4 vertical bars right above the backpack area"): in the grass between its feet and the bag, each
+// need's picture over a bar that fills from the bottom, on the 2 px grid
+static void gUprightBars() {
+  uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
+  const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const int STEP = 30, BW = 14, BH = 56, PY = 264, BY = 292;
+  int x0 = 233 - (4 * STEP - 4) / 2;
+  for (int i = 0; i < 4; i++) {
+    int cx = (x0 + i * STEP + 12) & ~1;
+    bool dim = pet.sleeping;
+    uint16_t fill = v[i] >= 50 ? V2_BAR_OK : v[i] >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+    if (dim) fill = v2Blend(fill, night, 102);
+    uint16_t lite = v2Blend(fill, 0xFFFF, 90);
+    const char *const *ic = G_GAUGE_ICON[i];
+    for (int r = 0; r < 12; r++)
+      for (int c = 0; c < 12; c++)
+        if (ic[r][c] != '.') {
+          uint16_t col = gIconCol(ic[r][c]);
+          gfx->fillRect(cx - 12 + c * 2, PY + r * 2, 2, 2, dim ? v2Blend(col, night, 102) : col);
+        }
+    int x = cx - BW / 2;
+    gfx->fillRect(x + 2, BY, BW - 4, 2, ink);  // the frame, its corners cut
+    gfx->fillRect(x + 2, BY + BH - 2, BW - 4, 2, ink);
+    gfx->fillRect(x, BY + 2, 2, BH - 4, ink);
+    gfx->fillRect(x + BW - 2, BY + 2, 2, BH - 4, ink);
+    for (int yy = BY + 2; yy < BY + BH - 2; yy++)
+      for (int xx = x + 2; xx < x + BW - 2; xx++) fb[yy * 466 + xx] = v2Blend(fb[yy * 466 + xx], V2_TRACK, 170);
+    int fh = ((BH - 4) * v[i] / 100) & ~1;
+    if (v[i] && fh < 2) fh = 2;
+    if (fh) {
+      gfx->fillRect(x + 2, BY + BH - 2 - fh, BW - 4, fh, fill);
+      gfx->fillRect(x + 2, BY + BH - 2 - fh, 2, fh, lite);  // a lighter edge, as the HP bars' top row
+    }
+  }
 }
 
 // Two each side, inside the rim: FOOD over ENE on the left, JOY over HYG on the right, where the bars were. Centres on

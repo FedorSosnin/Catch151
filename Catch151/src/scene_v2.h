@@ -560,7 +560,10 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
-  if (gGrid == 8 || gGrid == 9) return;  // (on the buttons, or a bubble by its head: grid_v2.h)
+  if (gGrid >= 8) {  // (on the buttons, bubbles by its head, or upright bars over the bag: grid_v2.h)
+    if (gGrid == 11) gUprightBars();
+    return;
+  }
   if (G_HUD2) {  // the 2 px grid: four circles, two each side (grid_v2.h)
     int st = gGrid == 7 ? 6 : G_SHARP ? 4 : gGrid - 2;
     gGauge(0, pet.fullness, dim, st);
