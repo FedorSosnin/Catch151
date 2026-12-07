@@ -5,7 +5,7 @@
 // has, never from drawing its cells bigger. "GRID 1" on the console turns it on, "GRID 0" back to the released look.
 // Included at the top of scene_v2.h: gfx and the layout are known by then.
 
-extern bool gGrid;  // (Catch151.ino: the console sets it)
+extern uint8_t gGrid;  // 0 off, 1 the 4 px grid, 2 and 3 the 2 px one (Catch151.ino: the console sets it)
 #define SNAP4(v) ((v) & ~3)  // (& ~3 floors negatives too)
 #define G_CELL 4
 
@@ -132,6 +132,10 @@ static uint16_t gIconCol(char ch) {
     case 'p': return C565(0xf0, 0x7a, 0x9a);
     case 'y': return C565(0xff, 0xd9, 0x4a);
     case 'c': return C565(0x9a, 0xdc, 0xf4);
+    case 'C': return C565(0x4f, 0x93, 0xc4);
+    case 'P': return C565(0xc8, 0x4a, 0x6e);
+    case 'G': return C565(0x2f, 0x6a, 0x3a);
+    case 'Y': return C565(0xe0, 0xa0, 0x20);
     default: return C565(0xff, 0xff, 0xff);  // 'w'
   }
 }
@@ -177,15 +181,17 @@ static void gBar(int bi, uint8_t val, bool dim) {
 
 // ---------- the band under the icons ----------
 // The same see-through band, in whole cells: a lighter cell along its edge, then the band.
-static void gBand(uint16_t col, int ra, int ta) {
+static void gBand(uint16_t col, int ra, int ta, int G) {  // G: the cell, 4 or 2 px
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   const float rm = (V2_BAND_RIN + V2_BAND_ROUT) / 2.0f, h = (V2_BAND_ROUT - V2_BAND_RIN) / 2.0f;
-  for (int y = 200; y < 466; y += 4)
-    for (int x = 0; x < 466; x += 4) {
-      float fx = x + 2 - 233.0f, fy = y + 2 - 233.0f;
+  for (int y = 200; y < 466; y += G)
+    for (int x = 0; x < 466; x += G) {
+      float fx = x + G / 2.0f - 233.0f, fy = y + G / 2.0f - 233.0f;
       float d = gArcDist(fx, fy, rm, V2_BAND_A0, V2_BAND_A1);
-      if (d > h + 4) continue;
-      gCell(fb, x, y, col, d > h ? ra : ra + ta);
+      if (d > h + G) continue;
+      int a = d > h ? ra : ra + ta;
+      for (int j = 0; j < G && y + j < 466; j++)
+        for (int i = 0; i < G && x + i < 466; i++) fb[(y + j) * 466 + x + i] = v2Blend(fb[(y + j) * 466 + x + i], col, a);
     }
 }
 
@@ -252,4 +258,192 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
       return u.to;
     }
   return rows;
+}
+
+// ======================================================================================================
+// The fine grid (GRID 2 and 3): cells of 2 canvas px, a Knomi pixel and 2 XL px, the finest the Knomi shows. More
+// detail everywhere rather than bigger pixels (Fedor: "go in the opposite direction and go smaller pixels with more
+// detail everywhere. I can imagine this mockup on larger screens like the mac/pc/XL is going to look way worse").
+// What was drawn at 4 px a pixel keeps its size with twice the pixels each way: Scale2x makes them from the same
+// drawing (the Pokemon from their SpriteCollab sprites, nothing drawn by hand). GRID 2 has the needs as four orbs
+// that fill from the bottom, GRID 3 as four rings round a picture: two each side (Fedor: "Maybe something like 2
+// circles on left and right each").
+#define G_FINE (gGrid >= 2)
+static inline int gStep() { return gGrid >= 2 ? 2 : 4; }
+
+// Scale2x (EPX): each pixel into four, a corner taking two neighbours' colour where they agree and the other two
+// don't, so stair steps become diagonals and curves come out rounder, with no new colours. px(c, r) gives a pixel's
+// key, -1 see-through (outside the drawing too); row(oy, keys, n) gets each of the 2h rows out, 2w keys long.
+#define G_SX_MAX 160
+template <class Px, class Row>
+static void gScale2x(int w, int h, Px px, Row row) {
+  if (w > G_SX_MAX) w = G_SX_MAX;
+  int32_t o0[2 * G_SX_MAX], o1[2 * G_SX_MAX];
+  for (int r = 0; r < h; r++) {
+    for (int c = 0; c < w; c++) {
+      int32_t P = px(c, r), A = px(c, r - 1), B = px(c + 1, r), C = px(c - 1, r), D = px(c, r + 1);
+      o0[2 * c] = (C == A && C != D && A != B) ? A : P;
+      o0[2 * c + 1] = (A == B && A != C && B != D) ? B : P;
+      o1[2 * c] = (D == C && D != B && C != A) ? C : P;
+      o1[2 * c + 1] = (B == D && B != A && D != C) ? D : P;
+    }
+    row(2 * r, o0, 2 * w);
+    row(2 * r + 1, o1, 2 * w);
+  }
+}
+// the opaque runs of a row of keys: emit(c0, len, key)
+template <class Emit>
+static void gRuns(const int32_t *k, int n, Emit emit) {
+  int c = 0;
+  while (c < n) {
+    int c0 = c;
+    int32_t key = k[c];
+    while (++c < n && k[c] == key) {}
+    if (key >= 0) emit(c0, c - c0, key);
+  }
+}
+// a drawing of characters (keyed by fn), Scale2x'd into 2 px cells, its top left at (x, y)
+template <class Col>
+static void gDrawMap2x(const char *const *map, int w, int h, int x, int y, Col col) {
+  gScale2x(w, h, [&](int c, int r) -> int32_t { return c < 0 || r < 0 || c >= w || r >= h || map[r][c] == '.' ? -1 : (int32_t)(uint8_t)map[r][c]; },
+           [&](int oy, const int32_t *o, int n) {
+             gRuns(o, n, [&](int c0, int len, int32_t k) { gfx->fillRect(x + c0 * 2, y + oy * 2, len * 2, 2, col((char)k)); });
+           });
+}
+
+// the Pokemon's name: the classic 5x7 font Scale2x'd, so as big as size 4 with rounded strokes
+static void gNameFine(const char *name, int y, uint16_t col, int w4) {
+  int n = (int)strlen(name), step = w4 <= 240 ? 24 : 22;
+  int x = (233 - (n * step - 4) / 2) & ~1;
+  for (int i = 0; i < n; i++, x += step) {
+    uint8_t ch = (uint8_t)name[i];
+    gScale2x(5, 7, [&](int c, int r) -> int32_t { return c >= 0 && c < 5 && r >= 0 && r < 7 && (GLCD_FONT[ch * 5 + c] >> r & 1) ? 0 : -1; },
+             [&](int oy, const int32_t *o, int m) {
+               gRuns(o, m, [&](int c0, int len, int32_t) { gfx->fillRect(x + c0 * 2, y + oy * 2, len * 2, 2, col); });
+             });
+  }
+}
+
+// ---------- the needs as four circles ----------
+static const char *const G_GAUGE_ICON[4][12] = {  // 12x12, drawn at the fine grid's own size (2 px cells)
+  {  // FOOD
+    "......kk....",
+    ".....kGk.kk.",
+    "..kk.kGkkggk",
+    ".krrkkkkggk.",
+    "krwrrrrrkk..",
+    "krwrrrrrrRk.",
+    "krrrrrrrrRk.",
+    "krrrrrrrrRk.",
+    "krrrrrrrRRk.",
+    ".krrrrrRRk..",
+    ".kRrkkkRRk..",
+    "..kk...kk...",
+  },
+  {  // JOY
+    "............",
+    "..kkk..kkk..",
+    ".kpppkkpppk.",
+    "kpwwppppppPk",
+    "kpwpppppppPk",
+    "kppppppppPPk",
+    ".kppppppPPk.",
+    "..kppppPPk..",
+    "...kppPPk...",
+    "....kPPk....",
+    ".....kk.....",
+    "............",
+  },
+  {  // ENE
+    "......kkkk..",
+    ".....kyyyk..",
+    "....kyyyk...",
+    "...kyyyk....",
+    "..kyyyykkkk.",
+    ".kyyyyyyyYk.",
+    ".kkkkyyyYk..",
+    "....kyyYk...",
+    "...kyyYk....",
+    "...kyYk.....",
+    "..kyYk......",
+    "..kkk.......",
+  },
+  {  // HYG
+    ".........kk.",
+    "........kwck",
+    "........kcck",
+    ".........kk.",
+    "..kkkk......",
+    ".kwwcck.....",
+    "kwccccck....",
+    "kwccccck....",
+    "kcccccck....",
+    "kccccCck....",
+    ".kcCCck.....",
+    "..kkkk......",
+  },
+};
+// Two each side, inside the rim: FOOD over ENE on the left, JOY over HYG on the right, where the bars were. Centres on
+// a circle of 196 round the screen's centre, at 200 and 170 degrees and their mirror images.
+#define G_GAUGE_R 26
+static void gGaugeAt(int i, int &cx, int &cy) {
+  static const int16_t A[4] = { 200, 340, 170, 10 };  // FOOD, JOY, ENE, HYG
+  const float D = 0.01745329f;
+  cx = ((int)lroundf(233 + 196 * cosf(A[i] * D))) & ~1;
+  cy = ((int)lroundf(233 + 196 * sinf(A[i] * D))) & ~1;
+}
+static void gGauge(int i, uint8_t val, bool dim, bool ring) {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  int cx, cy;
+  gGaugeAt(i, cx, cy);
+  uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+  const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
+  if (dim) fill = v2Blend(fill, night, 102);
+  uint16_t lite = v2Blend(fill, 0xFFFF, 90), deep = v2Blend(fill, ink, 60);
+  const int R = G_GAUGE_R;
+  // the orb's liquid: its top row (a cell's top) at this height
+  int inner = R - 2, level = cy + inner - (2 * inner * val + 50) / 100;
+  level &= ~1;
+  for (int y = cy - R - 2; y <= cy + R + 2; y += 2)
+    for (int x = cx - R - 2; x <= cx + R + 2; x += 2) {
+      float fx = x + 1 - cx, fy = y + 1 - cy, d = sqrtf(fx * fx + fy * fy);
+      if (d > R) continue;
+      uint16_t *p = fb + y * 466 + x;
+      auto put = [&](uint16_t c, int a) {
+        if (x < 0 || y < 0 || x > 464 || y > 464) return;
+        if (a >= 256) p[0] = p[1] = p[466] = p[467] = c;
+        else p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
+      };
+      if (d > R - 2.5f) { put(ink, 256); continue; }  // the outline
+      if (!ring) {
+        if (val && y >= level) {
+          bool edge = fx > inner - 6;  // the far side a shade deeper: it's round
+          put(y < level + 2 ? lite : edge ? deep : fill, 256);
+        } else {
+          put(V2_TRACK, 175);
+        }
+        float hx = fx + 9, hy = fy + 9;  // the glass's shine, top left
+        if (hx * hx + hy * hy < 14 && fx < 0) put(0xFFFF, 150);
+        continue;
+      }
+      // the ring: a band 8 px wide that fills clockwise from the top, a dark disc for the picture inside it
+      if (d > R - 10.5f) {
+        float t = atan2f(fx, -fy) * 57.29578f;  // 0 at the top, clockwise
+        if (t < 0) t += 360;
+        if (val && t <= 360.0f * val / 100) put(d > R - 5 ? fill : lite, 256);
+        else put(V2_TRACK, 175);
+      } else if (d > R - 12.5f) {
+        put(ink, 256);
+      } else {
+        put(V2_TRACK, 210);
+      }
+    }
+  // its picture, 12 x 12 cells, in the middle
+  const char *const *ic = G_GAUGE_ICON[i];
+  for (int r = 0; r < 12; r++)
+    for (int c = 0; c < 12; c++)
+      if (ic[r][c] != '.') {
+        uint16_t col = gIconCol(ic[r][c]);
+        gfx->fillRect(cx - 12 + c * 2, cy - 12 + r * 2, 2, 2, dim ? v2Blend(col, night, 102) : col);
+      }
 }

@@ -560,6 +560,13 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
+  if (G_FINE) {  // the 2 px grid: four circles, two each side (grid_v2.h)
+    gGauge(0, pet.fullness, dim, gGrid == 3);
+    gGauge(1, pet.joy, dim, gGrid == 3);
+    gGauge(2, pet.energy, dim, gGrid == 3);
+    gGauge(3, pet.hygiene, dim, gGrid == 3);
+    return;
+  }
   if (gGrid) {  // the pixel grid: in whole cells, a picture for each (grid_v2.h)
     gBar(0, pet.fullness, dim);
     gBar(1, pet.joy, dim);
@@ -593,7 +600,7 @@ static void v2DrawBand() {
     uint16_t gc;
     int gra, gta;
     v2BandInk(gc, gra, gta);
-    gBand(gc, gra, gta);
+    gBand(gc, gra, gta, gStep());
     return;
   }
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
@@ -676,8 +683,8 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
   // (on the stack, not static: internal RAM is what the Wi-Fi and the relay's TLS need)
   uint32_t out[N + 2] = {};  // the outside, a bit a cell: the empty cells reached from the edge (a ring round it)
   int16_t stk[(N + 2) * (N + 2)];
-  x = gGrid ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
-  y = gGrid ? SNAP4(y) : SNAP2(y);
+  x = gGrid == 1 ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
+  y = gGrid == 1 ? SNAP4(y) : SNAP2(y);
   auto empty = [&](int r, int c) { return r < 0 || c < 0 || r >= N || c >= N || map[r][c] == '.'; };
   int sp = 0;
   out[0] = 1;
@@ -691,6 +698,20 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
       out[rr] |= 1u << cc;
       stk[sp++] = (int16_t)(rr * W + cc);
     }
+  }
+  if (G_FINE) {  // the 2 px grid: the same icon, Scale2x'd into 2 px cells
+    gScale2x(N, N,
+             [&](int c, int r) -> int32_t {
+               if (c < 0 || r < 0 || c >= N || r >= N) return -1;
+               char ch = map[r][c];
+               if (ch == '.' && !(out[r + 1] >> (c + 1) & 1)) ch = 'k';
+               if (ch == '.') return -1;
+               return mode == 1 ? flat : mode == 2 ? v2GbCol(ch) : spriteColor(ch);
+             },
+             [&](int oy, const int32_t *o, int n) {
+               gRuns(o, n, [&](int c0, int len, int32_t k) { gfx->fillRect(x + c0 * 2, y + oy * 2, len * 2, 2, (uint16_t)k); });
+             });
+    return;
   }
   for (int r = 0; r < N; r++) {
     int run = 0;
@@ -919,6 +940,28 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
   }
   uint32_t e = v2ClockEpoch();
   float sleepP = v2SleepClockP();
+  if (G_FINE) {  // the 2 px grid: the clock, the level and the mood as ever (size 2 is the grid's own), on even pixels;
+                 // the name Scale2x'd (grid_v2.h)
+    uint16_t ink = inkColor();
+    gfx->setTextColor(ink);
+    setSize(2);
+    if (e) {
+      char clk[12];
+      int h = (e / 3600) % 24;
+      snprintf(clk, sizeof(clk), "%d:%02d %s", clock12Hour(h), (int)((e / 60) % 60), h < 12 ? "AM" : "PM");
+      setCur(SNAP2(centerX(clk, 2)), V2_CLOCK_Y);
+      printT(clk);
+    }
+    if (level) {
+      setCur(SNAP2(centerX(level, 2)), V2_LEVEL_Y);
+      printT(level);
+    }
+    gNameFine(name, V2_NAME_Y, nameColor, textW(name, 4));
+    setSize(2);
+    setCur(SNAP2(centerX(msg, 2)), V2_STATUS_Y);
+    printT(msg);
+    return;
+  }
   if (gGrid) {  // the pixel grid: the small font for the clock, the level and the mood, the name in the big one, all on
                 // the cells (grid_v2.h)
     uint16_t ink = inkColor();
@@ -1263,7 +1306,25 @@ static inline void scCell(int x, int y, Rgb c) { scRect(x, y, x + 3, y + 3, c); 
 
 struct ScKey { char ch; Rgb c; };
 static void scSprite(const char *const *rows, int nr, int x, int y, int s, const ScKey *keys, int nk) {
-  if (gGrid) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
+  if (G_FINE && s != 2 && s != 6) {  // the 2 px grid: drawn at 4 with twice the pixels, Scale2x'd into 2 px cells (one
+                                     // drawn at 3: its smaller drawing; 2 and 6 are on this grid as they are)
+    if (s == 3) rows = gSmallOf(rows, nr, s, x, y);
+    x = SNAP2(x);
+    y = SNAP2(y);
+    int w = (int)strlen(rows[0]);
+    gScale2x(w, nr,
+             [&](int c, int r) -> int32_t {
+               if (c < 0 || r < 0 || c >= w || r >= nr) return -1;
+               for (int k = 0; k < nk; k++)
+                 if (keys[k].ch == rows[r][c]) return k;
+               return -1;
+             },
+             [&](int oy, const int32_t *o, int n) {
+               gRuns(o, n, [&](int c0, int len, int32_t k) { scRect(x + c0 * 2, y + oy * 2, x + (c0 + len) * 2 - 1, y + oy * 2 + 1, keys[k].c); });
+             });
+    return;
+  }
+  if (gGrid == 1) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
     rows = gSmallOf(rows, nr, s, x, y);
     s = 4;
     x = SNAP4(x);
@@ -1305,16 +1366,18 @@ static void scSky(Rgb top, Rgb bot) {
   Rgb c[3] = { top, scMix(top, bot, .5), bot };
   const int edge[4] = { 0, 124, 196, 300 };
   for (int i = 0; i < 3; i++) scRect(0, edge[i], V2_W, edge[i + 1], c[i]);
+  const int G = gStep();  // (the 2 px grid: a finer checker)
   for (int i = 1; i <= 2; i++)  // two rows of checker each side of where the bands meet
-    for (int y = edge[i] - 8; y < edge[i] + 8; y += 4)
-      for (int x = 0; x < V2_W; x += 4)
-        if ((x / 4 + y / 4) % 2 == 0) scCell(x, y, y < edge[i] ? c[i] : c[i - 1]);
+    for (int y = edge[i] - 8; y < edge[i] + 8; y += G)
+      for (int x = 0; x < V2_W; x += G)
+        if ((x / G + y / G) % 2 == 0) scRect(x, y, x + G - 1, y + G - 1, y < edge[i] ? c[i] : c[i - 1]);
 }
 static void scDisc(int x, int y, int r, Rgb col, int ox, int oy) {
-  for (int cy = y - r - 4; cy < y + r + 4; cy += 4)
-    for (int cx = x - r - 4; cx < x + r + 4; cx += 4) {
-      int dx = cx + 2 - x - ox, dy = cy + 2 - y - oy;
-      if (dx * dx + dy * dy <= r * r) scCell(cx / 4 * 4, cy / 4 * 4, col);
+  const int G = gStep();  // (the 2 px grid: 2 px cells)
+  for (int cy = y - r - 4; cy < y + r + 4; cy += G)
+    for (int cx = x - r - 4; cx < x + r + 4; cx += G) {
+      int dx = cx + G / 2 - x - ox, dy = cy + G / 2 - y - oy;
+      if (dx * dx + dy * dy <= r * r) scRect(cx / G * G, cy / G * G, cx / G * G + G - 1, cy / G * G + G - 1, col);
     }
 }
 static const int16_t SC_STARS[10][2] = { {70, 130}, {118, 96}, {160, 158}, {342, 74}, {334, 196},
@@ -1339,10 +1402,11 @@ static void scSun(const ScPal &p, bool night, int x, int y) {
     return;
   }
   scDisc(x, y, 34, p.halo, 0, 0);
-  for (int cy = y - 34; cy < y + 34; cy += 4)
-    for (int cx = x - 34; cx < x + 34; cx += 4) {
-      int r2 = (cx + 2 - x) * (cx + 2 - x) + (cy + 2 - y) * (cy + 2 - y);
-      if (r2 > 28 * 28 && r2 <= 34 * 34 && (cx / 4 + cy / 4) % 2) scCell(cx / 4 * 4, cy / 4 * 4, mid);
+  const int G = gStep();
+  for (int cy = y - 34; cy < y + 34; cy += G)
+    for (int cx = x - 34; cx < x + 34; cx += G) {
+      int r2 = (cx + G / 2 - x) * (cx + G / 2 - x) + (cy + G / 2 - y) * (cy + G / 2 - y);
+      if (r2 > 28 * 28 && r2 <= 34 * 34 && (cx / G + cy / G) % 2) scRect(cx / G * G, cy / G * G, cx / G * G + G - 1, cy / G * G + G - 1, mid);
     }
   scDisc(x, y, 24, p.sun, 0, 0);
 }
@@ -1401,6 +1465,18 @@ static void scHills(const ScLayer *L, int nl, double lit, int from) {
     half[i] = scMix(L[i].col, 0xFFFFFF, lit / 2);
   }
   int y0 = -scDY > 192 ? -scDY / 4 * 4 : 192, y1 = scH - scDY;  // the hills all start below y 200
+  if (G_FINE) {  // the 2 px grid: 2 px cells; the lit edge two of them, then two of checker, as thick as before
+    for (int cy = y0; cy < y1; cy += 2)
+      for (int cx = -scDX; cx < scW - scDX; cx += 2) {
+        int l = scLay(L, nl, cx + 1, cy + 1);
+        if (l < from) continue;
+        Rgb c = L[l - 1].col;
+        if (scLay(L, nl, cx + 1, cy - 1) != l || scLay(L, nl, cx + 1, cy - 3) != l) c = litc[l - 1];
+        else if ((scLay(L, nl, cx + 1, cy - 5) != l || scLay(L, nl, cx + 1, cy - 7) != l) && (((cx >> 1) + (cy >> 1)) & 1) == 0) c = half[l - 1];
+        scRect(cx, cy, cx + 1, cy + 1, c);
+      }
+    return;
+  }
   for (int cy = y0; cy < y1; cy += 4)
     for (int cx = -scDX; cx < scW - scDX; cx += 4) {  // a strip's margins are whole cells
       int l = scLay(L, nl, cx + 2, cy + 2);
@@ -1829,12 +1905,13 @@ static uint8_t v2HomeTod() { return pet.sleeping ? 2 : v2HourTod(); }
 static void v2PetShadow(int cx, int cy, int rx) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   int a = gNight || gV2Dark ? 90 : 77;  // 35% at night, 30% by day
-  for (int y = (cy - 8) / 4 * 4; y <= cy + 8; y += 4)
-    for (int x = (cx - rx - 4) / 4 * 4; x <= cx + rx + 4; x += 4) {
-      float dx = (x + 2 - cx) / (float)rx, dy = (y + 2 - cy) / 7.0f;
+  const int G = gStep();  // (the 2 px grid: 2 px cells)
+  for (int y = (cy - 8) / G * G; y <= cy + 8; y += G)
+    for (int x = (cx - rx - 4) / G * G; x <= cx + rx + 4; x += G) {
+      float dx = (x + G / 2.0f - cx) / (float)rx, dy = (y + G / 2.0f - cy) / 7.0f;
       if (dx * dx + dy * dy > 1) continue;
-      for (int yy = y; yy < y + 4 && yy < V2_W; yy++)
-        for (int xx = x; xx < x + 4 && xx < V2_W; xx++)
+      for (int yy = y; yy < y + G && yy < V2_W; yy++)
+        for (int xx = x; xx < x + G && xx < V2_W; xx++)
           if (xx >= 0 && yy >= 0) fb[yy * V2_W + xx] = v2Blend(fb[yy * V2_W + xx], 0, a);
     }
 }
