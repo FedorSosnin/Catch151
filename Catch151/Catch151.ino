@@ -186,7 +186,7 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one
+uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 sharp
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -4434,7 +4434,7 @@ void drawVisitBanner(const char *msg) {
 // the needs' circles at the sides
 static int16_t partyX(int n, int k) {
   int16_t x = partyBuddyX(n, k);
-  if (gGrid >= 2 && n <= 2) x += x < 233 ? 14 : -14;
+  if (G_HUD2 && n <= 2) x += x < 233 ? 14 : -14;
   return x;
 }
 
@@ -10546,7 +10546,7 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   // anchor by the feet (a.base), not by the canvas height: that way actions
   // with different padding (Hurt, Eat...) all end up at the same ground height
   int x0 = SNAP2(cx - a.w * s / 2), y0 = SNAP2(groundY - pmdFrameRise(a, fi, s));  // V2: each frame on its own feet
-  if (gGrid == 1) x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);  // (on the cells)
+  if (G_W4) x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);  // (on the cells)
   int left = a.w, right = -1, top = -1;  // what it fills, for the sparkles
   if (G_FINE) {  // the 2 px grid: Scale2x, each of its pixels four in 2 px cells
     gScale2x(a.w, a.h, [&](int c, int r) -> int32_t { return c < 0 || r < 0 || c >= a.w || r >= a.h ? -1 : indexedKey(fr[r * a.w + c], sil); },

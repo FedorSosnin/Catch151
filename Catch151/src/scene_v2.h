@@ -560,11 +560,12 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
-  if (G_FINE) {  // the 2 px grid: four circles, two each side (grid_v2.h)
-    gGauge(0, pet.fullness, dim, gGrid - 2);
-    gGauge(1, pet.joy, dim, gGrid - 2);
-    gGauge(2, pet.energy, dim, gGrid - 2);
-    gGauge(3, pet.hygiene, dim, gGrid - 2);
+  if (G_HUD2) {  // the 2 px grid: four circles, two each side (grid_v2.h)
+    int st = G_SHARP ? 4 : gGrid - 2;
+    gGauge(0, pet.fullness, dim, st);
+    gGauge(1, pet.joy, dim, st);
+    gGauge(2, pet.energy, dim, st);
+    gGauge(3, pet.hygiene, dim, st);
     return;
   }
   if (gGrid) {  // the pixel grid: in whole cells, a picture for each (grid_v2.h)
@@ -683,8 +684,8 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
   // (on the stack, not static: internal RAM is what the Wi-Fi and the relay's TLS need)
   uint32_t out[N + 2] = {};  // the outside, a bit a cell: the empty cells reached from the edge (a ring round it)
   int16_t stk[(N + 2) * (N + 2)];
-  x = gGrid == 1 ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
-  y = gGrid == 1 ? SNAP4(y) : SNAP2(y);
+  x = G_W4 ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
+  y = G_W4 ? SNAP4(y) : SNAP2(y);
   auto empty = [&](int r, int c) { return r < 0 || c < 0 || r >= N || c >= N || map[r][c] == '.'; };
   int sp = 0;
   out[0] = 1;
@@ -940,8 +941,8 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
   }
   uint32_t e = v2ClockEpoch();
   float sleepP = v2SleepClockP();
-  if (G_FINE) {  // the 2 px grid: the clock, the level and the mood as ever (size 2 is the grid's own), on even pixels;
-                 // the name Scale2x'd (grid_v2.h)
+  if (G_HUD2) {  // the 2 px grid: the clock, the level and the mood as ever (size 2 is the grid's own), on even pixels;
+                 // the name Scale2x'd (grid_v2.h), or when sharp at 4 on the world's grid
     uint16_t ink = inkColor();
     gfx->setTextColor(ink);
     setSize(2);
@@ -956,7 +957,15 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
       setCur(SNAP2(centerX(level, 2)), V2_LEVEL_Y);
       printT(level);
     }
-    gNameFine(name, V2_NAME_Y, nameColor, textW(name, 4));
+    if (G_SHARP) {
+      gfx->setTextColor(nameColor);
+      setSize(4);
+      setCur(SNAP4(centerX(name, 4)), V2_NAME_Y);
+      printT(name);
+      gfx->setTextColor(ink);
+    } else {
+      gNameFine(name, V2_NAME_Y, nameColor, textW(name, 4));
+    }
     setSize(2);
     setCur(SNAP2(centerX(msg, 2)), V2_STATUS_Y);
     printT(msg);
@@ -1324,7 +1333,7 @@ static void scSprite(const char *const *rows, int nr, int x, int y, int s, const
              });
     return;
   }
-  if (gGrid == 1) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
+  if (G_W4) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
     rows = gSmallOf(rows, nr, s, x, y);
     s = 4;
     x = SNAP4(x);

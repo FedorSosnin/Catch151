@@ -3615,7 +3615,7 @@ static void v2PartyBadge() {
   snprintf(b, sizeof(b), "+%d", PARTY_STAT_BONUS);
   setSize(2);
   int tw = textW(b, 2) + 14, tx = x + 8, ty = y + 15;
-  if (G_FINE) tx = (x - tw / 2) & ~1, ty = y + r - 8;  // (the pixel grid: hung under it, clear of the needs' circles)
+  if (G_HUD2) tx = (x - tw / 2) & ~1, ty = y + r - 8;  // (the pixel grid: hung under it, clear of the needs' circles)
   gfx->fillRoundRect(tx - 2, ty - 2, tw + 4, 26, 8, V2_RIM);
   gfx->fillRoundRect(tx, ty, tw, 22, 6, C565(0x1e, 0x7d, 0x3c));
   gfx->setTextColor(UI_WHITE);

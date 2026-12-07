@@ -267,8 +267,15 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 // What was drawn at 4 px a pixel keeps its size with twice the pixels each way: Scale2x makes them from the same
 // drawing (the Pokemon from their SpriteCollab sprites, nothing drawn by hand). GRID 2 to 5 have the needs in four styles
 // (gGauge), two each side (Fedor: "Maybe something like 2 circles on left and right each").
-#define G_FINE (gGrid >= 2)
-static inline int gStep() { return gGrid >= 2 ? 2 : 4; }
+// GRID 6, sharp: Scale2x melts the art (Fedor: "Everything just kind of looks like its melted instead of looking like
+// sharp pixel art"; it rounds every corner and runs small details together, as the Game Boy's buttons). So the world
+// (Pokemon, scenery, icons, hills) on the 4 px grid, each pixel plainly doubled as GRID 1, and the things over it
+// (the clock, level and mood, the needs) on the 2 px one: calmer rings, no disc, the picture plainly doubled.
+#define G_FINE (gGrid >= 2 && gGrid <= 5)  // the world Scale2x'd into 2 px cells
+#define G_SHARP (gGrid == 6)
+#define G_W4 (gGrid == 1 || gGrid == 6)  // the world on the 4 px grid, plainly doubled
+#define G_HUD2 (gGrid >= 2)              // the header and the needs on the 2 px grid
+static inline int gStep() { return G_FINE ? 2 : 4; }
 
 // Scale2x (EPX): each pixel into four, a corner taking two neighbours' colour where they agree and the other two
 // don't, so stair steps become diagonals and curves come out rounder, with no new colours. px(c, r) gives a pixel's
@@ -397,7 +404,7 @@ static void gGaugeAt(int i, int &cx, int &cy, int dist = 194) {
 static void gGauge(int i, uint8_t val, bool dim, int style) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   int cx, cy;
-  gGaugeAt(i, cx, cy, style == 1 || style == 2 ? 190 : 194);  // (the rings, bigger, a little further in)
+  gGaugeAt(i, cx, cy, style == 1 || style == 2 ? 190 : style == 4 ? 192 : 194);  // (the rings, bigger, a little further in)
   uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
   const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
   if (dim) fill = v2Blend(fill, night, 102);
@@ -409,6 +416,29 @@ static void gGauge(int i, uint8_t val, bool dim, int style) {
     else p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
   };
   const char *const *ic = G_GAUGE_ICON[i];
+  if (style == 4) {
+    // calm: a thin ring (2 px of ink, 4 of colour, 2 of ink), nothing inside it but the picture, plainly doubled on
+    // the 4 px grid; the empty part a light see-through dark, emptying clockwise from the top as style 1
+    const int R = 34;
+    for (int y = cy - R - 2; y <= cy + R + 2; y += 2)
+      for (int x = cx - R - 2; x <= cx + R + 2; x += 2) {
+        float fx = x + 1 - cx, fy = y + 1 - cy, d = sqrtf(fx * fx + fy * fy);
+        if (d > R || d <= R - 8.5f) continue;
+        if (d > R - 2.5f || d <= R - 6.5f) { put(x, y, ink, 200); continue; }
+        float t = atan2f(fx, -fy) * 57.29578f;
+        if (t < 0) t += 360;
+        if (val && t >= 360.0f * (100 - val) / 100) put(x, y, fill, 256);
+        else put(x, y, V2_TRACK, 110);
+      }
+    int x0 = SNAP4(cx - 24), y0 = SNAP4(cy - 24);
+    for (int r = 0; r < 12; r++)
+      for (int c = 0; c < 12; c++)
+        if (ic[r][c] != '.') {
+          uint16_t col = gIconCol(ic[r][c]);
+          gfx->fillRect(x0 + c * 4, y0 + r * 4, 4, 4, dim ? v2Blend(col, night, 102) : col);
+        }
+    return;
+  }
   if (style == 3) {
     // the picture Scale2x'd to 24 x 24 cells (48 px); above the level its inside is the dark of an empty one. The
     // outline goes amber, then red, as it runs low.
