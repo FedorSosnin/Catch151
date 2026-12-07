@@ -560,8 +560,9 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
+  if (gGrid == 8 || gGrid == 9) return;  // (on the buttons, or a bubble by its head: grid_v2.h)
   if (G_HUD2) {  // the 2 px grid: four circles, two each side (grid_v2.h)
-    int st = G_SHARP ? 4 : gGrid - 2;
+    int st = gGrid == 7 ? 6 : G_SHARP ? 4 : gGrid - 2;
     gGauge(0, pet.fullness, dim, st);
     gGauge(1, pet.joy, dim, st);
     gGauge(2, pet.energy, dim, st);
@@ -741,6 +742,11 @@ static void v2DrawIcons() {
   }
   V2_HOVER(buttons[0].cx - BTN_HALF, buttons[0].cy - BTN_HALF, 2 * BTN_HALF, 2 * BTN_HALF);  // (lifted with the bag)
   v2RepelBagBadge(buttons[0].cx + 30, buttons[0].cy - 30);  // a Repel running: the minutes left, on the bag
+  if (gGrid == 8 && !bag) {  // each need over the button that sees to it (grid_v2.h)
+    static const int8_t BI[4] = { 0, 1, 3, 4 };  // FOOD: the bag, JOY: the Game Boy, ENE: the moon, HYG: the drop
+    uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
+    for (int i = 0; i < 4; i++) gHpBar(buttons[BI[i]].cx, buttons[BI[i]].cy - BTN_HALF - 12, v[i], pet.sleeping);
+  }
 }
 
 // ---------- the header ----------

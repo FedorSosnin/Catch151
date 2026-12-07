@@ -272,8 +272,8 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 // (Pokemon, scenery, icons, hills) on the 4 px grid, each pixel plainly doubled as GRID 1, and the things over it
 // (the clock, level and mood, the needs) on the 2 px one: calmer rings, no disc, the picture plainly doubled.
 #define G_FINE (gGrid >= 2 && gGrid <= 5)  // the world Scale2x'd into 2 px cells
-#define G_SHARP (gGrid == 6)
-#define G_W4 (gGrid == 1 || gGrid == 6)  // the world on the 4 px grid, plainly doubled
+#define G_SHARP (gGrid >= 6)  // 6 thin rings, 7 the pictures alone, 8 bars on the buttons, 9 a thought bubble when low
+#define G_W4 (gGrid == 1 || gGrid >= 6)  // the world on the 4 px grid, plainly doubled
 #define G_HUD2 (gGrid >= 2)              // the header and the needs on the 2 px grid
 static inline int gStep() { return G_FINE ? 2 : 4; }
 
@@ -327,6 +327,31 @@ static void gNameFine(const char *name, int y, uint16_t col, int w4) {
              [&](int oy, const int32_t *o, int m) {
                gRuns(o, m, [&](int c0, int len, int32_t) { gfx->fillRect(x + c0 * 2, y + oy * 2, len * 2, 2, col); });
              });
+  }
+}
+
+// ---------- GRID 8: each need on the button that sees to it ----------
+// The bag feeds, the Game Boy plays, the moon puts it to bed, the drop bathes it (the map has none): over each, a small
+// bar as a Pokemon's HP bar has it, green, then amber under half, red under a quarter. On the 2 px grid.
+static void gHpBar(int cx, int top, uint8_t val, bool dim) {
+  const int W = 48, H = 10;
+  int x = (cx - W / 2) & ~1, y = top & ~1;
+  uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+  const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
+  if (dim) fill = v2Blend(fill, night, 102);
+  uint16_t lite = v2Blend(fill, 0xFFFF, 90);
+  gfx->fillRect(x + 2, y, W - 4, 2, ink);  // the frame, its corners cut
+  gfx->fillRect(x + 2, y + H - 2, W - 4, 2, ink);
+  gfx->fillRect(x, y + 2, 2, H - 4, ink);
+  gfx->fillRect(x + W - 2, y + 2, 2, H - 4, ink);
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  for (int yy = y + 2; yy < y + H - 2; yy++)  // the track: see-through dark
+    for (int xx = x + 2; xx < x + W - 2; xx++) fb[yy * 466 + xx] = v2Blend(fb[yy * 466 + xx], V2_TRACK, 190);
+  int fw = ((W - 4) * val / 100) & ~1;
+  if (val && fw < 2) fw = 2;
+  if (fw) {
+    gfx->fillRect(x + 2, y + 2, fw, 2, lite);  // a lighter top row, as the HP bars
+    gfx->fillRect(x + 2, y + 4, fw, H - 6, fill);
   }
 }
 
@@ -389,6 +414,39 @@ static const char *const G_GAUGE_ICON[4][12] = {  // 12x12, drawn at the fine gr
     "..kkkk......",
   },
 };
+// GRID 9: nothing on screen while all is well; the lowest need under half in a thought bubble by its head: the
+// home's see-through dark, a 2 px outline, its picture inside
+static void gNeedBubble(int px, int topY, bool dim) {
+  uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
+  int lo = -1;
+  for (int i = 0; i < 4; i++)
+    if (v[i] < 50 && (lo < 0 || v[i] < v[lo])) lo = i;
+  if (lo < 0 || dim) return;
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const uint16_t ink = C565(0x1b, 0x1b, 0x25);
+  int bx = SNAP4(px + 58), by = SNAP4(topY - 8);
+  if (by < 128) by = 128;  // clear of the mood line
+  auto disc = [&](int cx, int cy, float R, bool outline) {
+    for (int y = cy - (int)R - 2; y <= cy + (int)R + 2; y += 2)
+      for (int x = cx - (int)R - 2; x <= cx + (int)R + 2; x += 2) {
+        float fx = x + 1 - cx, fy = y + 1 - cy, d = sqrtf(fx * fx + fy * fy);
+        if (d > R || x < 0 || y < 0 || x > 464 || y > 464) continue;
+        uint16_t c = outline && d > R - 2.5f ? ink : V2_TRACK;
+        int a = outline && d > R - 2.5f ? 220 : 150;
+        uint16_t *p = fb + y * 466 + x;
+        p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
+      }
+  };
+  disc(bx - 26, by + 22, 4, true);  // the little puffs toward its head
+  disc(bx - 16, by + 14, 6, true);
+  disc(bx, by, 22, true);
+  const char *const *ic = G_GAUGE_ICON[lo];  // (12 x 12, at 2 px a pixel as the rest over the scene)
+  uint16_t line = v[lo] >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+  for (int r = 0; r < 12; r++)
+    for (int c = 0; c < 12; c++)
+      if (ic[r][c] != '.') gfx->fillRect(bx - 12 + c * 2, by - 12 + r * 2, 2, 2, ic[r][c] == 'k' ? line : gIconCol(ic[r][c]));
+}
+
 // Two each side, inside the rim: FOOD over ENE on the left, JOY over HYG on the right, where the bars were. Centres on
 // a circle of 194 round the screen's centre, at 200 and 170 degrees and their mirror images.
 // Styles (GRID 2 to 5): 0 an orb that fills from the bottom; 1 a ring that empties clockwise from the top, like a
@@ -437,6 +495,26 @@ static void gGauge(int i, uint8_t val, bool dim, int style) {
           uint16_t col = gIconCol(ic[r][c]);
           gfx->fillRect(x0 + c * 4, y0 + r * 4, 4, 4, dim ? v2Blend(col, night, 102) : col);
         }
+    return;
+  }
+  if (style == 6) {
+    // the picture alone at 4 px a pixel, on the world's grid: above the level (whole rows of it) the dark of an
+    // empty one; the outline amber, then red, as it runs low
+    int r0 = 12, r1 = -1;
+    for (int r = 0; r < 12; r++)
+      for (int c = 0; c < 12; c++)
+        if (ic[r][c] != '.') r0 = r < r0 ? r : r0, r1 = r > r1 ? r : r1;
+    int inside = r1 - r0 - 1, level = r1 - (inside * val + 50) / 100;  // rows above level: empty
+    uint16_t line = val >= 50 ? ink : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+    int x0 = SNAP4(cx - 24), y0 = SNAP4(cy - 24);
+    for (int r = 0; r < 12; r++)
+      for (int c = 0; c < 12; c++) {
+        char k = ic[r][c];
+        if (k == '.') continue;
+        uint16_t col = k == 'k' ? line : r < level ? v2Blend(gIconCol(k), C565(0x2a, 0x2e, 0x40), 185) : gIconCol(k);
+        if (dim) col = v2Blend(col, night, 102);
+        gfx->fillRect(x0 + c * 4, y0 + r * 4, 4, 4, col);
+      }
     return;
   }
   if (style == 3) {

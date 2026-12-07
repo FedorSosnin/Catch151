@@ -186,7 +186,7 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 sharp
+uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 9 sharp
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -10685,6 +10685,14 @@ void drawPetPMD() {
   drawPmdAct(act, px, PET_GROUND + v2Bob - v2FeedHop(), walkD ? v2WalkT() : now - beh.t0, loop || act == PMD_IDLE || walkD, false,
              partyScale(n, true));
   gPmdForceScale = 0;
+  if (gGrid == 9 && pmd.acts[PMD_IDLE].frames) {  // the pixel grid's thought bubble when a need runs low (grid_v2.h)
+    const PmdAct &ia = pmd.acts[PMD_IDLE];
+    int top = ia.h;
+    for (int r = 0; r < ia.h && top == ia.h; r++)
+      for (int c = 0; c < ia.w; c++)
+        if (ia.data[r * ia.w + c] != 0xFF) { top = r; break; }
+    gNeedBubble(px, PET_GROUND + v2Bob - ((ia.base ? ia.base : ia.h) - top) * 4, pet.sleeping);
+  }
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, px + (n > 2 ? 20 : 50), PET_GROUND - (n > 2 ? 140 : 190), n > 2 ? 1 : 2, false);
   drawVisitor(now);
