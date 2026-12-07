@@ -265,9 +265,8 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 // detail everywhere rather than bigger pixels (Fedor: "go in the opposite direction and go smaller pixels with more
 // detail everywhere. I can imagine this mockup on larger screens like the mac/pc/XL is going to look way worse").
 // What was drawn at 4 px a pixel keeps its size with twice the pixels each way: Scale2x makes them from the same
-// drawing (the Pokemon from their SpriteCollab sprites, nothing drawn by hand). GRID 2 has the needs as four orbs
-// that fill from the bottom, GRID 3 as four rings round a picture: two each side (Fedor: "Maybe something like 2
-// circles on left and right each").
+// drawing (the Pokemon from their SpriteCollab sprites, nothing drawn by hand). GRID 2 to 5 have the needs in four styles
+// (gGauge), two each side (Fedor: "Maybe something like 2 circles on left and right each").
 #define G_FINE (gGrid >= 2)
 static inline int gStep() { return gGrid >= 2 ? 2 : 4; }
 
@@ -368,78 +367,116 @@ static const char *const G_GAUGE_ICON[4][12] = {  // 12x12, drawn at the fine gr
     "..kyYk......",
     "..kkk.......",
   },
-  {  // HYG
-    ".........kk.",
-    "........kwck",
-    "........kcck",
-    ".........kk.",
-    "..kkkk......",
-    ".kwwcck.....",
-    "kwccccck....",
+  {  // HYG: three soap bubbles
+    ".kk....kkkk.",
+    "kwck..kwwcck",
+    ".kk...kwccck",
+    "......kccCck",
+    "..kkkkkcCCck",
+    ".kwwcckkkkk.",
+    "kwwcccck....",
     "kwccccck....",
     "kcccccck....",
-    "kccccCck....",
-    ".kcCCck.....",
+    "kcccccCk....",
+    ".kccCCk.....",
     "..kkkk......",
   },
 };
 // Two each side, inside the rim: FOOD over ENE on the left, JOY over HYG on the right, where the bars were. Centres on
-// a circle of 196 round the screen's centre, at 200 and 170 degrees and their mirror images.
-#define G_GAUGE_R 26
-static void gGaugeAt(int i, int &cx, int &cy) {
+// a circle of 194 round the screen's centre, at 200 and 170 degrees and their mirror images.
+// Styles (GRID 2 to 5): 0 an orb that fills from the bottom; 1 a ring that empties clockwise from the top, like a
+// kitchen timer (Fedor: the rings "would need to empty in reverse order"); 2 the same ring in five pieces; 3 no
+// circle, the picture itself twice as big, emptying from the top.
+#define G_GAUGE_R 32
+static void gGaugeAt(int i, int &cx, int &cy, int dist = 194) {
   static const int16_t A[4] = { 200, 340, 170, 10 };  // FOOD, JOY, ENE, HYG
   const float D = 0.01745329f;
-  cx = ((int)lroundf(233 + 196 * cosf(A[i] * D))) & ~1;
-  cy = ((int)lroundf(233 + 196 * sinf(A[i] * D))) & ~1;
+  cx = ((int)lroundf(233 + dist * cosf(A[i] * D))) & ~1;
+  cy = ((int)lroundf(233 + dist * sinf(A[i] * D))) & ~1;
 }
-static void gGauge(int i, uint8_t val, bool dim, bool ring) {
+static void gGauge(int i, uint8_t val, bool dim, int style) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   int cx, cy;
-  gGaugeAt(i, cx, cy);
+  gGaugeAt(i, cx, cy, style == 1 || style == 2 ? 190 : 194);  // (the rings, bigger, a little further in)
   uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
   const uint16_t night = C565(0x1e, 0x26, 0x46), ink = C565(0x1b, 0x1b, 0x25);
   if (dim) fill = v2Blend(fill, night, 102);
   uint16_t lite = v2Blend(fill, 0xFFFF, 90), deep = v2Blend(fill, ink, 60);
-  const int R = G_GAUGE_R;
-  // the orb's liquid: its top row (a cell's top) at this height
-  int inner = R - 2, level = cy + inner - (2 * inner * val + 50) / 100;
-  level &= ~1;
+  auto put = [&](int x, int y, uint16_t c, int a) {  // one 2 px cell
+    if (x < 0 || y < 0 || x > 464 || y > 464) return;
+    uint16_t *p = fb + y * 466 + x;
+    if (a >= 256) p[0] = p[1] = p[466] = p[467] = c;
+    else p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
+  };
+  const char *const *ic = G_GAUGE_ICON[i];
+  if (style == 3) {
+    // the picture Scale2x'd to 24 x 24 cells (48 px); above the level its inside is the dark of an empty one. The
+    // outline goes amber, then red, as it runs low.
+    int r0 = 12, r1 = -1;
+    for (int r = 0; r < 12; r++)
+      for (int c = 0; c < 12; c++)
+        if (ic[r][c] != '.') r0 = r < r0 ? r : r0, r1 = r > r1 ? r : r1;
+    int top = 2 * r0 + 1, bot = 2 * r1 + 1;  // the inside's rows, in output cells (the outline's row left out)
+    int level = bot + 1 - ((bot + 1 - top) * val + 50) / 100;
+    uint16_t line = val >= 50 ? ink : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+    int x0 = cx - 24, y0 = cy - 24;
+    gScale2x(12, 12, [&](int c, int r) -> int32_t { return c < 0 || r < 0 || c >= 12 || r >= 12 || ic[r][c] == '.' ? -1 : (int32_t)(uint8_t)ic[r][c]; },
+             [&](int oy, const int32_t *o, int n) {
+               for (int c = 0; c < n; c++) {
+                 if (o[c] < 0) continue;
+                 char k = (char)o[c];
+                 uint16_t col = k == 'k' ? line : oy < level ? v2Blend(gIconCol(k), C565(0x2a, 0x2e, 0x40), 185) : gIconCol(k);
+                 if (dim) col = v2Blend(col, night, 102);
+                 put(x0 + c * 2, y0 + oy * 2, col, 256);
+               }
+             });
+    return;
+  }
+  const int R = style ? G_GAUGE_R + 4 : G_GAUGE_R;  // (style 3 has returned above)  // the rings: bigger, round a picture twice the size
+  int inner = R - 2, level = (cy + inner - (2 * inner * val + 50) / 100) & ~1;  // the orb's liquid: its top row
+  int lit = (val + 19) / 20;                                                     // the pieces still lit (style 2)
   for (int y = cy - R - 2; y <= cy + R + 2; y += 2)
     for (int x = cx - R - 2; x <= cx + R + 2; x += 2) {
       float fx = x + 1 - cx, fy = y + 1 - cy, d = sqrtf(fx * fx + fy * fy);
       if (d > R) continue;
-      uint16_t *p = fb + y * 466 + x;
-      auto put = [&](uint16_t c, int a) {
-        if (x < 0 || y < 0 || x > 464 || y > 464) return;
-        if (a >= 256) p[0] = p[1] = p[466] = p[467] = c;
-        else p[0] = v2Blend(p[0], c, a), p[1] = v2Blend(p[1], c, a), p[466] = v2Blend(p[466], c, a), p[467] = v2Blend(p[467], c, a);
-      };
-      if (d > R - 2.5f) { put(ink, 256); continue; }  // the outline
-      if (!ring) {
+      if (d > R - 2.5f) { put(x, y, ink, 256); continue; }  // the outline
+      if (style == 0) {
         if (val && y >= level) {
           bool edge = fx > inner - 6;  // the far side a shade deeper: it's round
-          put(y < level + 2 ? lite : edge ? deep : fill, 256);
+          put(x, y, y < level + 2 ? lite : edge ? deep : fill, 256);
         } else {
-          put(V2_TRACK, 175);
+          put(x, y, V2_TRACK, 175);
         }
-        float hx = fx + 9, hy = fy + 9;  // the glass's shine, top left
-        if (hx * hx + hy * hy < 14 && fx < 0) put(0xFFFF, 150);
+        float hx = fx + 11, hy = fy + 11;  // the glass's shine, top left
+        if (hx * hx + hy * hy < 18 && fx < 0) put(x, y, 0xFFFF, 150);
         continue;
       }
-      // the ring: a band 8 px wide that fills clockwise from the top, a dark disc for the picture inside it
-      if (d > R - 10.5f) {
+      // the ring: a band 6 px wide round a see-through dark disc for the picture
+      if (d > R - 8.5f) {
         float t = atan2f(fx, -fy) * 57.29578f;  // 0 at the top, clockwise
         if (t < 0) t += 360;
-        if (val && t <= 360.0f * val / 100) put(d > R - 5 ? fill : lite, 256);
-        else put(V2_TRACK, 175);
-      } else if (d > R - 12.5f) {
-        put(ink, 256);
+        bool on;
+        if (style == 1) {
+          on = val && t >= 360.0f * (100 - val) / 100;  // the empty part grows clockwise from the top
+        } else {
+          int k = (int)(t / 72);
+          float u = t - 72 * k;
+          if (u < 6 || u > 66) { put(x, y, ink, 256); continue; }  // the gaps between the pieces
+          on = k >= 5 - lit;  // the first piece clockwise from the top goes out first
+        }
+        if (on) put(x, y, d > R - 5 ? fill : lite, 256);
+        else put(x, y, V2_TRACK, 160);
+      } else if (d > R - 10.5f) {
+        put(x, y, ink, 256);
       } else {
-        put(V2_TRACK, 210);
+        put(x, y, V2_TRACK, 120);
       }
     }
+  if (style) {  // its picture Scale2x'd, 24 x 24 cells, in the middle
+    gDrawMap2x(ic, 12, 12, cx - 24, cy - 24, [&](char k) { return dim ? v2Blend(gIconCol(k), night, 102) : gIconCol(k); });
+    return;
+  }
   // its picture, 12 x 12 cells, in the middle
-  const char *const *ic = G_GAUGE_ICON[i];
   for (int r = 0; r < 12; r++)
     for (int c = 0; c < 12; c++)
       if (ic[r][c] != '.') {

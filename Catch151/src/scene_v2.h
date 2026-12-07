@@ -561,10 +561,10 @@ static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
   if (G_FINE) {  // the 2 px grid: four circles, two each side (grid_v2.h)
-    gGauge(0, pet.fullness, dim, gGrid == 3);
-    gGauge(1, pet.joy, dim, gGrid == 3);
-    gGauge(2, pet.energy, dim, gGrid == 3);
-    gGauge(3, pet.hygiene, dim, gGrid == 3);
+    gGauge(0, pet.fullness, dim, gGrid - 2);
+    gGauge(1, pet.joy, dim, gGrid - 2);
+    gGauge(2, pet.energy, dim, gGrid - 2);
+    gGauge(3, pet.hygiene, dim, gGrid - 2);
     return;
   }
   if (gGrid) {  // the pixel grid: in whole cells, a picture for each (grid_v2.h)

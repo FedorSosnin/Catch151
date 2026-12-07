@@ -186,7 +186,7 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 and 3 the 2 px one
+uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -4430,6 +4430,14 @@ void drawVisitBanner(const char *msg) {
   printT(msg);
 }
 
+// where a buddy stands (buddy.h); the pixel grid draws them as big as yours, so two stand a little further in, clear of
+// the needs' circles at the sides
+static int16_t partyX(int n, int k) {
+  int16_t x = partyBuddyX(n, k);
+  if (gGrid >= 2 && n <= 2) x += x < 233 ? 14 : -14;
+  return x;
+}
+
 // the buddies, then the visitor at the end of the row (walking in from the right edge)
 void drawVisitor(uint32_t now) {
   drawBuddyPet(now);
@@ -4439,7 +4447,7 @@ void drawVisitor(uint32_t now) {
     return;
   }
   uint32_t t = now - visitT;
-  int n = partyOthers(), home = partyBuddyX(n, partyBuddies() + 1), x = home;
+  int n = partyOthers(), home = partyX(n, partyBuddies() + 1), x = home;
   uint8_t act = PMD_IDLE;
   if (visitPhase == VP_ENTER) {
     x = 540 - (int)((540 - home) * (float)t / VISIT_ENTER_MS);
@@ -8976,7 +8984,7 @@ void drawBuddyPet(uint32_t now) {
     uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
     bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: buddies walk beside yours, a little out of step
     if (walk) act = PMD_WALKD;
-    int bx = partyBuddyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
+    int bx = partyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
     v2PetShadow(bx, gy - 4 + v2Bob, 30);
     V2_HOVER_RISE(bx - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n));  // under the mouse: it rises off its shadow (hover_v2.h)
     drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyOthersScale(n));
@@ -9011,7 +9019,7 @@ void drawBuddyTop() {
 // the visitor under a tap at home, once it has arrived and stands with the others
 bool visitorAt(int16_t x, int16_t y) {
   if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony) return false;
-  int n = partyOthers(), vx = partyBuddyX(n, partyBuddies() + 1);
+  int n = partyOthers(), vx = partyX(n, partyBuddies() + 1);
   int gy = v2GroundAt(vx);  // V2: standing on the hill's curve
   return abs(x - vx) < partyHalf(n) && y > gy - partyTall(n) && y < gy;
 }
@@ -9022,8 +9030,8 @@ int buddyAt(int16_t x, int16_t y) {
   for (int i = 0; i < BUDDY_MAX; i++) {
     if (!bPeers[i].on) continue;
     k++;
-    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
-    if (abs(x - partyBuddyX(n, k)) < partyHalf(n) && y > gy - partyTall(n) && y < gy) return i;
+    int gy = v2GroundAt(partyX(n, k));  // V2: standing on the hill's curve
+    if (abs(x - partyX(n, k)) < partyHalf(n) && y > gy - partyTall(n) && y < gy) return i;
   }
   return -1;
 }
@@ -11134,8 +11142,8 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
     int n = partyOthers(), k = 0;
     for (int i = 0; i <= bt; i++) k += bPeers[i].on;
     const char *nm = buddyNameOf(bt);
-    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
-    pressSet(t, partyBuddyX(n, k) - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n), nm);
+    int gy = v2GroundAt(partyX(n, k));  // V2: standing on the hill's curve
+    pressSet(t, partyX(n, k) - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n), nm);
     t.soft = true;  // buddies sit where swipes start: they give way to them
     return true;
   }
