@@ -690,6 +690,8 @@ void screenReshow() {
 
 int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn now; a taller one stands lower (drawPmdActM)
 bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
+uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1 never taller than yours, 2 yours the only
+                             // big one, 3 a back row, 4 two at a time (console PARTYLOOK n)
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -1875,6 +1877,9 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "HATCH") {
     pet.eggTap(); pet.eggTap(); pet.eggTap();
+    Serial.println("DONE");
+  } else if (line.startsWith("PARTYLOOK ")) {  // MOCKUP: round ten's visitor looks
+    gPartyLook = (uint8_t)atoi(line.c_str() + 10);
     Serial.println("DONE");
   } else if (line.startsWith("SPEC ")) {
     int n = line.substring(5).toInt();
@@ -4439,7 +4444,7 @@ void drawVisitor(uint32_t now) {
     return;
   }
   uint32_t t = now - visitT;
-  int n = partyOthers(), home = partyBuddyX(n, partyBuddies() + 1), x = home;
+  int n = partyOthers(), home = partyLookX(n, partyBuddies() + 1), x = home;
   uint8_t act = PMD_IDLE;
   if (visitPhase == VP_ENTER) {
     x = 540 - (int)((540 - home) * (float)t / VISIT_ENTER_MS);
@@ -4452,10 +4457,12 @@ void drawVisitor(uint32_t now) {
   }
   bool walk = visitPhase == VP_HANG && v2Walking && visitPmd.has(PMD_WALKD);  // V2: it walks beside yours
   if (walk) act = PMD_WALKD;
-  int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
-  v2PetShadow(x, gy - 4 + v2Bob, 30);
+  int gy = v2GroundAt(x) - partyLookUp();  // on the hill's curve (scene_v2.h)
+  if (partyLookShown(n, partyBuddies() + 1)) {  // MOCKUP
+  v2PetShadow(x, gy - 4 + v2Bob, gPartyLook >= 2 && gPartyLook <= 3 ? 18 : 30);
   gPmdCeil = 112;  // (as the buddies)
-  drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyOthersGrid(n));
+  drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyGridOf(visitPmd, n));
+  }
   gPmdCeil = -1;
   if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
@@ -8991,11 +8998,12 @@ void drawBuddyPet(uint32_t now) {
     uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
     bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: buddies walk beside yours, a little out of step
     if (walk) act = PMD_WALKD;
-    int bx = partyBuddyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
-    v2PetShadow(bx, gy - 4 + v2Bob, 30);
+    if (!partyLookShown(n, k)) continue;  // MOCKUP
+    int bx = partyLookX(n, k), gy = v2GroundAt(bx) - partyLookUp();  // on the hill's curve (scene_v2.h)
+    v2PetShadow(bx, gy - 4 + v2Bob, gPartyLook >= 2 && gPartyLook <= 3 ? 18 : 30);
     V2_HOVER_RISE(bx - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n));  // under the mouse: it rises off its shadow (hover_v2.h)
     gPmdCeil = 112;
-    drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyOthersGrid(n));
+    drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyGridOf(buddyPmd[i], n));
     gPmdCeil = -1;
   }
   if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);  // they get along
@@ -10624,6 +10632,33 @@ uint8_t partyMineScale(int n) {
 }
 // the pixel grid: the others as big as yours (4) while one or two stand with it, 2 in a crowd (pmdGridScale())
 uint8_t partyOthersGrid(int n) { return n <= 2 ? 4 : 2; }
+// MOCKUP (round ten): how tall a Pokemon stands at 4 (its idle frame's)
+int pmdTall4(PmdMon &m) {
+  const PmdAct &a = m.acts[PMD_IDLE];
+  return (a.base > a.top ? a.base - a.top : a.h) * 4;
+}
+// MOCKUP: a visitor's grid by the look: 1 and 4 at 4 unless it would stand taller than yours (then 2); 2 and 3 always 2
+uint8_t partyGridOf(PmdMon &m, int n) {
+  if (gPartyLook == 1 || gPartyLook == 4) {
+    if (gPartyLook == 1 && n > 2) return 2;
+    return pmdTall4(m) > pmdTall4(pmd) + 8 ? 2 : 4;
+  }
+  if (gPartyLook == 2 || gPartyLook == 3) return 2;
+  return partyOthersGrid(n);
+}
+// MOCKUP: where the k-th of n others stands, and how far up the hill (3: a row behind yours)
+int partyLookX(int n, int k) {
+  if (gPartyLook == 3) {
+    static const int16_t B1[] = { 330 }, B2[] = { 128, 338 }, B3[] = { 96, 166, 338 }, B4[] = { 88, 156, 310, 378 },
+                         B5[] = { 70, 132, 194, 334, 396 };
+    const int16_t *xs = n <= 1 ? B1 : n == 2 ? B2 : n == 3 ? B3 : n == 4 ? B4 : B5;
+    return xs[(k < 1 ? 1 : k > 5 ? 5 : k > n ? n : k) - 1];
+  }
+  if (gPartyLook == 4) return partyBuddyX(n < 2 ? n : 2, k);  // two at a time: where two stand
+  return partyBuddyX(n, k);
+}
+int partyLookUp() { return gPartyLook == 3 ? 44 : 0; }
+bool partyLookShown(int n, int k) { return gPartyLook != 4 || k <= 2; }  // 4: the first two (they'd take turns)
 uint8_t partyOthersScale(int n) {
   uint8_t s = partyScale(n, false), mine = partyMineScale(n);
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
@@ -10711,6 +10746,7 @@ void drawPetPMD() {
     int fw = pmd.acts[PMD_IDLE].footW * ss / 2 + 6;
     if (fw > shRx) shRx = fw;
   }
+  if (gPartyLook == 3) drawVisitor(now);  // MOCKUP: the back row behind yours
   v2PetShadow(px, PET_GROUND - 4 + v2Bob, shRx);
   bool walkD = act == PMD_WALKD;  // walking toward you: in step with the world (walk_v2.h)
   gPmdCeil = 112;  // (under the mood line)
@@ -10720,7 +10756,18 @@ void drawPetPMD() {
   gPmdForceScale = 0;
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, px + (n > 2 ? 20 : 50), PET_GROUND - (n > 2 ? 140 : 190), n > 2 ? 1 : 2, false);
-  drawVisitor(now);
+  if (gPartyLook != 3) drawVisitor(now);
+  if (gPartyLook == 4 && n > 2) {  // MOCKUP: how many more are waiting their turn
+    char b[8];
+    snprintf(b, sizeof(b), "+%d", n - 2);
+    setSize(2);
+    int w = textW(b, 2) + 12;
+    const int bx = 416, by = PET_GROUND - 70;  // (right of the right one, at its shoulder)
+    gFillRR(SNAP2(bx - w / 2), by, w, 22, 6, UI_INK);
+    gfx->setTextColor(UI_WHITE);
+    setCur(SNAP2(bx - w / 2) + 6, by + 4);
+    printT(b);
+  }
 }
 
 // animated sprite from the SD: integer zoom per pixel, frames at their own pace
