@@ -274,7 +274,8 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 // (the clock, level and mood, the needs) on the 2 px one: calmer rings, no disc, the picture plainly doubled.
 #define G_FINE (gGrid >= 2 && gGrid <= 5)  // the world Scale2x'd into 2 px cells
 #define G_SHARP (gGrid >= 6)  // 6 thin rings, 7 the pictures alone, 8 bars on the buttons, 9 a thought bubble when low,
-                              // 10 up to four bubbles, 11 four upright bars over the bag
+                              // 10 up to four bubbles, 11 four upright bars over the bag, 12 today's bars on the rim
+                              // sharp, 13 those and the bubbles
 #define G_W4 (gGrid == 1 || gGrid >= 6)  // the world on the 4 px grid, plainly doubled
 #define G_HUD2 (gGrid >= 2)              // the header and the needs on the 2 px grid
 static inline int gStep() { return G_FINE ? 2 : 4; }
@@ -449,6 +450,75 @@ static void gNeedBubble(int px, int topY, bool dim) {
       if (ic[r][c] != '.') gfx->fillRect(bx - 12 + c * 2, by - 12 + r * 2, 2, 2, ic[r][c] == 'k' ? line : gIconCol(ic[r][c]));
 }
 
+// GRID 12 (Fedor: "I think the original curves bars are still the best. Can we mock those up with the new sharp
+// pixels"): today's four bars on the rim, as they are on the Knomi (2 px cells), the same arcs, rim, track and fill,
+// with no soft edges anywhere. Their words can't turn with the bar and stay sharp, so each letter stands upright,
+// placed along the bar's middle, white with a 2 px dark edge. GRID 13: the same, with the bubbles when it asks.
+static void gRimBar(int bi, uint8_t val, const char *lab, bool dim) {
+  const V2Bar &b = V2_BARS[bi];
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  const float rm = (V2_BAR_RIN + V2_BAR_ROUT) / 2.0f, h = (V2_BAR_ROUT - V2_BAR_RIN) / 2.0f;
+  float a0 = b.a0, a1 = b.a1, span = (a1 - a0) * val / 100;
+  float f0 = b.leftSide ? a0 : a1 - span, f1 = b.leftSide ? a0 + span : a1;
+  uint16_t fill = val >= 50 ? V2_BAR_OK : val >= 25 ? V2_BAR_WARN : V2_BAR_BAD;
+  if (dim) fill = v2Blend(fill, C565(0x1e, 0x26, 0x46), 102);
+  const float D = 0.01745329f;
+  // its box: the arc's ends and every quarter it passes, padded
+  float xs[8], ys[8];
+  int n = 0;
+  xs[n] = rm * cosf(a0 * D), ys[n++] = rm * sinf(a0 * D);
+  xs[n] = rm * cosf(a1 * D), ys[n++] = rm * sinf(a1 * D);
+  for (int q = 0; q <= 720; q += 90)
+    if (q > a0 && q < a1) xs[n] = rm * cosf(q * D), ys[n++] = rm * sinf(q * D);
+  float bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (int i = 0; i < n; i++) bx0 = fminf(bx0, xs[i]), bx1 = fmaxf(bx1, xs[i]), by0 = fminf(by0, ys[i]), by1 = fmaxf(by1, ys[i]);
+  int x0 = ((int)(233 + bx0 - h - 4)) & ~1, x1 = (int)(233 + bx1 + h + 4), y0 = ((int)(233 + by0 - h - 4)) & ~1, y1 = (int)(233 + by1 + h + 4);
+  if (x0 < 0) x0 = 0;
+  if (y0 < 0) y0 = 0;
+  for (int y = y0; y <= y1 && y < 465; y += 2)
+    for (int x = x0; x <= x1 && x < 465; x += 2) {
+      float fx = x + 1 - 233.0f, fy = y + 1 - 233.0f, d = gArcDist(fx, fy, rm, a0, a1);
+      if (d > h + V2_BAR_RIM) continue;
+      uint16_t *p = fb + y * 466 + x;
+      uint16_t c;
+      if (val && gArcDist(fx, fy, rm, f0, f1) <= h) c = fill;
+      else {
+        c = v2Blend(p[0], V2_TRACK, 46);  // (V2_RIM_A and V2_TRACK_A, as today: scene_v2.h)
+        if (d <= h) c = v2Blend(c, V2_TRACK, 56);
+        // (each cell one colour: the blend of its top left pixel, so the cell stays whole)
+      }
+      p[0] = p[1] = p[466] = p[467] = c;
+    }
+  // the word: upright letters along the middle, 16 px apart, read left to right (the top bars) or downward (the sides)
+  int nl = strlen(lab);
+  float mid = (a0 + a1) / 2, side = fabsf(sinf(mid * D)) < 0.7f, adv = 16.0f / rm / D;
+  bool rev = side && cosf(mid * D) < 0;  // the left side's: the angle goes up the screen, the word goes down it
+  int lx[16], ly[16];
+  for (int i = 0; i < nl && i < 16; i++) {
+    int k = rev ? nl - 1 - i : i;
+    float a = (mid + (k - (nl - 1) / 2.0f) * adv) * D;
+    lx[i] = ((int)lroundf(233 + rm * cosf(a)) - 5) & ~1;
+    ly[i] = ((int)lroundf(233 + rm * sinf(a)) - 7) & ~1;
+  }
+  for (int pass = 0; pass < 2; pass++)
+    for (int i = 0; i < nl && i < 16; i++) {
+      uint8_t ch = (uint8_t)lab[i];
+      for (int c = -1; c <= 5; c++)
+        for (int r = -1; r <= 7; r++) {
+          auto on = [&](int cc, int rr) { return cc >= 0 && cc < 5 && rr >= 0 && rr < 7 && (GLCD_FONT[ch * 5 + cc] >> rr & 1); };
+          bool lit = on(c, r);
+          if (pass == 1) {
+            if (lit) gfx->fillRect(lx[i] + c * 2, ly[i] + r * 2, 2, 2, UI_WHITE);
+            continue;
+          }
+          bool edge = false;
+          for (int dc = -1; dc <= 1 && !edge; dc++)
+            for (int dr = -1; dr <= 1 && !edge; dr++) edge = on(c + dc, r + dr);
+          if (edge && !lit) gfx->fillRect(lx[i] + c * 2, ly[i] + r * 2, 2, 2, UI_INK);
+        }
+    }
+}
+
 // GRID 10 (Fedor: "I like that the pokemon can ask for things in bubbles. Maybe there are 4 bubbles it can ask for that
 // can appear all at once. I also like the clean look with nothing there. However, how would you know how much you are
 // feeding it"): a bubble for each need under half, each in its own place round its head (FOOD and JOY above either
@@ -505,12 +575,13 @@ static void gAskBubble(int bx, int by, int hx, int hy, int i, uint8_t val, bool 
 }
 static void gAskBubbles(int px, int topY) {
   uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
-  bool all = gAskAllUntil && (int32_t)(millis() - gAskAllUntil) < 0;
-  bool feeding = feedMenuUntil && timeLeft(feedMenuUntil), bath = bathUntil != 0;
+  bool bars = gGrid == 13;  // (with the bars on the rim: only when it asks; the bars show the rest)
+  bool all = !bars && gAskAllUntil && (int32_t)(millis() - gAskAllUntil) < 0;
+  bool feeding = !bars && feedMenuUntil && timeLeft(feedMenuUntil), bath = !bars && bathUntil != 0;
   static const int8_t DX[4] = { -74, 74, -98, 98 }, DY[4] = { -2, -2, 50, 50 };  // FOOD, JOY, ENE, HYG
   int hx = px, hy = topY + 34;  // about its head
   for (int i = 0; i < 4; i++) {
-    bool up = all || (!pet.sleeping && v[i] < 50) || (i == 0 && feeding) || (i == 2 && pet.sleeping) || (i == 3 && bath);
+    bool up = all || (!pet.sleeping && v[i] < 50) || (i == 0 && feeding) || (!bars && i == 2 && pet.sleeping) || (i == 3 && bath);
     if (!up) continue;
     int by = topY + DY[i];
     if (by < 136) by = 136;  // clear of the mood line
