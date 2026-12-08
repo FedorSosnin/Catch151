@@ -692,6 +692,7 @@ int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn n
 bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
 uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1 never taller than yours, 2 yours the only
                              // big one, 3 a back row, 4 two at a time (console PARTYLOOK n)
+bool gVisit5 = false;        // MOCKUP: the visitor stays with four buddies (console PARTY5 1)
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -1880,6 +1881,9 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line.startsWith("PARTYLOOK ")) {  // MOCKUP: round ten's visitor looks
     gPartyLook = (uint8_t)atoi(line.c_str() + 10);
+    Serial.println("DONE");
+  } else if (line.startsWith("PARTY5 ")) {  // MOCKUP: four buddies and the visitor at once
+    gVisit5 = atoi(line.c_str() + 7) != 0;
     Serial.println("DONE");
   } else if (line.startsWith("SPEC ")) {
     int n = line.substring(5).toInt();
@@ -4363,7 +4367,7 @@ void renderQuiz() {
 
 // resume: one that stepped out, back without the announcement and without starting a new day's visit
 void startVisitWith(int16_t dex, bool resume) {
-  if (visitPhase != VP_NONE || buddyCount(bPeers) >= BUDDY_MAX || pet.isEgg() || pet.sleeping || pet.ceremony) return;
+  if (visitPhase != VP_NONE || (buddyCount(bPeers) >= BUDDY_MAX && !gVisit5) || pet.isEgg() || pet.sleeping || pet.ceremony) return;
   if (dex < 1 || dex > DEX_COUNT) dex = pet.pickWildSpecies(btlCapLevel(pet.level()));
   visitPmd.load(dex, false);
   if (!visitPmd.loaded) return;
@@ -4400,7 +4404,7 @@ void visitTick(uint32_t now) {
   }
   // once here it stays its hour, its minutes running, even if yours goes to sleep (it only arrives when
   // yours is awake); a goodbye or a full party (four buddies) still sends it out, its minutes waiting
-  if (pet.ceremony || buddyCount(bPeers) >= BUDDY_MAX) {
+  if (pet.ceremony || (buddyCount(bPeers) >= BUDDY_MAX && !gVisit5)) {
     endVisit();
     return;
   }
@@ -10655,6 +10659,10 @@ int partyLookX(int n, int k) {
     return xs[(k < 1 ? 1 : k > 5 ? 5 : k > n ? n : k) - 1];
   }
   if (gPartyLook == 4) return partyBuddyX(n < 2 ? n : 2, k);  // two at a time: where two stand
+  if (n >= 5) {  // MOCKUP (VISIT5): five others, three on the left and two on the right
+    static const int16_t F5[] = { 50, 110, 168, 318, 398 };
+    return F5[(k < 1 ? 1 : k > 5 ? 5 : k) - 1];
+  }
   return partyBuddyX(n, k);
 }
 int partyLookUp() { return gPartyLook == 3 ? 44 : 0; }
