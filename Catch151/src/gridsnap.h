@@ -1,9 +1,7 @@
-// The pixel grid, sharp (GRID 6 and up; grid_v2.h): the rounded boxes and the discs that make the menus, panels and
-// buttons are drawn in 2 px cells, the grid of the text over the world, so no edge or corner steps a single pixel.
-// Every gfx->fillRoundRect, drawRoundRect, fillCircle and drawCircle goes through these; with the grid off they are
-// those calls, unchanged. Included right after gGrid (Catch151.ino).
+// The pixel grid (grid_v2.h): the rounded boxes and the discs that make the menus, panels and buttons are drawn in 2 px
+// cells, the grid of the text over the world, so no edge or corner steps a single pixel. Every fillRoundRect,
+// drawRoundRect, fillCircle and drawCircle goes through these (Catch151.ino includes this right after gfx).
 #pragma once
-static inline bool gSnap2() { return gGrid >= 6; }
 
 // a box's rows in cells, each a run: inset(j) cells in from either side
 static void gRRRows(int x, int y, int w, int h, int r, uint16_t c, int ring) {
@@ -33,11 +31,9 @@ static void gRRRows(int x, int y, int w, int h, int r, uint16_t c, int ring) {
   }
 }
 static void gFillRR(int x, int y, int w, int h, int r, uint16_t c) {
-  if (!gSnap2()) return gfx->fillRoundRect(x, y, w, h, r, c);
   gRRRows(x, y, w, h, r, c, 0);
 }
 static void gDrawRR(int x, int y, int w, int h, int r, uint16_t c) {
-  if (!gSnap2()) return gfx->drawRoundRect(x, y, w, h, r, c);
   gRRRows(x, y, w, h, r, c, 1);  // (a line one cell wide)
 }
 // a disc: the cells whose middles lie within r (and a half) of its centre; ring: only those past r - 2
@@ -55,10 +51,8 @@ static void gDiscCells(int cx, int cy, int r, uint16_t c, bool ring) {
   }
 }
 static void gFillCircle(int cx, int cy, int r, uint16_t c) {
-  if (!gSnap2()) return gfx->fillCircle(cx, cy, r, c);
   gDiscCells(cx, cy, r, c, false);
 }
 static void gDrawCircle(int cx, int cy, int r, uint16_t c) {
-  if (!gSnap2()) return gfx->drawCircle(cx, cy, r, c);
   gDiscCells(cx, cy, r, c, true);
 }

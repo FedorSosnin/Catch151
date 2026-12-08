@@ -192,10 +192,9 @@ static bool v2DarkScene() { return gNight || gV2Dark; }
 
 // ---------- the need bars ----------
 
-// Where the canvas shows 1:1 or bigger (a computer, the web, the XL), the turned letters get soft edges. The Knomi
-// shows it at half size, and its 2x2 averaging smooths their steps by itself. (The XL had the Knomi's hard ones until
-// 2026-11-29; at full size they were jagged, with stray white dots: Fedor, "a bit too sharp in comparison to other
-// graphics".)
+// The labels' letters are upright, whole 2 px cells on every build (the pixel grid). The XL keeps a label as how much
+// of each pixel the letter and its edge cover (V2_SOFT_TEXT, for its flush over the rim's shade: knomi_rim.h): all or
+// none now. (Turned letters had soft edges on a computer, the web and the XL until the pixel grid.)
 #if defined(BOARD_HOST) || defined(BOARD_WS21)
 #define V2_SOFT_TEXT 1
 #endif
@@ -204,98 +203,6 @@ static bool v2DarkScene() { return gNight || gV2Dark; }
 // letter (high byte) and its edge (low byte) cover, 0..16
 static uint16_t *gV2LabelCover = nullptr;
 #endif
-
-// one character of the classic font at size s, its middle at (px, py), turned so its baseline runs along
-// the unit vector (tx, ty) (its top to the left of it). Each canvas pixel takes the font pixel under its
-// centre: on the 2 px grid a letter at 45 degrees falls apart, while this way the Knomi's 2x2 averaging
-// smooths the turned edges.
-static void v2GlyphTurned(uint16_t *fb, uint8_t ch, int s, float px, float py, float tx, float ty, uint16_t col) {
-  const int R = s * 5 + 2;
-  for (int y = (int)py - R; y <= (int)py + R; y++) {
-    if (y < 0 || y > 465) continue;
-    for (int x = (int)px - R; x <= (int)px + R; x++) {
-      if (x < 0 || x > 465) continue;
-      float dx = x + 0.5f - px, dy = y + 0.5f - py;
-#ifdef V2_SOFT_TEXT
-      // a computer and the web show the canvas 2 to 4 times bigger, the XL 1:1: each pixel takes how much of it the
-      // letter covers (16 points in it), so the turned strokes have smooth edges, not steps (Fedor: "pixelation on the
-      // 4 bars and its text"). The Knomi keeps the font pixel under the centre: its own 2x2 averaging smooths them there
-      int n = 0;
-      for (int sy = 0; sy < 4; sy++)
-        for (int sx = 0; sx < 4; sx++) {
-          float ex = dx + (sx - 1.5f) / 4, ey = dy + (sy - 1.5f) / 4;
-          float u = (ex * tx + ey * ty) / s + 2.5f, v = (ey * tx - ex * ty) / s + 3.5f;
-          if (u >= 0 && v >= 0 && u < 5 && v < 8 && (GLCD_FONT[ch * 5 + (int)u] >> (int)v & 1)) n++;
-        }
-      if (!n) continue;
-#ifdef KNOMI_RIM
-      if (gV2LabelCover) {
-        uint16_t &k = gV2LabelCover[y * 466 + x];
-        if (n > (k >> 8)) k = (uint16_t)((k & 0xFF) | n << 8);
-        continue;
-      }
-#endif
-      fb[y * 466 + x] = n == 16 ? col : v2Blend(fb[y * 466 + x], col, n * 16);
-#else
-      float u = (dx * tx + dy * ty) / s + 2.5f, v = (dy * tx - dx * ty) / s + 3.5f;  // back into the font
-      if (u < 0 || v < 0 || u >= 5 || v >= 8) continue;
-      if (GLCD_FONT[ch * 5 + (int)u] >> (int)v & 1) fb[y * 466 + x] = col;
-#endif
-    }
-  }
-}
-
-// Its dark edge, drawn before the letters (Fedor, of the bars' words: "too hard to see", then "White with dark
-// outlines looks much better"): every pixel within e px of the letter takes col, so the white reads on the sky,
-// the sand, the fills and a dark scene alike. One pass, by each pixel's distance to the nearest lit font cell; on
-// a computer its outside edge is soft, as the letters' are
-static void v2GlyphEdge(uint16_t *fb, uint8_t ch, int s, float px, float py, float tx, float ty, uint16_t col, float e) {
-  const int R = s * 5 + 3 + (int)e;
-  const float lim = e / s + 0.75f;  // in font cells: how far past the 5 x 8 box a pixel can still be edge
-  for (int y = (int)py - R; y <= (int)py + R; y++) {
-    if (y < 0 || y > 465) continue;
-    for (int x = (int)px - R; x <= (int)px + R; x++) {
-      if (x < 0 || x > 465) continue;
-      float dx = x + 0.5f - px, dy = y + 0.5f - py;
-      float u = (dx * tx + dy * ty) / s + 2.5f, v = (dy * tx - dx * ty) / s + 3.5f;  // into the font, as above
-      if (u < -lim || v < -lim || u >= 5 + lim || v >= 8 + lim) continue;
-      int i0 = (int)floorf(u - lim), i1 = (int)(u + lim), j0 = (int)floorf(v - lim), j1 = (int)(v + lim);
-      if (i0 < 0) i0 = 0;
-      if (i1 > 4) i1 = 4;
-      if (j0 < 0) j0 = 0;
-      if (j1 > 7) j1 = 7;
-      float best = 1e9f;  // the nearest lit cell, squared, in cells
-      for (int i = i0; i <= i1; i++) {
-        uint8_t bits = GLCD_FONT[ch * 5 + i];
-        if (!bits) continue;
-        float du = u < i ? i - u : u > i + 1 ? u - (i + 1) : 0;
-        for (int j = j0; j <= j1; j++) {
-          if (!(bits >> j & 1)) continue;
-          float dv = v < j ? j - v : v > j + 1 ? v - (j + 1) : 0, d2 = du * du + dv * dv;
-          if (d2 < best) best = d2;
-        }
-      }
-      if (best > 1e8f) continue;
-      float d = sqrtf(best) * s;  // px from the letter
-#ifdef V2_SOFT_TEXT
-      float c = e + 0.5f - d;
-      if (c <= 0) continue;
-#ifdef KNOMI_RIM
-      if (gV2LabelCover) {
-        uint16_t &k = gV2LabelCover[y * 466 + x];
-        int a = c >= 1 ? 16 : (int)(c * 16 + 0.5f);
-        if (a > (k & 0xFF)) k = (uint16_t)((k & 0xFF00) | a);
-        continue;
-      }
-#endif
-      uint16_t &q = fb[y * 466 + x];
-      q = c >= 1 ? col : v2Blend(q, col, (int)(c * 256));
-#else
-      if (d <= e) fb[y * 466 + x] = col;
-#endif
-    }
-  }
-}
 
 // the bytes of the UTF-8 character at s
 static int v2Utf8Len(const char *s) {
@@ -337,17 +244,51 @@ static void v2BarLabel(uint16_t *fb, const char *lab, float midDeg, uint16_t col
     }
     return;
   }
-  const int s = 2, adv = 6 * s;
+  // The pixel grid: a turned letter can't stay sharp, so each stands upright, its middle on the bar's, 16 px along it
+  // from the next (V2_BAR_LETTER), read left to right on the top bars and downward on the sides; in 2 px cells, the
+  // letter's cells in col, a cell of dark edge round them (the XL's covers: all or none)
   int n = strlen(lab);
-  float phi = midDeg * D - (float)adv * n / rm / 2;
-  for (int i = 0; i < n; i++) {  // every letter's edge first, so none lies over a letter beside it
-    float a = phi + (i + 0.5f) * adv / rm;
-    v2GlyphEdge(fb, (uint8_t)lab[i], s, CX + rm * cosf(a), CY + rm * sinf(a), -sinf(a), cosf(a), UI_INK, 2.0f);
-  }
+  if (n > 16) n = 16;
+  const float mid = midDeg * D, adv = V2_BAR_LETTER / rm;
+  const bool side = fabsf(sinf(mid)) < 0.7f, down = side && cosf(mid) < 0;  // (on the left the angle goes up the screen)
+  int lx[16], ly[16];
   for (int i = 0; i < n; i++) {
-    float a = phi + (i + 0.5f) * adv / rm;
-    v2GlyphTurned(fb, (uint8_t)lab[i], s, CX + rm * cosf(a), CY + rm * sinf(a), -sinf(a), cosf(a), col);
+    float a = mid + ((down ? n - 1 - i : i) - (n - 1) / 2.0f) * adv;
+    lx[i] = ((int)lroundf(CX + rm * cosf(a)) - 5) & ~1;
+    ly[i] = ((int)lroundf(CY + rm * sinf(a)) - 7) & ~1;
   }
+  auto cell = [&](int x, int y, bool letter) {
+    if (x < 0 || y < 0 || x > 464 || y > 464) return;
+#if defined(V2_SOFT_TEXT) && defined(KNOMI_RIM)
+    if (gV2LabelCover) {  // (the XL's kept label: the letter's cover in the high byte, its edge's in the low)
+      for (int j = 0; j < 2; j++)
+        for (int i = 0; i < 2; i++) {
+          uint16_t &k = gV2LabelCover[(y + j) * 466 + x + i];
+          k = letter ? (uint16_t)(16 << 8 | (k & 0xFF)) : (uint16_t)((k & 0xFF00) | 16);
+        }
+      return;
+    }
+#endif
+    uint16_t c = letter ? col : UI_INK, *p = fb + y * 466 + x;
+    p[0] = p[1] = p[466] = p[467] = c;
+  };
+  auto on = [&](uint8_t ch, int c, int r) { return c >= 0 && c < 5 && r >= 0 && r < 7 && (GLCD_FONT[ch * 5 + c] >> r & 1); };
+  for (int pass = 0; pass < 2; pass++)  // every letter's edge first, so none lies over a letter beside it
+    for (int i = 0; i < n; i++) {
+      uint8_t ch = (uint8_t)lab[i];
+      for (int r = -1; r <= 7; r++)
+        for (int c = -1; c <= 5; c++) {
+          bool lit = on(ch, c, r);
+          if (pass) {
+            if (lit) cell(lx[i] + c * 2, ly[i] + r * 2, true);
+            continue;
+          }
+          bool edge = false;
+          for (int dr = -1; dr <= 1 && !edge; dr++)
+            for (int dc = -1; dc <= 1 && !edge; dc++) edge = on(ch, c + dc, r + dr);
+          if (edge && !lit) cell(lx[i] + c * 2, ly[i] + r * 2, false);
+        }
+    }
 }
 
 #ifdef KNOMI_RIM
@@ -450,29 +391,6 @@ static bool v2BarLabelKept(uint16_t *fb, int bi, const char *lab, float mid, int
 }
 #endif
 
-#ifdef BOARD_HOST
-// How much of a pixel (its centre at fx, fy from the screen's centre) a bar covers, 0..256: the bar is everything within
-// h of its middle line, the arc of radius rm from a0 to a1 degrees (round ends included), and a pixel half in, half
-// out is half covered. On a computer and the web, where the canvas shows 2 to 4 times bigger, the bars are drawn a
-// pixel at a time with these soft edges (Fedor: "Now were getting some pixelation on the 4 bars and its text"); the
-// Knomi keeps its 2 px cells, a Knomi pixel each
-struct V2Arc {
-  float rm, h, a0, a1, x0, y0, x1, y1;  // (its ends on the middle line)
-};
-static V2Arc v2ArcOf(float rm, float h, float a0, float a1) {
-  const float D = 0.01745329f;
-  return { rm, h, a0, a1, rm * cosf(a0 * D), rm * sinf(a0 * D), rm * cosf(a1 * D), rm * sinf(a1 * D) };
-}
-static int v2ArcCover(const V2Arc &a, float fx, float fy) {
-  if (a.a1 <= a.a0) return 0;
-  float t = atan2f(fy, fx) * 57.29578f, d;
-  while (t < a.a0) t += 360;
-  if (t <= a.a1) d = fabsf(sqrtf(fx * fx + fy * fy) - a.rm);
-  else d = fminf(hypotf(fx - a.x0, fy - a.y0), hypotf(fx - a.x1, fy - a.y1));
-  float c = a.h - d + 0.5f;
-  return c <= 0 ? 0 : c >= 1 ? 256 : (int)(c * 256);
-}
-#endif
 // One need bar on the rim: a soft rim, the see-through track, and the fill in the status colour from the
 // bar's lower end (a0 on the left, a1 on the right). All three in one pass over the bar's box.
 static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bool dim) {
@@ -487,29 +405,6 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
   const int ra = V2_RIM_A, ta = V2_TRACK_A;
   int x0, y0, x1, y1;
   v2SegBox(V2_BAR_ROUT + V2_BAR_RIM, a0, a1, (V2_BAR_ROUT - V2_BAR_RIN) / 2.0f + V2_BAR_RIM, x0, y0, x1, y1);
-#ifdef BOARD_HOST
-  {
-    const float rm = (V2_BAR_RIN + V2_BAR_ROUT) / 2.0f, h = (V2_BAR_ROUT - V2_BAR_RIN) / 2.0f;
-    const V2Arc aRim = v2ArcOf(rm, h + V2_BAR_RIM, a0, a1), aTrack = v2ArcOf(rm, h, a0, a1), aFull = v2ArcOf(rm, h, f0, f1);
-    (void)rim; (void)track; (void)full;
-    for (int y = y0; y <= y1 + 1 && y < 466; y++) {
-      float fy = y + 0.5f - CY;
-      for (int x = x0; x <= x1 + 1 && x < 466; x++) {
-        float fx = x + 0.5f - CX;
-        int cr = v2ArcCover(aRim, fx, fy);
-        if (!cr) continue;
-        uint16_t &p = fb[y * 466 + x];
-        p = v2Blend(p, tcol, ra * cr >> 8);
-        int ct = v2ArcCover(aTrack, fx, fy);
-        if (ct) p = v2Blend(p, tcol, ta * ct >> 8);
-        int cf = v2ArcCover(aFull, fx, fy);
-        if (cf) p = v2Blend(p, fill, cf);
-      }
-    }
-  }
-  v2BarLabel(fb, lab, (a0 + a1) / 2, UI_WHITE);
-  return;
-#endif
   // its cells (V2Cells), worked out again only when its value changes: kind 0 the soft rim, 1 the track, 2 the fill
   const int bi = (int)(&b - V2_BARS) & 3;
   static V2Cells cells[4];
@@ -537,7 +432,7 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
     const float D = 0.01745329f, rm = (V2_BAR_RIN + V2_BAR_ROUT) / 2.0f, mid = (a0 + a1) / 2.0f;
     int n = 0;
     for (const char *p = lab; *p; p += v2Utf8Len(p)) n++;
-    float half = ((gCjkFont ? 18 : 12) * n / 2.0f + 10) / rm;
+    float half = ((gCjkFont ? 18 : V2_BAR_LETTER) * n / 2.0f + 10) / rm;
     int bx0 = 466, by0 = 466, bx1 = 0, by1 = 0;
     for (int k = 0; k <= 8; k++)
       for (int rr = -16; rr <= 16; rr += 32) {
@@ -560,32 +455,6 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
-  if (gGrid >= 12 && gGrid <= 15) {  // today's bars on the rim, sharp (grid_v2.h; 14: the tallest at 2; 15: lower)
-    gRimBar(0, pet.fullness, T(S_BAR_FOOD), dim);
-    gRimBar(1, pet.joy, T(S_BAR_JOY), dim);
-    gRimBar(2, pet.energy, T(S_BAR_ENE), dim);
-    gRimBar(3, pet.hygiene, T(S_BAR_HYG), dim);
-    return;
-  }
-  if (gGrid >= 8) {  // (on the buttons, bubbles by its head, or upright bars over the bag: grid_v2.h)
-    if (gGrid == 11) gUprightBars();
-    return;
-  }
-  if (G_HUD2) {  // the 2 px grid: four circles, two each side (grid_v2.h)
-    int st = gGrid == 7 ? 6 : G_SHARP ? 4 : gGrid - 2;
-    gGauge(0, pet.fullness, dim, st);
-    gGauge(1, pet.joy, dim, st);
-    gGauge(2, pet.energy, dim, st);
-    gGauge(3, pet.hygiene, dim, st);
-    return;
-  }
-  if (gGrid) {  // the pixel grid: in whole cells, a picture for each (grid_v2.h)
-    gBar(0, pet.fullness, dim);
-    gBar(1, pet.joy, dim);
-    gBar(2, pet.energy, dim);
-    gBar(3, pet.hygiene, dim);
-    return;
-  }
 #ifdef KNOMI_RIM
   knomiLiftClear();  // (the labels mark what goes over the rim's shadow)
 #endif
@@ -608,13 +477,6 @@ static void v2BandInk(uint16_t &col, int &ra, int &ta) {
 // The band under the five icons: one curved see-through strip, its round ends on the bag and the drop.
 // It takes the place of the shadows under them.
 static void v2DrawBand() {
-  if (gGrid) {  // the pixel grid: in whole cells (grid_v2.h)
-    uint16_t gc;
-    int gra, gta;
-    v2BandInk(gc, gra, gta);
-    gBand(gc, gra, gta, gStep());
-    return;
-  }
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   V2Seg rim = v2Seg(V2_BAND_RIN - 3, V2_BAND_ROUT + 3, V2_BAND_A0, V2_BAND_A1);
   V2Seg band = v2Seg(V2_BAND_RIN, V2_BAND_ROUT, V2_BAND_A0, V2_BAND_A1);
@@ -623,25 +485,6 @@ static void v2DrawBand() {
   v2BandInk(col, ra, ta);
   int x0, y0, x1, y1;
   v2SegBox(V2_BAND_ROUT + 3, V2_BAND_A0, V2_BAND_A1, (V2_BAND_ROUT - V2_BAND_RIN) / 2.0f + 3, x0, y0, x1, y1);
-#ifdef BOARD_HOST
-  // a computer and the web: a pixel at a time, its edges soft, as the bars (v2ArcCover(); Fedor: "Yes, smooth them too")
-  const float rm = (V2_BAND_RIN + V2_BAND_ROUT) / 2.0f, h = (V2_BAND_ROUT - V2_BAND_RIN) / 2.0f;
-  const V2Arc aRim = v2ArcOf(rm, h + 3, V2_BAND_A0, V2_BAND_A1), aBand = v2ArcOf(rm, h, V2_BAND_A0, V2_BAND_A1);
-  (void)rim;
-  (void)band;
-  for (int y = y0; y <= y1 + 1 && y < 466; y++) {
-    float fy = y + 0.5f - CY;
-    for (int x = x0; x <= x1 + 1 && x < 466; x++) {
-      float fx = x + 0.5f - CX;
-      int cr = v2ArcCover(aRim, fx, fy);
-      if (!cr) continue;
-      uint16_t &p = fb[y * 466 + x];
-      p = v2Blend(p, col, ra * cr >> 8);
-      int cb = v2ArcCover(aBand, fx, fy);
-      if (cb) p = v2Blend(p, col, ta * cb >> 8);
-    }
-  }
-#else
   // its cells, worked out once (V2Cells): kind 0 the soft edge only, 1 inside the band
   static V2Cells cells;
   if (!cells.row)
@@ -657,7 +500,6 @@ static void v2DrawBand() {
   v2LutBlend(in, col, ta);
   const V2Lut *lut[2] = { &edge, &in };
   v2CellsDraw(fb, cells, lut, nullptr);
-#endif
 }
 
 // The icons on their circle. Asleep, all but the moon are slate shadows: ink would vanish on the band. With the
@@ -695,8 +537,8 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
   // (on the stack, not static: internal RAM is what the Wi-Fi and the relay's TLS need)
   uint32_t out[N + 2] = {};  // the outside, a bit a cell: the empty cells reached from the edge (a ring round it)
   int16_t stk[(N + 2) * (N + 2)];
-  x = G_W4 ? SNAP4(x) : SNAP2(x);  // (the pixel grid: on its cells)
-  y = G_W4 ? SNAP4(y) : SNAP2(y);
+  x = SNAP4(x);  // (the pixel grid: on the world's cells)
+  y = SNAP4(y);
   auto empty = [&](int r, int c) { return r < 0 || c < 0 || r >= N || c >= N || map[r][c] == '.'; };
   int sp = 0;
   out[0] = 1;
@@ -710,20 +552,6 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
       out[rr] |= 1u << cc;
       stk[sp++] = (int16_t)(rr * W + cc);
     }
-  }
-  if (G_FINE) {  // the 2 px grid: the same icon, Scale2x'd into 2 px cells
-    gScale2x(N, N,
-             [&](int c, int r) -> int32_t {
-               if (c < 0 || r < 0 || c >= N || r >= N) return -1;
-               char ch = map[r][c];
-               if (ch == '.' && !(out[r + 1] >> (c + 1) & 1)) ch = 'k';
-               if (ch == '.') return -1;
-               return mode == 1 ? flat : mode == 2 ? v2GbCol(ch) : spriteColor(ch);
-             },
-             [&](int oy, const int32_t *o, int n) {
-               gRuns(o, n, [&](int c0, int len, int32_t k) { gfx->fillRect(x + c0 * 2, y + oy * 2, len * 2, 2, (uint16_t)k); });
-             });
-    return;
   }
   for (int r = 0; r < N; r++) {
     int run = 0;
@@ -752,11 +580,6 @@ static void v2DrawIcons() {
   }
   V2_HOVER(buttons[0].cx - BTN_HALF, buttons[0].cy - BTN_HALF, 2 * BTN_HALF, 2 * BTN_HALF);  // (lifted with the bag)
   v2RepelBagBadge(buttons[0].cx + 30, buttons[0].cy - 30);  // a Repel running: the minutes left, on the bag
-  if (gGrid == 8 && !bag) {  // each need over the button that sees to it (grid_v2.h)
-    static const int8_t BI[4] = { 0, 1, 3, 4 };  // FOOD: the bag, JOY: the Game Boy, ENE: the moon, HYG: the drop
-    uint8_t v[4] = { pet.fullness, pet.joy, pet.energy, pet.hygiene };
-    for (int i = 0; i < 4; i++) gHpBar(buttons[BI[i]].cx, buttons[BI[i]].cy - BTN_HALF - 12, v[i], pet.sleeping);
-  }
 }
 
 // ---------- the header ----------
@@ -905,11 +728,7 @@ static void v2SleepClockDraw() {
   char t[8];
   snprintf(t, sizeof(t), "%d:%02d", clock12Hour(h), (int)((e / 60) % 60));
   const char *ap = h < 12 ? "AM" : "PM";
-#ifdef BOARD_HOST
-  int d = 2 + (int)lroundf(4 * p);  // the digits' size: 2 on top (as the clock there), 6 down
-#else
   int d = 2 + 2 * (int)lroundf(2 * p);  // even sizes only, so each font pixel lands whole on the Knomi
-#endif
   static const int8_t DX[8] = { 0, 2, 4, 2, 0, -2, -4, -2 }, DY[8] = { 0, -2, 0, 2, 0, -2, 0, 2 };
   int k = (e / 60) % 8;
   int tw = textW(t, d) - d, aw = textW(ap, 2) - 2, gap = 10;  // (the widths without the blank after the last letter)
@@ -957,53 +776,6 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
   }
   uint32_t e = v2ClockEpoch();
   float sleepP = v2SleepClockP();
-  if (G_HUD2) {  // the 2 px grid: the clock, the level and the mood as ever (size 2 is the grid's own), on even pixels;
-                 // the name Scale2x'd (grid_v2.h), or when sharp at 4 on the world's grid
-    uint16_t ink = inkColor();
-    gfx->setTextColor(ink);
-    setSize(2);
-    if (e) {
-      char clk[12];
-      int h = (e / 3600) % 24;
-      snprintf(clk, sizeof(clk), "%d:%02d %s", clock12Hour(h), (int)((e / 60) % 60), h < 12 ? "AM" : "PM");
-      setCur(SNAP2(centerX(clk, 2)), V2_CLOCK_Y);
-      printT(clk);
-    }
-    if (level) {
-      setCur(SNAP2(centerX(level, 2)), V2_LEVEL_Y);
-      printT(level);
-    }
-    if (G_SHARP) {
-      gfx->setTextColor(nameColor);
-      setSize(4);
-      setCur(SNAP4(centerX(name, 4)), V2_NAME_Y);
-      printT(name);
-      gfx->setTextColor(ink);
-    } else {
-      gNameFine(name, V2_NAME_Y, nameColor, textW(name, 4));
-    }
-    setSize(2);
-    setCur(SNAP2(centerX(msg, 2)), V2_STATUS_Y);
-    printT(msg);
-    return;
-  }
-  if (gGrid) {  // the pixel grid: the small font for the clock, the level and the mood, the name in the big one, all on
-                // the cells (grid_v2.h)
-    uint16_t ink = inkColor();
-    if (e) {
-      char clk[12];
-      int h = (e / 3600) % 24;
-      snprintf(clk, sizeof(clk), "%d:%02d %s", clock12Hour(h), (int)((e / 60) % 60), h < 12 ? "AM" : "PM");
-      gTextC(clk, 8, ink);
-    }
-    if (level) gTextC(level, 32, ink);
-    gfx->setTextColor(nameColor);
-    setSize(4);
-    setCur(SNAP4(centerX(name, 4)), 56);
-    printT(name);
-    gTextC(msg, 92, ink);
-    return;
-  }
   gfx->setTextColor(inkColor());
   if (bat >= 0) {
     if (sleepP <= 0 || sleepP >= 0.1f) v2Battery(bat, charging, V2_CLOCK_Y);  // (not while the sleep clock leaves it)
@@ -1140,27 +912,6 @@ static void v2FeedPip(const V2Seg &band, float a1, int len) {
   float ot_x = tx + ux * 4, ot_y = ty + uy * 4;
   int x0 = (int)fminf(fminf(oa_x, ob_x), ot_x) - 2, x1 = (int)fmaxf(fmaxf(oa_x, ob_x), ot_x) + 2;
   int y0 = (int)fminf(fminf(oa_y, ob_y), ot_y) - 2, y1 = (int)fmaxf(fmaxf(oa_y, ob_y), ot_y) + 2;
-#ifdef BOARD_HOST
-  // a computer and the web: each pixel takes how much of it the tail and its rim cover (16 points in it), soft edges
-  for (int y = y0; y <= y1 && y <= 465; y++)
-    for (int x = x0; x <= x1 && x <= 465; x++) {
-      if (x < 0 || y < 0) continue;
-      int ni = 0, no = 0;
-      for (int sy = 0; sy < 4; sy++)
-        for (int sx = 0; sx < 4; sx++) {
-          float cx = x + (sx + 0.5f) / 4, cy = y + (sy + 0.5f) / 4;
-          if (v2InTri(cx, cy, ia_x, ia_y, ib_x, ib_y, tx, ty)) ni++;
-          else if (v2InTri(cx, cy, oa_x, oa_y, ob_x, ob_y, ot_x, ot_y)) {
-            float fx = cx - V2_FEED_CX, fy = cy - V2_FEED_CY;
-            if (!v2In(band, fx, fy, fx * fx + fy * fy)) no++;
-          }
-        }
-      uint16_t &p = fb[y * 466 + x];
-      if (no) p = v2Blend(p, V2_FEED_EDGE, no * 16);
-      if (ni) p = v2Blend(p, green, ni * 16);
-    }
-  return;
-#endif
   for (int y = y0 & ~1; y <= y1 && y <= 464; y += 2)
     for (int x = x0 & ~1; x <= x1 && x <= 464; x += 2) {
       if (x < 0 || y < 0) continue;
@@ -1210,32 +961,6 @@ static void v2DrawFoodPicker(int) {
   y0 &= ~1;
   if (x0 < 0) x0 = 0;
   if (x1 > 464) x1 = 464;
-#ifdef BOARD_HOST
-  {  // a computer and the web: a pixel at a time, rim, band and line with soft edges (v2ArcCover(), as the bars)
-    const float rm = (V2_FEED_RIN + V2_FEED_ROUT) / 2.0f, h = (V2_FEED_ROUT - V2_FEED_RIN) / 2.0f;
-    const V2Arc aRim = v2ArcOf(rm, h + 3, a0, a1), aBand = v2ArcOf(rm, h, a0, a1), aOut = v2ArcOf(rm, h - 3, a0, a1),
-                aIn = v2ArcOf(rm, h - 6, a0, a1);
-    (void)rim;
-    (void)lineOut;
-    (void)lineIn;
-    for (int y = y0; y <= y1 + 1; y++) {  // (y where it rests; it's drawn dy lower while it slides)
-      int yy = y + dy;
-      if (yy < 0 || yy > 465) continue;
-      float fy = y + 0.5f - V2_FEED_CY;
-      for (int x = x0; x <= x1 + 1 && x < 466; x++) {
-        float fx = x + 0.5f - V2_FEED_CX;
-        int cr = v2ArcCover(aRim, fx, fy);
-        if (!cr) continue;
-        uint16_t &p = fb[yy * 466 + x];
-        p = v2Blend(p, V2_FEED_EDGE, cr);
-        int cb = v2ArcCover(aBand, fx, fy);
-        if (cb) p = v2Blend(p, green, cb);
-        int cl = v2ArcCover(aOut, fx, fy) - v2ArcCover(aIn, fx, fy);
-        if (cl > 0) p = v2Blend(p, line, cl);
-      }
-    }
-  }
-#else
   for (int y = y0; y <= y1; y += 2) {  // (y where it rests; it's drawn dy lower while it slides)
     if (y + dy < 0 || y + dy > 464) continue;
     float fy = y + 1 - V2_FEED_CY;
@@ -1246,7 +971,6 @@ static void v2DrawFoodPicker(int) {
       v2Cell(fb, x, y + dy, c, 256);
     }
   }
-#endif
   if (e >= V2_FEED_SLIDE_MS) {  // landed: the pip grows down into the bag
     uint32_t p = e - V2_FEED_SLIDE_MS;
     int len = p >= V2_FEED_PIP_MS ? V2_FEED_PIP_LEN : (int)(V2_FEED_PIP_LEN * p / V2_FEED_PIP_MS);
@@ -1331,30 +1055,11 @@ static inline void scCell(int x, int y, Rgb c) { scRect(x, y, x + 3, y + 3, c); 
 
 struct ScKey { char ch; Rgb c; };
 static void scSprite(const char *const *rows, int nr, int x, int y, int s, const ScKey *keys, int nk) {
-  if (G_FINE && s != 2 && s != 6) {  // the 2 px grid: drawn at 4 with twice the pixels, Scale2x'd into 2 px cells (one
-                                     // drawn at 3: its smaller drawing; 2 and 6 are on this grid as they are)
-    if (s == 3) rows = gSmallOf(rows, nr, s, x, y);
-    x = SNAP2(x);
-    y = SNAP2(y);
-    int w = (int)strlen(rows[0]);
-    gScale2x(w, nr,
-             [&](int c, int r) -> int32_t {
-               if (c < 0 || r < 0 || c >= w || r >= nr) return -1;
-               for (int k = 0; k < nk; k++)
-                 if (keys[k].ch == rows[r][c]) return k;
-               return -1;
-             },
-             [&](int oy, const int32_t *o, int n) {
-               gRuns(o, n, [&](int c0, int len, int32_t k) { scRect(x + c0 * 2, y + oy * 2, x + (c0 + len) * 2 - 1, y + oy * 2 + 1, keys[k].c); });
-             });
-    return;
-  }
-  if (G_W4) {  // the pixel grid: one cell a pixel, on the cells (a smaller drawing for some drawn at 3x: grid_v2.h)
-    rows = gSmallOf(rows, nr, s, x, y);
-    s = 4;
-    x = SNAP4(x);
-    y = SNAP4(y);
-  }
+  // the pixel grid: one cell a pixel, on the world's 4 px cells (a smaller drawing for some drawn at 3: grid_v2.h)
+  rows = gSmallOf(rows, nr, s, x, y);
+  s = 4;
+  x = SNAP4(x);
+  y = SNAP4(y);
   for (int j = 0; j < nr; j++)
     for (int i = 0; rows[j][i]; i++)
       for (int k = 0; k < nk; k++)
@@ -1391,14 +1096,14 @@ static void scSky(Rgb top, Rgb bot) {
   Rgb c[3] = { top, scMix(top, bot, .5), bot };
   const int edge[4] = { 0, 124, 196, 300 };
   for (int i = 0; i < 3; i++) scRect(0, edge[i], V2_W, edge[i + 1], c[i]);
-  const int G = gStep();  // (the 2 px grid: a finer checker)
+  const int G = 4;  // (the world's cells)
   for (int i = 1; i <= 2; i++)  // two rows of checker each side of where the bands meet
     for (int y = edge[i] - 8; y < edge[i] + 8; y += G)
       for (int x = 0; x < V2_W; x += G)
         if ((x / G + y / G) % 2 == 0) scRect(x, y, x + G - 1, y + G - 1, y < edge[i] ? c[i] : c[i - 1]);
 }
 static void scDisc(int x, int y, int r, Rgb col, int ox, int oy) {
-  const int G = gStep();  // (the 2 px grid: 2 px cells)
+  const int G = 4;  // (the world's cells)
   for (int cy = y - r - 4; cy < y + r + 4; cy += G)
     for (int cx = x - r - 4; cx < x + r + 4; cx += G) {
       int dx = cx + G / 2 - x - ox, dy = cy + G / 2 - y - oy;
@@ -1427,7 +1132,7 @@ static void scSun(const ScPal &p, bool night, int x, int y) {
     return;
   }
   scDisc(x, y, 34, p.halo, 0, 0);
-  const int G = gStep();
+  const int G = 4;  // (the world's cells)
   for (int cy = y - 34; cy < y + 34; cy += G)
     for (int cx = x - 34; cx < x + 34; cx += G) {
       int r2 = (cx + G / 2 - x) * (cx + G / 2 - x) + (cy + G / 2 - y) * (cy + G / 2 - y);
@@ -1490,18 +1195,6 @@ static void scHills(const ScLayer *L, int nl, double lit, int from) {
     half[i] = scMix(L[i].col, 0xFFFFFF, lit / 2);
   }
   int y0 = -scDY > 192 ? -scDY / 4 * 4 : 192, y1 = scH - scDY;  // the hills all start below y 200
-  if (G_FINE) {  // the 2 px grid: 2 px cells; the lit edge two of them, then two of checker, as thick as before
-    for (int cy = y0; cy < y1; cy += 2)
-      for (int cx = -scDX; cx < scW - scDX; cx += 2) {
-        int l = scLay(L, nl, cx + 1, cy + 1);
-        if (l < from) continue;
-        Rgb c = L[l - 1].col;
-        if (scLay(L, nl, cx + 1, cy - 1) != l || scLay(L, nl, cx + 1, cy - 3) != l) c = litc[l - 1];
-        else if ((scLay(L, nl, cx + 1, cy - 5) != l || scLay(L, nl, cx + 1, cy - 7) != l) && (((cx >> 1) + (cy >> 1)) & 1) == 0) c = half[l - 1];
-        scRect(cx, cy, cx + 1, cy + 1, c);
-      }
-    return;
-  }
   for (int cy = y0; cy < y1; cy += 4)
     for (int cx = -scDX; cx < scW - scDX; cx += 4) {  // a strip's margins are whole cells
       int l = scLay(L, nl, cx + 2, cy + 2);
@@ -1930,7 +1623,7 @@ static uint8_t v2HomeTod() { return pet.sleeping ? 2 : v2HourTod(); }
 static void v2PetShadow(int cx, int cy, int rx) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   int a = gNight || gV2Dark ? 90 : 77;  // 35% at night, 30% by day
-  const int G = gStep();  // (the 2 px grid: 2 px cells)
+  const int G = 4;  // (the world's cells)
   for (int y = (cy - 8) / G * G; y <= cy + 8; y += G)
     for (int x = (cx - rx - 4) / G * G; x <= cx + rx + 4; x += G) {
       float dx = (x + G / 2.0f - cx) / (float)rx, dy = (y + G / 2.0f - cy) / 7.0f;
@@ -2304,8 +1997,7 @@ static int v2BtlBobMe = 0, v2BtlBobFoe = 0;  // how far each base is from where 
 static uint16_t *v2BtlBases = nullptr;        // the battle's scene with its bases
 static int v2BtlBasesKey = -1;
 static int v2PadBob(uint32_t now, float phase) {
-  if (G_SHARP) return SNAP4((int)lroundf(4.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)) + 2);  // (whole cells)
-  return SNAP2((int)lroundf(3.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)));
+  return SNAP4((int)lroundf(4.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)) + 2);  // (whole cells of the world)
 }
 static void v2PadBlit(uint16_t *fb, const uint16_t *s, const uint16_t *b, int cx, int cy, int hw, int up, int down, int dy) {
   int x0 = cx - hw - 8, x1 = cx + hw + 8, y0 = cy - up - 8, y1 = cy + down + 64;  // the base and the earth under it

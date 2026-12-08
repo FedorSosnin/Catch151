@@ -186,11 +186,6 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
-int16_t gPmdCeil = -1;       // GRID 15: how high a Pokemon may reach here; a taller one stands lower (drawPmdActM)
-bool gPmdCeilMid = false;    // ...by its usual frame's height, not its tallest's (the wild one in a battle)
-uint32_t gAskAllUntil = 0;  // GRID 10: the Pokemon tapped, all four bubbles up till then (grid_v2.h)
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 15 sharp
-#include "src/gridsnap.h"  // the pixel grid, sharp: boxes and discs in 2 px cells
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -1790,9 +1785,6 @@ void handleSerial() {
     beh.t0 = millis();
     beh.until = millis() + 60000;
     Serial.println("DONE");
-  } else if (line.startsWith("GRID")) {  // the pixel grid (grid_v2.h): "GRID 1" on, "GRID 0" off
-    gGrid = (uint8_t)atoi(line.c_str() + 4);
-    Serial.println("DONE");
   } else if (line.startsWith("HOLIDAY")) {  // V2: "HOLIDAY 1" hats and snow whatever the date, "HOLIDAY 0" none, "HOLIDAY AUTO" by the date, "HOLIDAY HATS" the hats without the snow
     String a = line.length() > 8 ? line.substring(8) : String("AUTO");
     v2HolidaySet(a == "1" ? 1 : a == "0" ? 0 : a == "HATS" ? 2 : -1);  // (HATS: the hats alone, no snow: their sheets)
@@ -2720,7 +2712,6 @@ void onTap(int16_t x, int16_t y) {
   // tap the pet = caress
   if (inPetZone(x, y)) {
     Serial.println("PET");
-    if (gGrid == 10) gAskAllUntil = millis() + 4000;  // (the pixel grid: all four of its bubbles, a few seconds)
     pet.caress();
     if (!pet.sleeping) sfxPlay(SFX_HEART);
 #if HAS_MUSIC
@@ -2807,6 +2798,10 @@ static const uint16_t BIOME_SOIL[6] = {
   C565(0xe6, 0xee, 0xf5),  // 5 snow
 };
 
+int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn now; a taller one stands lower (drawPmdActM)
+bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
+#include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
+                           // Arduino builder puts its prototypes before the first function it meets)
 void drawClouds(uint32_t now, uint16_t col) {
   for (int k = 0; k < 2; k++) {
     int cx = (int)((now / 50 + k * 250) % 560) - 40;
@@ -4435,15 +4430,6 @@ void drawVisitBanner(const char *msg) {
   printT(msg);
 }
 
-// where a buddy stands (buddy.h); the pixel grid draws them as big as yours, so two stand a little further in, clear of
-// the needs' circles at the sides
-static int16_t partyX(int n, int k) {
-  int16_t x = partyBuddyX(n, k);
-  if (gGrid >= 2 && gGrid <= 7 && n <= 2) x += x < 233 ? 14 : -14;  // (clear of the needs at the sides)
-  if ((gGrid == 10 || gGrid == 13) && n <= 2) x += x < 233 ? -14 : 14;  // (clear of the bubbles round its head)
-  return x;
-}
-
 // the buddies, then the visitor at the end of the row (walking in from the right edge)
 void drawVisitor(uint32_t now) {
   drawBuddyPet(now);
@@ -4453,7 +4439,7 @@ void drawVisitor(uint32_t now) {
     return;
   }
   uint32_t t = now - visitT;
-  int n = partyOthers(), home = partyX(n, partyBuddies() + 1), x = home;
+  int n = partyOthers(), home = partyBuddyX(n, partyBuddies() + 1), x = home;
   uint8_t act = PMD_IDLE;
   if (visitPhase == VP_ENTER) {
     x = 540 - (int)((540 - home) * (float)t / VISIT_ENTER_MS);
@@ -4468,8 +4454,8 @@ void drawVisitor(uint32_t now) {
   if (walk) act = PMD_WALKD;
   int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
   v2PetShadow(x, gy - 4 + v2Bob, 30);
-  gPmdCeil = 112;  // (GRID 15: as the buddies)
-  drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyOthersScale(n));
+  gPmdCeil = 112;  // (as the buddies)
+  drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyOthersGrid(n));
   gPmdCeil = -1;
   if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
@@ -4999,7 +4985,7 @@ void drawBattleFighter(PmdMon &m, bool mine, int cx, int ground, uint8_t maxS) {
     uint8_t b = act == PMD_ATTACK ? PMD_ATTACKUR : act == PMD_HURT ? PMD_HURTUR : PMD_IDLEUR;
     if (m.has(b)) act = b;
   }
-  gPmdCeil = mine ? 134 : 16;  // (GRID 15: yours under the wild one's panel, the wild one at the screen's top)
+  gPmdCeil = mine ? 134 : 16;  // (yours under the wild one's panel, the wild one at the screen's top)
   gPmdCeilMid = !mine && !gFlies(bFoe.dex);  // (a wild one standing on its base: by its usual frame)
   drawPmdActM(m, act, x, y, now - bPhaseT, true, false, maxS);
   gPmdCeil = -1;
@@ -5228,7 +5214,6 @@ void renderCatch() {
       if (n > CATCH_SHAKES) n = CATCH_SHAKES;
       char c[8];
       snprintf(c, sizeof(c), n == 1 ? "1" : n == 2 ? "1  2" : "1  2  3");
-      setSize(5);
       setSize(4);
       {
         int w = textW(c, 4) + 36;
@@ -6029,8 +6014,8 @@ void renderRun() {
     v2GameResult(gameLabel(2), nullptr, b, runNewHi, rec, run.t >= 30 ? T(S_GREAT_JOY) : T(S_PLUS_JOY));
   } else
   if (runOverT) {
-    setSize(5);
-    setCur(centerX(b, 5), 62);
+    setSize(6);  // (the pixel grid: whole Knomi pixels; it was 5)
+    setCur(centerX(b, 6), 58);
     printT(b);
     setSize(2);
     if (runNewHi) {
@@ -7950,6 +7935,7 @@ int pmdTopY(const PmdMon &m, int groundY, uint8_t maxS) {
   if (!a.frames) return groundY - 120;
   uint8_t s = pmdScale(m, maxS);
   while (s > 2 && a.h * s > 250) s--;
+  s = pmdGridScale(s, maxS, false);  // (as drawPmdActM draws it)
   int top = a.h;
   for (int r = 0; r < a.h && top == a.h; r++)
     for (int c = 0; c < a.w; c++)
@@ -9004,11 +8990,11 @@ void drawBuddyPet(uint32_t now) {
     uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
     bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: buddies walk beside yours, a little out of step
     if (walk) act = PMD_WALKD;
-    int bx = partyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
+    int bx = partyBuddyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
     v2PetShadow(bx, gy - 4 + v2Bob, 30);
     V2_HOVER_RISE(bx - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n));  // under the mouse: it rises off its shadow (hover_v2.h)
     gPmdCeil = 112;
-    drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyOthersScale(n));
+    drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyOthersGrid(n));
     gPmdCeil = -1;
   }
   if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);  // they get along
@@ -9041,7 +9027,7 @@ void drawBuddyTop() {
 // the visitor under a tap at home, once it has arrived and stands with the others
 bool visitorAt(int16_t x, int16_t y) {
   if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony) return false;
-  int n = partyOthers(), vx = partyX(n, partyBuddies() + 1);
+  int n = partyOthers(), vx = partyBuddyX(n, partyBuddies() + 1);
   int gy = v2GroundAt(vx);  // V2: standing on the hill's curve
   return abs(x - vx) < partyHalf(n) && y > gy - partyTall(n) && y < gy;
 }
@@ -9052,8 +9038,8 @@ int buddyAt(int16_t x, int16_t y) {
   for (int i = 0; i < BUDDY_MAX; i++) {
     if (!bPeers[i].on) continue;
     k++;
-    int gy = v2GroundAt(partyX(n, k));  // V2: standing on the hill's curve
-    if (abs(x - partyX(n, k)) < partyHalf(n) && y > gy - partyTall(n) && y < gy) return i;
+    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
+    if (abs(x - partyBuddyX(n, k)) < partyHalf(n) && y > gy - partyTall(n) && y < gy) return i;
   }
   return -1;
 }
@@ -9082,8 +9068,8 @@ void drawFriendStatRow(int y, const char *label, uint16_t val, uint16_t color) {
 void drawFriendStats(PmdMon &mon, const char *name, uint8_t level, const char *extra, uint16_t hp, uint16_t atk,
                      uint16_t def, uint16_t spe) {
   gfx->setTextColor(UI_INK);
-  setSize(3);
-  setCur(centerX(name, 3), 44);
+  setSize(4);  // (the pixel grid: whole Knomi pixels; it was 3)
+  setCur(centerX(name, 4), 40);
   printT(name);
   setSize(2);
   char b[40], lv[16];
@@ -9844,8 +9830,8 @@ void renderVolley() {
     gFillRR(CX - 150, 130, 300, 150, 18, UI_BG_DAY);
     gfx->setTextColor(UI_INK);
     snprintf(b, sizeof(b), "%u : %u", vbMine, vbTheirs);
-    setSize(5);
-    setCur(centerX(b, 5), 150);
+    setSize(6);  // (the pixel grid: whole Knomi pixels; it was 5)
+    setCur(centerX(b, 6), 146);
     printT(b);
     setSize(2);
     if (vbMine > vbTheirs) strlcpy(b, T(S_SD_WIN), sizeof(b));
@@ -10132,9 +10118,9 @@ void renderZones() {
   }
   v2ZoneBack(zoneCur);  // a zone: its scene dimmed behind its grid
   gfx->setTextColor(UI_INK);
-  setSize(3);
+  setSize(4);  // (the pixel grid: whole Knomi pixels; it was 3)
   if (zoneScreen == ZS_PICK) {
-    setCur(centerX(T(S_TRAVEL), 3), 26);  // the map icon's screen: where to travel to
+    setCur(centerX(T(S_TRAVEL), 4), 22);  // the map icon's screen: where to travel to
     printT(T(S_TRAVEL));
     setSize(2);
     for (uint8_t z = 0; z < ZONE_PICKS; z++) {
@@ -10555,26 +10541,29 @@ void drawSparkles(int left, int top, int right, int bottom, uint32_t now) {
 }
 
 // draws an action of a specific PmdMon (m); drawPmdAct uses the global pmd
+// The pixel grid (grid_v2.h): every Pokemon's pixels on the world's 4 px grid, whatever size it would have been. Where a
+// screen asks for one small (a game's piece, a crowd of buddies: 2 or less) it's 2; a showcase that was 6 or more is 8;
+// anything else 4, a big one included (it stands lower where there's a ceiling: gPmdCeil)
+uint8_t pmdGridScale(uint8_t want, uint8_t maxS, bool forced) {
+  if (maxS <= 2 || (forced && want <= 2)) return 2;
+  return want >= 6 ? 8 : 4;
+}
 void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS) {
   const PmdAct &a = m.acts[actId];
   if (!a.frames) return;
-  uint8_t sBase = pmdScale(m, maxS);  // V2: a big one by its height too (sdmon.cpp)
-  uint8_t s = sBase;
-  while (s > 2 && (a.base > a.top ? a.base - a.top : a.h) * s > 250) s--;  // V2: by what it draws, not its box
-  if (gPmdForceScale) s = gPmdForceScale;
-  if (gGrid) s = 4;  // the pixel grid: every Pokemon at 4 (the 2 px grid: twice its pixels, Scale2x; grid_v2.h)
-  if (gGrid >= 6 && maxS <= 2 && gPmdCeil < 0) s = 2;    // (sharp: a game's piece asked for small stays at 2...)
-  else if (gGrid >= 6 && maxS >= 6 && sBase >= 6) s = 8;  // (...and a showcase that was 6 to 8 is 8: two cells a pixel)
-  if (gGrid == 14 && a.base > a.top && a.base - a.top > 32) s = 2;  // (GRID 14: the 13 tallest at 2, to fit)
+  uint8_t want = pmdScale(m, maxS);  // V2: a big one by its height too (sdmon.cpp)
+  while (want > 2 && (a.base > a.top ? a.base - a.top : a.h) * want > 250) want--;  // V2: by what it draws, not its box
+  if (gPmdForceScale) want = gPmdForceScale;
+  uint8_t s = pmdGridScale(want, maxS, gPmdForceScale != 0);  // the pixel grid: 4, or 2 asked for small, or 8 a showcase
   uint8_t fi = pmdFrameAt(a, t, loop);
   const uint8_t *fr = a.data + (uint32_t)fi * a.w * a.h;
   // anchor by the feet (a.base), not by the canvas height: that way actions
   // with different padding (Hurt, Eat...) all end up at the same ground height
-  int x0 = SNAP2(cx - a.w * s / 2), y0 = SNAP2(groundY - pmdFrameRise(a, fi, s));  // V2: each frame on its own feet
-  if (G_W4) x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);  // (on the cells)
-  if (gGrid == 15 && gPmdCeil >= 0) {  // GRID 15: every one at 4; one too tall for where it stands goes lower, its head
-                                       // under the ceiling, its lower part behind what's drawn over it (Fedor: "I actually
-                                       // like they big. I think we can maybe place them differntly")
+  // V2: each frame on its own feet; on the world's 4 px grid (grid_v2.h)
+  int x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);
+  if (gPmdCeil >= 0) {  // one too tall for where it stands (the home, a battle) goes lower, its head under the ceiling,
+                        // its lower part behind what's drawn over it (Fedor: "I actually like they big. I think we can
+                        // maybe place them differntly")
     // how high it reaches over its feet: its tallest frame's; the wild one's by its usual frame (the middle one of its
     // heights), so a frame that rears up now and then may pass the screen's edge, not stand it lower all the time
     // (Fedor: "Onyx can actually go up a bit on the battle screen. Hes slippin down off that rock")
@@ -10598,17 +10587,6 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
     if (topc < gPmdCeil) y0 += SNAP4(gPmdCeil - topc + 3);  // (the same for every frame: each on its own feet)
   }
   int left = a.w, right = -1, top = -1;  // what it fills, for the sparkles
-  if (G_FINE) {  // the 2 px grid: Scale2x, each of its pixels four in 2 px cells
-    gScale2x(a.w, a.h, [&](int c, int r) -> int32_t { return c < 0 || r < 0 || c >= a.w || r >= a.h ? -1 : indexedKey(fr[r * a.w + c], sil); },
-             [&](int oy, const int32_t *o, int n) {
-               gRuns(o, n, [&](int c0, int len, int32_t k) {
-                 gfx->fillRect(x0 + c0 * 2, y0 + oy * 2, len * 2, 2, sil ? INK_K : m.pal[k]);
-                 if (c0 / 2 < left) left = c0 / 2;
-                 if ((c0 + len + 1) / 2 > right) right = (c0 + len + 1) / 2;
-                 if (top < 0) top = oy / 2;
-               });
-             });
-  } else
   for (int r = 0; r < a.h; r++) {
     const uint8_t *row = fr + r * a.w;
     forRuns(a.w, [&](int c) { return indexedKey(row[c], sil); },
@@ -10643,6 +10621,8 @@ uint8_t partyMineScale(int n) {
   uint8_t cap = partyScale(n, true);
   return s > cap ? cap : s;
 }
+// the pixel grid: the others as big as yours (4) while one or two stand with it, 2 in a crowd (pmdGridScale())
+uint8_t partyOthersGrid(int n) { return n <= 2 ? 4 : 2; }
 uint8_t partyOthersScale(int n) {
   uint8_t s = partyScale(n, false), mine = partyMineScale(n);
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
@@ -10726,33 +10706,17 @@ void drawPetPMD() {
   if (n) gPmdForceScale = partyMineScale(n);
   int shRx = n ? 30 : 42;  // V2: a soft shadow on the grass under it...
   if (pmd.acts[PMD_IDLE].footW) {  // ...reaching past its legs where they stand wide (Ivysaur, Venusaur: hidden under it)
-    uint8_t ss = gPmdForceScale ? gPmdForceScale : pmdScale(pmd, partyScale(n, true));
+    uint8_t ss = pmdGridScale(gPmdForceScale ? gPmdForceScale : pmdScale(pmd, partyScale(n, true)), partyScale(n, true), gPmdForceScale != 0);
     int fw = pmd.acts[PMD_IDLE].footW * ss / 2 + 6;
     if (fw > shRx) shRx = fw;
   }
   v2PetShadow(px, PET_GROUND - 4 + v2Bob, shRx);
   bool walkD = act == PMD_WALKD;  // walking toward you: in step with the world (walk_v2.h)
-  gPmdCeil = 112;  // (GRID 15: under the mood line)
+  gPmdCeil = 112;  // (under the mood line)
   drawPmdAct(act, px, PET_GROUND + v2Bob - v2FeedHop(), walkD ? v2WalkT() : now - beh.t0, loop || act == PMD_IDLE || walkD, false,
              partyScale(n, true));
   gPmdCeil = -1;
   gPmdForceScale = 0;
-  if (gGrid == 9 && pmd.acts[PMD_IDLE].frames) {  // the pixel grid's thought bubble when a need runs low (grid_v2.h)
-    const PmdAct &ia = pmd.acts[PMD_IDLE];
-    int top = ia.h;
-    for (int r = 0; r < ia.h && top == ia.h; r++)
-      for (int c = 0; c < ia.w; c++)
-        if (ia.data[r * ia.w + c] != 0xFF) { top = r; break; }
-    gNeedBubble(px, PET_GROUND + v2Bob - ((ia.base ? ia.base : ia.h) - top) * 4, pet.sleeping);
-  }
-  if ((gGrid == 10 || gGrid == 13) && pmd.acts[PMD_IDLE].frames) {  // up to four bubbles round its head (grid_v2.h)
-    const PmdAct &ia = pmd.acts[PMD_IDLE];
-    int top = ia.h;
-    for (int r = 0; r < ia.h && top == ia.h; r++)
-      for (int c = 0; c < ia.w; c++)
-        if (ia.data[r * ia.w + c] != 0xFF) { top = r; break; }
-    gAskBubbles(px, PET_GROUND + v2Bob - ((ia.base ? ia.base : ia.h) - top) * 4);
-  }
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, px + (n > 2 ? 20 : 50), PET_GROUND - (n > 2 ? 140 : 190), n > 2 ? 1 : 2, false);
   drawVisitor(now);
@@ -10854,8 +10818,9 @@ bool closeHit(int16_t x, int16_t y) { return closeHitAt(x, y, CLOSE_Y); }
 
 // draws an n x n pixel map, scaled; silhouette=true paints it in ink
 void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette) {
-  if (gGrid >= 6 && (s == 3 || s == 5)) {  // (the pixel grid, sharp: drawn at 3 or 5, it's 4 on the world's grid, round
-                                           // the same middle: the surfboard, a rock, the party balloons...)
+  if (s == 1 && map == SPR_HEART) map = SPR_HEART_HALF, n = 16, s = 2;  // (the pixel grid: no 1 px pixels on the screen)
+  if (s == 3 || s == 5) {  // (the pixel grid: drawn at 3 or 5, it's 4 on the world's grid, round the same middle: the
+                           // surfboard, a rock, the Master Ball...)
     x += n * s / 2 - n * 2, y += n * s / 2 - n * 2, s = 4;
     x = SNAP4(x + 2), y = SNAP4(y + 2);
   }
@@ -11215,8 +11180,8 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
     int n = partyOthers(), k = 0;
     for (int i = 0; i <= bt; i++) k += bPeers[i].on;
     const char *nm = buddyNameOf(bt);
-    int gy = v2GroundAt(partyX(n, k));  // V2: standing on the hill's curve
-    pressSet(t, partyX(n, k) - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n), nm);
+    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
+    pressSet(t, partyBuddyX(n, k) - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n), nm);
     t.soft = true;  // buddies sit where swipes start: they give way to them
     return true;
   }

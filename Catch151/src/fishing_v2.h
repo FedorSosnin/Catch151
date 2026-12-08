@@ -290,11 +290,7 @@ static void fsBang(int cx, int cy) {
 struct FsRimPx { uint32_t i; uint8_t d4; };  // where in the frame, and how far in from the rim (quarter px)
 static FsRimPx *fsRim = nullptr;
 static int fsRimN = 0;
-#ifdef BOARD_HOST
-#define FS_RIM_STEP 1
-#else
 #define FS_RIM_STEP 2  // the Knomi's pixels
-#endif
 static void fsRimBuild() {
   if (fsRim) return;
   for (int pass = 0, n = 0; pass < 2; pass++) {
@@ -319,12 +315,7 @@ static void fsRimGlow(Rgb col, int a256, int w) {
   if (w > FS_RIM_MAX) w = FS_RIM_MAX;
   const int w4 = w * 4;
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
-#ifdef BOARD_HOST
-  static const uint8_t BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-  const int cr = (col >> 16) & 255, cg = (col >> 8) & 255, cb = col & 255;
-#else
   const uint16_t c = sc565(col);
-#endif
   uint8_t fade[FS_RIM_MAX * 4];  // how much at each quarter px in: a256 at the rim, eased out (smoothstep) to 0 at w
   for (int d = 0; d < w4; d++) {
     int t = 255 - d * 255 / w4;
@@ -337,18 +328,8 @@ static void fsRimGlow(Rgb col, int a256, int w) {
     int a = fade[p.d4];
     if (!a) continue;
     uint16_t *q = fb + p.i;
-#ifdef BOARD_HOST
-    uint16_t v = *q;
-    int r = (v >> 11) & 31, g = (v >> 5) & 63, b = v & 31;
-    r = (r << 3) | (r >> 2), g = (g << 2) | (g >> 4), b = (b << 3) | (b >> 2);
-    r += (cr - r) * a >> 8, g += (cg - g) * a >> 8, b += (cb - b) * a >> 8;
-    int x = (int)(p.i % V2_W), y = (int)(p.i / V2_W), dz = BAYER[y & 3][x & 3];
-    r = (r + (dz >> 1)) >> 3, g = (g + (dz >> 2)) >> 2, b = (b + (dz >> 1)) >> 3;
-    *q = (uint16_t)((r > 31 ? 31 : r) << 11 | (g > 63 ? 63 : g) << 5 | (b > 31 ? 31 : b));
-#else
     uint16_t v = v2Blend(q[0], c, a);
     q[0] = q[1] = q[V2_W] = q[V2_W + 1] = v;
-#endif
   }
 }
 // how tight the line is: an arc on the right rim (where the need bars sit at home) in three zones, blue at the
@@ -366,10 +347,6 @@ static void fsKgText(char *b, int n, int kg10) {  // shown in pounds, as the gam
   snprintf(b, n, "%d.%d lb", lb10 / 10, lb10 % 10);
 }
 
-#ifdef BOARD_HOST
-// how much of a pixel a shape covers, from how far inside its edge the pixel's middle is (px; < 0 outside)
-static inline int fsCover(float in) { return in >= 0.5f ? 256 : in <= -0.5f ? 0 : (int)((in + 0.5f) * 256); }
-#endif
 // one cast's place along the top (Fedor: round, "the same dark transparent color" as the home screen's icon band, no
 // white, "No need for numbers ... Just the spaces and pokemon when you catch them"): a see-through holder in the band's
 // ink (v2BandInk(): dark by day, white at night), its 3 px edge fainter, and in it the Pokemon once one's landed; this
@@ -384,18 +361,6 @@ static void fsDisc(int cx, int cy, int R, bool ringed) {
   const int ra = fsNight ? 26 : V2_RIM_A, ta = fsNight ? 31 : V2_TRACK_A, E = R + 3;
   const int st = ringed ? 1 : 0;
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
-#ifdef BOARD_HOST
-  for (int y = cy - E - 1; y <= cy + E + 1; y++)
-    for (int x = cx - E - 1; x <= cx + E + 1; x++) {
-      float d = hypotf(x + 0.5f - cx, y + 0.5f - cy);
-      int ce = fsCover(E - d), ci = fsCover(R - d);
-      if (!ce) continue;
-      uint16_t &p = fb[y * V2_W + x];
-      if (st == 1) p = v2Blend(p, ring, ce - ci);  // this cast: its edge yellow
-      else p = v2Blend(p, ink, ra * (ce - ci) >> 8);
-      if (ci) p = v2Blend(p, ink, (ra + ta) * ci >> 8);
-    }
-#else
   for (int y = (cy - E) & ~1; y <= cy + E; y += 2)
     for (int x = (cx - E) & ~1; x <= cx + E; x += 2) {
       int dx = x + 1 - cx, dy = y + 1 - cy, d2 = dx * dx + dy * dy;
@@ -405,7 +370,6 @@ static void fsDisc(int cx, int cy, int R, bool ringed) {
       else c = v2Blend(q[0], ink, ra + ta);
       q[0] = q[1] = q[V2_W] = q[V2_W + 1] = c;
     }
-#endif
 }
 static void fsSlot(int cx, int cy, int16_t st, bool shiny) {
   const int R = FS_SLOT_R;
@@ -963,44 +927,6 @@ static void fsArcBuild() {
     }
   }
 }
-#ifdef BOARD_HOST
-// On a computer and the web, where the canvas shows 2 to 4 times bigger, the arc is drawn a pixel at a time with soft
-// edges, as the need bars are there (v2ArcCover()), so it's as clean as they are at every size (Fedor: "sharpen and
-// clean up its lines on all sizes and builds"; its 2 px cells came out in steps). Its pixels are worked out once: how
-// far along the arc each is (f, as the cells' 0..200; s, how much f a pixel is there) and how much of it the bar, its
-// dark edge and the notch's room cover (0..256)
-struct FsArcPx { int16_t x, y; float f, s, r; uint16_t bar, edge, room; };
-static FsArcPx *fsArcPx = nullptr;
-static int fsArcPxN = 0;
-static void fsArcPxBuild() {
-  if (fsArcPx) return;
-  const float rm = (V2_BAR_RIN + V2_BAR_ROUT) / 2.0f, h = (V2_BAR_ROUT - V2_BAR_RIN) / 2.0f;
-  const V2Arc bar = v2ArcOf(rm, h, FS_ARC_A1, FS_ARC_A0), edge = v2ArcOf(rm, h + 3, FS_ARC_A1, FS_ARC_A0),
-              room = v2ArcOf(rm, h + 7, FS_ARC_A1, FS_ARC_A0);
-  int n = 0;
-  for (int pass = 0; pass < 2; pass++) {
-    for (int y = 0; y < V2_W; y++)
-      for (int x = CX; x < V2_W; x++) {
-        float fx = x + 0.5f - CX, fy = y + 0.5f - CY;
-        int cr = v2ArcCover(room, fx, fy);
-        if (!cr) continue;
-        if (pass) {
-          float r = hypotf(fx, fy), a = atan2f(fy, fx) * 57.29578f, f = (FS_ARC_A0 - a) / (FS_ARC_A0 - FS_ARC_A1) * 200;
-          fsArcPx[n] = { (int16_t)x, (int16_t)y, f < 0 ? 0 : f > 200 ? 200 : f,
-                         200 / ((FS_ARC_A0 - FS_ARC_A1) * 0.01745329f * r),  // (f a pixel along the arc, there)
-                         r, (uint16_t)v2ArcCover(bar, fx, fy), (uint16_t)v2ArcCover(edge, fx, fy), (uint16_t)cr };
-        }
-        n++;
-      }
-    if (!pass) {
-      fsArcPx = (FsArcPx *)ps_malloc(n * sizeof(FsArcPx));
-      if (!fsArcPx) return;
-      fsArcPxN = n;
-      n = 0;
-    }
-  }
-}
-#endif
 // the arc now: tension pct in the zones lo..hi, the green brighter on the beat
 static void fsArcDraw(float pct, int lo, int hi, bool beat) {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
@@ -1010,31 +936,6 @@ static void fsArcDraw(float pct, int lo, int hi, bool beat) {
   uint16_t litT[3] = { sc565(scMix(0x7CC4EA, 0xFFFFFF, .35)), sc565(scMix(beat ? 0x8AE08A : 0x58B868, 0xFFFFFF, .35)),
                        sc565(scMix(0xE8503A, 0xFFFFFF, .35)) };
   float p2 = pct * 2;
-#ifdef BOARD_HOST
-  // the same shapes as the Knomi's cells below, their sizes in pixels (a cell's f is 1.65 px along the arc): the dark
-  // edge and the bar in its zones' colours with dark seams between them, then the notch, dark round it, white in it
-  fsArcPxBuild();
-  if (!fsArcPx) return;
-  for (int i = 0; i < fsArcPxN; i++) {
-    const FsArcPx &c = fsArcPx[i];
-    const float px = 1 / c.s, g = fabsf(c.f - p2) * px;  // px: pixels to one f here; g: pixels from the notch's middle
-    uint16_t &q = fb[c.y * V2_W + c.x];
-    uint16_t p = v2Blend(q, ink, c.edge);
-    if (c.bar) {
-      int z = c.f < 2 * lo ? 0 : c.f < 2 * hi ? 1 : 2;
-      uint16_t col = c.f <= p2 ? (c.r > V2_BAR_ROUT - 4 ? litT[z] : lit[z]) : dim[z];
-      int seam = fsCover(1.0f * px - fabsf(c.f - 2 * lo) * px), seam2 = fsCover(1.0f * px - fabsf(c.f - 2 * hi) * px);
-      col = v2Blend(col, ink, seam > seam2 ? seam : seam2);
-      p = v2Blend(p, col, c.bar);
-    }
-    p = v2Blend(p, ink, fsCover(4.4f * px - g) * c.room >> 8);
-    int w = fsCover(2.0f * px - g) * c.edge >> 8, w2 = fsCover(1.0f * px - g) * c.room >> 8;
-    q = v2Blend(p, white, w > w2 ? w : w2);
-  }
-  setSize(2);
-  v2BarLabel(fb, T(S_FISH_LINE), -45, UI_WHITE);
-  return;
-#endif
   fsArcBuild();
   if (!fsArc) return;
   for (int i = 0; i < fsArcN; i++) {
@@ -1073,25 +974,6 @@ static void fsGaugeDraw(float pos, bool lit) {
   const float p2 = pos * 200;
   float mark[6];  // the 100 lb marks, as f (the heaviest fish is a little over 600 lb)
   for (int k = 0; k < 6; k++) mark[k] = fsGaugeAt((k + 1) * 1000.0f / FISH_LB_PER_KG) * 200;
-#ifdef BOARD_HOST
-  fsArcPxBuild();
-  if (!fsArcPx) return;
-  for (int i = 0; i < fsArcPxN; i++) {
-    const FsArcPx &c = fsArcPx[i];
-    const float px = 1 / c.s, g = fabsf(c.f - p2) * px;  // pixels to one f here; pixels from the needle
-    uint16_t &q = fb[c.y * V2_W + (V2_W - 1 - c.x)];
-    uint16_t p = v2Blend(q, ink, c.edge);
-    if (c.bar) {
-      uint16_t col = c.f <= p2 ? (c.r > V2_BAR_ROUT - 4 ? goldT : gold) : dim;
-      for (float m : mark)
-        if (m < 198) col = v2Blend(col, ink, fsCover(0.7f - fabsf(c.f - m) * px) * 2 / 3);
-      p = v2Blend(p, col, c.bar);
-    }
-    p = v2Blend(p, ink, fsCover(4.4f * px - g) * c.room >> 8);  // the needle, as the LINE bar's notch
-    int w = fsCover(2.0f * px - g) * c.edge >> 8, w2 = fsCover(1.0f * px - g) * c.room >> 8;
-    q = v2Blend(p, white, w > w2 ? w : w2);
-  }
-#else
   fsArcBuild();
   if (!fsArc) return;
   for (int i = 0; i < fsArcN; i++) {
@@ -1111,7 +993,6 @@ static void fsGaugeDraw(float pos, bool lit) {
     uint16_t *q = fb + c.y * V2_W + (V2_W - 2 - c.x);
     q[0] = q[1] = q[V2_W] = q[V2_W + 1] = col;
   }
-#endif
   setSize(2);
   v2BarLabel(fb, "LB", 225, UI_WHITE);  // past its top end, as LINE's is
 }

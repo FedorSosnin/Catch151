@@ -241,7 +241,7 @@ static void v2ResetDialog() {
   dimFrame();
   v2Panel(73, 92, 393, 340, 12);
   const char *q = T(v2ResetSure ? S_RESET_SURE : S_RESET_Q);
-  int qs = textW(q, 3) <= 300 ? 3 : 2;
+  int qs = textW(q, 4) <= 300 ? 4 : 2;  // (the pixel grid: 4 or 2, whole Knomi pixels)
   gfx->setTextColor(UI_INK);
   setSize(qs);
   setCur(centerX(q, qs), 108);
@@ -810,11 +810,7 @@ static bool v2Won(int medal, bool bare) { return !bare && pet.hasMedal(1UL << me
 // On the Knomi each of its pixels has its edges on the 2 px grid, a Knomi pixel each (Fedor: the medals' writing was
 // blurry: one with an odd width started off the grid, and the card's 3 px pixels fell across the Knomi's; at 3 they
 // come out 2 and 4 px wide in turn now, sharp, as pixel art is scaled by one and a half)
-#if defined(BOARD_HOST)
-#define TR_EDGE(v) (v)
-#else
-#define TR_EDGE(v) SNAP2(v)
-#endif
+#define TR_EDGE(v) SNAP2(v)  // (the pixel grid: on every build)
 static void trArt(const TrArt &a, int x, int base, int s, bool won, Rgb sil = TR_SIL, Rgb silD = TR_SIL_D) {
   int x0 = x - a.w * s / 2, y0 = base - a.h * s;
   for (int j = 0; j < a.h; j++) {
@@ -1140,7 +1136,7 @@ static void trBig(int m, bool won) {
   const TrArt &a = TR_ART_BIG[m];
   bool stands = (m >= 8 && m <= 13) || m >= 22;
   int base = stands ? 262 : 190 + a.h * 3 / 2;
-  trArt(a, CX, base, 3, won, 0x63402A, 0x3A2214);  // (its shadow a shade lighter than the room's: the lights are down)
+  trArt(a, CX, base, 4, won, 0x63402A, 0x3A2214);  // (the pixel grid: 4, as the world's pixels; it was 3)  // (its shadow a shade lighter than the room's: the lights are down)
   if (won) {  // it shines: three sparkles round it, in its own pixels
     int x0 = CX - a.w * 3 / 2, x1 = x0 + a.w * 3, y0 = base - a.h * 3;
     const int16_t sp[3][3] = { {(int16_t)(x0 - 12), (int16_t)(y0 + 18), 3}, {(int16_t)(x1 + 9), (int16_t)(y0 + 6), 3},
@@ -3573,25 +3569,20 @@ static void v2CtaButton(int x, int y, int w, int h, const char *s, uint16_t col,
 // distracting in white"), and "+2" on a green tag at its foot; its words are in the copy by the finger and on the
 // screen it opens. The home draws it behind its Pokemon (Fedor: "What if there is a large pokemon ... will it get
 // blocked by the party simbol"): yours is never covered by it
-static const char *const SPR_V2_PB_BALLOONS[18] = {
-  "...kkkkk..........",
-  "..kbbbbbk.........",
-  ".kbwwbbbBkkkkkk...",
-  ".kbwbbbbBkrrrrrk..",
-  ".kbbbbbbkrwwrrrRk.",
-  ".kbbbbbbkrwrrrrRk.",
-  ".kbbbbbbkrrrrrrRk.",
-  "..kbbbbBkrrrrrrRk.",
-  "...kbBBkkrrrrrrRk.",
-  "....kkk..krrrrRk..",
-  "....kBk...krRRk...",
-  ".....S.....kkk....",
-  ".....S.....kRk....",
-  "......S.....S.....",
-  "......S.....S.....",
-  ".......S...S......",
-  ".......S.SS.......",
-  "........S.........",
+static const char *const SPR_V2_PB_BALLOONS[13] = {  // (the pixel grid: 13 x 13 at 4 px, as big as the 18 at 3 were)
+  ".kkkk........",
+  "kbwbbk.......",
+  "kwbbbkkkkk...",
+  "kbbbbkrrrrk..",
+  "kbbbkrwwrrRk.",
+  ".kbBkrwrrrRk.",
+  "..kkkrrrrrRk.",
+  "...kkrrrrRRk.",
+  "...S.krrRRk..",
+  "...S..kRRk...",
+  "....S..kk....",
+  ".....S.S.....",
+  "......S......",
 };
 static void v2PartyBadge() {
   const int x = V2_PB_X, y = V2_PB_Y, r = V2_PB_R;
@@ -3600,22 +3591,23 @@ static void v2PartyBadge() {
   int ra, ta;
   v2BandInk(ink, ra, ta);  // as the band under the icons: its rim, then more inside (white on a dark scene)
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
-  for (int py = y - r - 4; py <= y + r + 4; py++)
-    for (int px = x - r - 4; px <= x + r + 4; px++) {
-      if (px < 0 || px > 465 || py < 0 || py > 465) continue;
-      float d = sqrtf((px + 0.5f - x) * (px + 0.5f - x) + (py + 0.5f - y) * (py + 0.5f - y));
-      float cr = r + 3.5f - d, ct = r + 0.5f - d;  // how much of the pixel each covers, for soft edges
-      if (cr <= 0) continue;
-      uint16_t &q = fb[py * 466 + px];
-      q = v2Blend(q, ink, cr >= 1 ? ra : (int)(ra * cr));
-      if (ct > 0) q = v2Blend(q, ink, ct >= 1 ? ta : (int)(ta * ct));
+  for (int py = (y - r - 4) & ~1; py <= y + r + 4; py += 2)  // (the pixel grid: in 2 px cells, each wholly in or out)
+    for (int px = (x - r - 4) & ~1; px <= x + r + 4; px += 2) {
+      if (px < 0 || px > 464 || py < 0 || py > 464) continue;
+      float d = sqrtf((px + 1.0f - x) * (px + 1.0f - x) + (py + 1.0f - y) * (py + 1.0f - y));
+      if (d > r + 3) continue;
+      int a = d > r ? ra : ra + ta;
+      for (int j = 0; j < 2; j++)
+        for (int i = 0; i < 2; i++) {
+          uint16_t &q = fb[(py + j) * 466 + px + i];
+          q = v2Blend(v2Blend(q, ink, ra), ink, a - ra);
+        }
     }
-  drawMap(SPR_V2_PB_BALLOONS, 18, x - 27, y - 28, 3, false);
+  drawMap(SPR_V2_PB_BALLOONS, 13, x - 26, y - 26, 4, false);
   char b[8];
   snprintf(b, sizeof(b), "+%d", PARTY_STAT_BONUS);
   setSize(2);
   int tw = textW(b, 2) + 14, tx = x + 8, ty = y + 15;
-  if (G_HUD2 && gGrid <= 11) tx = (x - tw / 2) & ~1, ty = y + r - 8;  // (the pixel grid: hung under it, clear of the needs' circles)
   gFillRR(tx - 2, ty - 2, tw + 4, 26, 8, V2_RIM);
   gFillRR(tx, ty, tw, 22, 6, C565(0x1e, 0x7d, 0x3c));
   gfx->setTextColor(UI_WHITE);
@@ -3662,10 +3654,10 @@ static void v2MedalBanner(const char *l1, const char *l2, bool medal, int dy) {
   setSize(2);
   setCur(centerX(l1, 2), 213 + dy);
   printT(l1);
-  int s = textW(l2, 3) <= 240 ? 3 : 2;
+  int s = textW(l2, 4) <= 240 ? 4 : 2;  // (the pixel grid: 4 or 2, whole Knomi pixels)
   gfx->setTextColor(UI_INK);
   setSize(s);
-  v2Bold(l2, centerX(l2, s), (s == 3 ? 234 : 238) + dy);
+  v2Bold(l2, centerX(l2, s), (s == 4 ? 232 : 238) + dy);
   if (dy) return;
   static const int16_t SP[4][2] = { { 180, 148 }, { 290, 138 }, { 300, 190 }, { 166, 194 } };
   uint32_t beat = millis() / 350;

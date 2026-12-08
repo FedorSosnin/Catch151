@@ -630,12 +630,12 @@ static void pbRaised(bool rampLit = false) {
 }
 // the score and the balls left, at the top
 static void pbHud(const char *score, int ballsLeft, const char *mult = nullptr) {
-  setSize(3);
-  int w = textW(score, 3) + 28;
-  gFillRR(CX - w / 2 - 3, 27, w + 6, 36, 10, sc565(0x1B1B25));
-  gFillRR(CX - w / 2, 30, w, 30, 8, sc565(0x5A3FA0));
+  setSize(4);  // (the pixel grid: whole Knomi pixels; it was 3, in a pill a little taller now)
+  int w = textW(score, 4) + 28;
+  gFillRR(CX - w / 2 - 3, 26, w + 6, 42, 10, sc565(0x1B1B25));
+  gFillRR(CX - w / 2, 29, w, 36, 8, sc565(0x5A3FA0));
   gfx->setTextColor(UI_WHITE);
-  setCur(CX - textW(score, 3) / 2, 34);
+  setCur(CX - textW(score, 4) / 2, 33);
   printT(score);
   if (mult) {  // the multiplier, gold, beside it
     setSize(2);

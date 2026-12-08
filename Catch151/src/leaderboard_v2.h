@@ -214,8 +214,9 @@ static void v2LbPage() {
     if (*p == '\n') *p = ' ';
   bool cjk = v2CartFont(name);
   v2Caps(name, caps, sizeof(caps));
-  setSize(3);
-  int ns = gCjkFont ? 4 : textW(caps, 3) <= 340 ? 3 : 2;  // (Japanese and Korean at 4: twice their font's size)
+  setSize(4);
+  int ns = gCjkFont ? 4 : textW(caps, 4) <= 340 ? 4 : 2;  // (Japanese and Korean at 4: twice their font's size; the pixel
+                                                          // grid: 4 or 2, whole Knomi pixels)
   setSize(ns);
   int nx = SNAP2(CX - textW(caps, ns) / 2);
   lbText(caps, nx + 2, 94, ns, 1);

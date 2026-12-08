@@ -319,14 +319,12 @@ static bool v2DrawWalkScene(uint8_t zone, uint8_t tod) {
   }
   v2StripBlit(v2Near, 0, bob - V2_SCENE_UP);
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();  // the rows the near land leaves at the bottom: those over them
-  if (gGrid)  // (the pixel grid: the land alone, before the stream, so a tuft isn't copied down in slivers)
-    for (int y = V2_W - V2_SCENE_UP; y < V2_W; y++) memcpy(fb + y * V2_W, fb + (y - V2_SCENE_UP) * V2_W, V2_W * sizeof(uint16_t));
+  // (the land alone, before the stream, so a tuft isn't copied down in slivers)
+  for (int y = V2_W - V2_SCENE_UP; y < V2_W; y++) memcpy(fb + y * V2_W, fb + (y - V2_SCENE_UP) * V2_W, V2_W * sizeof(uint16_t));
   if (zone == Z_CAVE) scCaveGlints();  // glints in the dark, over it all
   v2Stream(zone, p, f);
   scGradeTod = 0;
   scDY = 0;
-  if (!gGrid)
-    for (int y = V2_W - V2_SCENE_UP; y < V2_W; y++) memcpy(fb + y * V2_W, fb + (y - V2_SCENE_UP) * V2_W, V2_W * sizeof(uint16_t));
   return true;
 }
 

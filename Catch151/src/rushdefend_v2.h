@@ -453,7 +453,7 @@ static void rdBtnName(const char *name, const RdBox &b, uint16_t col) {
       return;
     }
   }
-  if (G_SHARP && b.h >= 48) {  // (the pixel grid, sharp: no 1 px letters; the word on two lines, where it parts)
+  if (b.h >= 48) {  // (the pixel grid: no 1 px letters; the word on two lines, where it parts)
     static const struct { const char *w; uint8_t at; bool dash; } SPLIT[] = {
       { "BONEMERANG", 4, false }, { "CRABHAMMER", 4, false }, { "DOUBLESLAP", 6, false }, { "EARTHQUAKE", 5, false },
       { "FLAMETHROWER", 5, false }, { "SOLARBEAM", 5, false }, { "THUNDERPUNCH", 7, false }, { "THUNDERSHOCK", 7, false },
@@ -768,7 +768,7 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
   if (say) {  // a word for a moment (WAVE 3, A BIG ONE!, GOT PAST!, its move's name)
     static const Rgb SAYC[4] = { 0xFFE27A, 0xFFFFFF, 0xF58C78, 0x8FE08A };
     int y = 168 - (sayK < 0.15f ? (int)(24 * (0.15f - sayK) / 0.15f) : 0);
-    fsSay(say, CX, y, SAYC[sayCol & 3], (int)textW(say, 3) <= 400 ? 3 : 2);  // (a long name: smaller)
+    fsSay(say, CX, y, SAYC[sayCol & 3], (int)textW(say, 4) <= 400 ? 4 : 2);  // (a long name: smaller; whole Knomi pixels)
   }
   rdHud(s);
   // the button: landing from the banner with a jump and a ring; then the same at each nudge (rdStep()'s RDE_NUDGE: one
