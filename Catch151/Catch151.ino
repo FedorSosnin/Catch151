@@ -187,8 +187,9 @@ bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
 int16_t gPmdCeil = -1;       // GRID 15: how high a Pokemon may reach here; a taller one stands lower (drawPmdActM)
+bool gPmdCeilMid = false;    // ...by its usual frame's height, not its tallest's (the wild one in a battle)
 uint32_t gAskAllUntil = 0;  // GRID 10: the Pokemon tapped, all four bubbles up till then (grid_v2.h)
-uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 13 sharp
+uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 15 sharp
 #include "src/gridsnap.h"  // the pixel grid, sharp: boxes and discs in 2 px cells
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
@@ -4965,6 +4966,14 @@ void drawBattlePanel(int x, int y, const BtlFighter &f, float shown, bool number
   printT(b);
 }
 
+// the ones that fly or float: a tall one hangs low over its base, wings out (Fedor: "Moltres is flying, so its wings
+// arent its legs and it can be moved down"); the rest stand on it
+static bool gFlies(int dex) {
+  static const uint8_t F[] = { 12, 15, 17, 18, 21, 22, 41, 42, 49, 81, 82, 92, 93, 109, 110, 142, 144, 145, 146, 148, 149, 151 };
+  for (uint8_t d : F)
+    if (d == dex) return true;
+  return false;
+}
 void drawBattleFighter(PmdMon &m, bool mine, int cx, int ground, uint8_t maxS) {
   uint32_t now = millis(), t = now - bPhaseT;
   uint8_t act = PMD_IDLE;
@@ -4988,9 +4997,11 @@ void drawBattleFighter(PmdMon &m, bool mine, int cx, int ground, uint8_t maxS) {
     uint8_t b = act == PMD_ATTACK ? PMD_ATTACKUR : act == PMD_HURT ? PMD_HURTUR : PMD_IDLEUR;
     if (m.has(b)) act = b;
   }
-  gPmdCeil = mine ? 134 : 24;  // (GRID 15: yours under the wild one's panel, the wild one inside the screen)
+  gPmdCeil = mine ? 134 : 16;  // (GRID 15: yours under the wild one's panel, the wild one at the screen's top)
+  gPmdCeilMid = !mine && !gFlies(bFoe.dex);  // (a wild one standing on its base: by its usual frame)
   drawPmdActM(m, act, x, y, now - bPhaseT, true, false, maxS);
   gPmdCeil = -1;
+  gPmdCeilMid = false;
 }
 
 void battleCenterLine(const char *s, int y) {
@@ -10560,8 +10571,27 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   if (gGrid == 15 && gPmdCeil >= 0) {  // GRID 15: every one at 4; one too tall for where it stands goes lower, its head
                                        // under the ceiling, its lower part behind what's drawn over it (Fedor: "I actually
                                        // like they big. I think we can maybe place them differntly")
-    int topc = y0 + (a.base > a.top ? a.top : 0) * s;
-    if (topc < gPmdCeil) y0 += SNAP4(gPmdCeil - topc + 3);
+    // how high it reaches over its feet: its tallest frame's; the wild one's by its usual frame (the middle one of its
+    // heights), so a frame that rears up now and then may pass the screen's edge, not stand it lower all the time
+    // (Fedor: "Onyx can actually go up a bit on the battle screen. Hes slippin down off that rock")
+    int H = a.base > a.top ? a.base - a.top : a.h;
+    if (gPmdCeilMid && a.frames > 1) {
+      int hs[24], n = a.frames < 24 ? a.frames : 24;
+      for (int f = 0; f < n; f++) {
+        const uint8_t *ff = a.data + (uint32_t)f * a.w * a.h;
+        int t = 0;
+        for (bool any = false; t < a.h && !any;) {
+          for (int c = 0; c < a.w && !any; c++) any = ff[t * a.w + c] != 0xFF;
+          if (!any) t++;
+        }
+        hs[f] = (a.low[f] ? a.low[f] : a.base) - t;
+      }
+      for (int i = 1; i < n; i++)
+        for (int j = i; j > 0 && hs[j - 1] > hs[j]; j--) { int k = hs[j]; hs[j] = hs[j - 1]; hs[j - 1] = k; }
+      H = hs[n / 2];
+    }
+    int topc = groundY - H * s;
+    if (topc < gPmdCeil) y0 += SNAP4(gPmdCeil - topc + 3);  // (the same for every frame: each on its own feet)
   }
   int left = a.w, right = -1, top = -1;  // what it fills, for the sparkles
   if (G_FINE) {  // the 2 px grid: Scale2x, each of its pixels four in 2 px cells
