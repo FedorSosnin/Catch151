@@ -695,6 +695,8 @@ uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1
 bool gVisit5 = false;        // MOCKUP: the visitor stays with four buddies (console PARTY5 1)
 // (look 5: one at full size on the left of yours, the rest behind the balloons, which open them playing together)
 int partyOthers();           // (MOCKUP: the balloons' count, menus_v2.h)
+uint8_t gYardZone = 255;     // MOCKUP: the yard's place (console YARDZONE n: 0 Forest, 1 Beach, 2 Cave, 3 Mansion, 4 Field;
+                             // 255 yours' own)
 // (looks 5 and 6: the balloons down on the hill, right of yours; 6: behind them, the yard from above)
 #define V2_PB_MX (gPartyLook >= 5 ? 352 : V2_PB_X)
 #define V2_PB_MY (gPartyLook >= 5 ? 206 : V2_PB_Y)
@@ -1886,6 +1888,9 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line.startsWith("PARTYLOOK ")) {  // MOCKUP: round ten's visitor looks
     gPartyLook = (uint8_t)atoi(line.c_str() + 10);
+    Serial.println("DONE");
+  } else if (line.startsWith("YARDZONE ")) {  // MOCKUP: the yard from above, somewhere else
+    gYardZone = (uint8_t)atoi(line.c_str() + 9);
     Serial.println("DONE");
   } else if (line.startsWith("PARTY5 ")) {  // MOCKUP: four buddies and the visitor at once
     gVisit5 = atoi(line.c_str() + 7) != 0;
@@ -9215,16 +9220,19 @@ bool partyPillAt(int16_t x, int16_t y) {
 
 // MOCKUP (round ten, Fedor: "if there are more, we can make the balloons a button and have a visitors screen where all
 // of them are playing together"): the balloons open everyone at home out in the meadow, tossing a beach ball round
-static const char *const SPR_TG_BALL[9] = {
-  "..kkkkk..",
-  ".krrwbbk.",
-  "krrrwbbbk",
-  "krrrwbbbk",
-  "kwwwwwwwk",
-  "kfffwvvvk",
-  "kfffwvvvk",
-  ".kffwvvk.",
-  "..kkkkk..",
+static const char *const SPR_TG_BALL[12] = {  // a beach ball: red, blue and yellow panels round a white top, the
+  "....kkkk....",                             // lower right in shade
+  "..kkffwwkk..",
+  ".kfffwwwrrk.",
+  ".kwwwwrrrrk.",
+  "kwwbwwrrrrrk",
+  "kbbbbwrrrrrk",
+  "kbbbbwwrrrRk",
+  "kbbbbwwwrRRk",
+  ".kbbbwwwsRk.",
+  ".kbbbwwssRk.",
+  "..kkbssskk..",
+  "....kkkk....",
 };
 void renderTogether() {
   uint32_t now = millis();
@@ -9272,7 +9280,7 @@ void renderTogether() {
     gPmdCeil = -1;
   }
   v2PetShadow(SNAP4((int)bx + 2), (int)gy - 4, 12);
-  drawMap(SPR_TG_BALL, 9, SNAP4((int)bx - 18 + 2), SNAP4((int)by - 18 + 2), 4, false);
+  drawMap(SPR_TG_BALL, 12, SNAP4((int)bx - 24 + 2), SNAP4((int)by - 24 + 2), 4, false);
   v2Sign("PLAYING TOGETHER");
   v2CloseX();
 }
@@ -9294,8 +9302,7 @@ static void tgTree(int cx, int cy, int r) {  // a canopy from above, lit from th
   tgCells(cx - 10, cy - 10, r / 2, r / 2, 0x58B868);
   tgCells(cx - 14, cy - 14, r / 5, r / 5, 0x8CD08A);
 }
-static void scYardTop(int tod) {
-  scScreen();
+static void scYardField(int tod) {
   scGradeTod = (uint8_t)tod;
   for (int y = 0; y < V2_W; y += 4)  // the lawn, mown in broad diagonal stripes
     for (int x = 0; x < V2_W; x += 4) scCell(x, y, ((x + y) / 56) % 2 ? 0x84C658 : 0x79BD4F);
@@ -9356,20 +9363,252 @@ static void scYardTop(int tod) {
   }
   scGradeTod = 0;
 }
+static uint32_t tgHash(int x, int y) {  // the same speckle every time
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return h ^ (h >> 16);
+}
+// the Forest: a sunny clearing ringed by pines from above, a fallen log, a stump, mushrooms and pink flowers
+static void tgPine(int cx, int cy, int r) {
+  tgCells(cx + 8, cy + 10, r, r, 0x23452A);  // its shadow
+  for (int k = 0; k < 8; k++) {              // eight boughs round the edge
+    float a = k * 0.7853982f + 0.39f;
+    tgCells(cx + (int)(cosf(a) * r * 0.62f), cy + (int)(sinf(a) * r * 0.62f), r / 3 + 2, r / 3 + 2, 0x1F4A2A);
+  }
+  tgCells(cx, cy, r * 3 / 4, r * 3 / 4, 0x2F6A3A);
+  for (int k = 0; k < 6; k++) {
+    float a = k * 1.0471976f;
+    tgCells(cx - 4 + (int)(cosf(a) * r * 0.36f), cy - 4 + (int)(sinf(a) * r * 0.36f), r / 5, r / 5, 0x3F8A4C);
+  }
+  tgCells(cx - 6, cy - 6, r / 5, r / 5, 0x6FB07A);
+}
+static void scYardForest(int tod) {
+  scGradeTod = (uint8_t)tod;
+  for (int y = 0; y < V2_W; y += 4)
+    for (int x = 0; x < V2_W; x += 4) {
+      float a = (x + 2 - 233) / 190.f, b = (y + 2 - 300) / 128.f, r = a * a + b * b;
+      uint32_t h = tgHash(x / 4, y / 4);
+      uint32_t col = r < 1 ? (h % 13 == 0 ? 0x79BD4F : 0x6DB673)             // the clearing, sunlit, a fleck of light here and there
+                   : r < 1.18f ? (h % 3 ? 0x4F9A55 : 0x6DB673)                // its dappled edge
+                   : h % 29 == 0 ? 0x7E5530 : h % 5 == 0 ? 0x2F5E36 : 0x3A7442;  // the floor under the pines, a leaf here and there
+      scCell(x, y, col);
+    }
+  static const int16_t TUFT[8][2] = { { 196, 236 }, { 280, 380 }, { 150, 296 }, { 320, 300 }, { 236, 336 }, { 368, 352 },
+                                      { 112, 260 }, { 268, 220 } };
+  for (auto &t : TUFT) {
+    scCell(t[0], t[1], 0x3F8A4C);
+    scCell(t[0] + 8, t[1], 0x3F8A4C);
+    scCell(t[0] + 4, t[1] + 4, 0x3F8A4C);
+  }
+  static const int16_t PINE[12][3] = { { 56, 168, 44 }, { 128, 100, 40 }, { 232, 84, 44 }, { 340, 100, 40 }, { 412, 168, 44 },
+                                       { 448, 268, 36 }, { 20, 268, 36 }, { 48, 372, 40 }, { 420, 372, 40 }, { 120, 440, 34 },
+                                       { 348, 440, 34 }, { 232, 470, 30 } };
+  for (auto &q : PINE) tgPine(q[0], q[1], q[2]);
+  // the fallen log: bark lit along the top, its cut end in rings
+  scRect(296, 228, 375, 251, 0x1B1B25);
+  scRect(300, 232, 371, 247, 0x7E5530);
+  scRect(300, 232, 371, 235, 0x9A6F43);
+  scRect(300, 244, 371, 247, 0x5E3A24);
+  scRect(320, 236, 331, 239, 0x5E3A24);
+  scRect(344, 240, 355, 243, 0x5E3A24);
+  tgCells(376, 240, 14, 14, 0x1B1B25);
+  tgCells(376, 240, 10, 10, 0xC9A26A);
+  tgCells(376, 240, 6, 6, 0xA8804A);
+  scCell(376, 240, 0x8A6236);
+  // the stump
+  tgCells(126, 350, 24, 20, 0x5E3A24);
+  tgCells(124, 346, 20, 16, 0xC9A26A);
+  tgCells(124, 346, 12, 10, 0xA8804A);
+  tgCells(124, 346, 6, 4, 0xC9A26A);
+  const ScKey mush[2] = { { 'r', 0xE8503A }, { 'w', 0xFFFFFF } };
+  static const int16_t MU[5][2] = { { 280, 316 }, { 296, 324 }, { 180, 228 }, { 392, 300 }, { 160, 392 } };
+  for (auto &q : MU) scSprite(SPR_V2_MUSH, 3, q[0], q[1], 4, mush, 2);
+  static const int16_t PK[7][2] = { { 228, 268 }, { 240, 276 }, { 332, 344 }, { 344, 352 }, { 92, 300 }, { 196, 372 }, { 300, 196 } };
+  for (auto &q : PK) scCell(q[0], q[1], SC_FOREST_PINK);
+  scGradeTod = 0;
+}
+// the Beach: warm sand rippled by the wind, the sea along the bottom with its foam, two palms from above, a striped
+// towel, shells, starfish and a crab
+static void tgPalm(int cx, int cy) {
+  for (int pass = 0; pass < 2; pass++)  // the fronds' shadow on the sand, then the fronds
+    for (int k = 0; k < 6; k++) {
+      float a = k * 1.0471976f + 0.3f;
+      for (int t = 6; t <= 46; t += 4) {
+        int w = t < 30 ? 8 : 6 - (t - 30) / 6;
+        int x = cx + (int)(cosf(a) * t) + (pass ? 0 : 10), y = cy + (int)(sinf(a) * t) + (t * t) / 300 + (pass ? 0 : 12);
+        tgCells(x, y, w, w, pass ? 0x58B868 : 0xCDB27A);
+        if (pass && t > 10 && t < 40) scCell(x / 4 * 4, y / 4 * 4, 0x2F6A3A);
+      }
+    }
+  tgCells(cx - 6, cy - 2, 6, 6, 0x7E5530);  // coconuts
+  tgCells(cx + 6, cy - 4, 6, 6, 0x8A5A30);
+  tgCells(cx, cy + 6, 6, 6, 0x6E4A24);
+}
+static int tgShore(int x) { return (376 + (int)(10 * sinf(x * 0.035f))) / 4 * 4; }
+static void scYardBeach(int tod) {
+  scGradeTod = (uint8_t)tod;
+  scRect(0, 0, V2_W - 1, V2_W - 1, 0xE8D6A0);
+  for (int y = 8; y < V2_W; y += 20)  // the wind's ripples
+    for (int x = (y * 7) % 40; x < V2_W; x += 40) scRect(x, y, x + 15, y + 3, 0xDCC68E);
+  for (int x = 0; x < V2_W; x += 4) {  // the wet sand, the foam, shallow water, then deeper
+    int sy = tgShore(x);
+    scRect(x, sy - 16, x + 3, sy - 1, 0xD2B880);
+    scRect(x, sy, x + 3, sy + 3, 0xFFFFFF);
+    scRect(x, sy + 4, x + 3, sy + 27, 0x7CC4EA);
+    scRect(x, sy + 28, x + 3, V2_W - 1, SC_SEA);
+  }
+  static const int16_t GL[6][2] = { { 120, 420 }, { 300, 432 }, { 200, 448 }, { 360, 412 }, { 80, 404 }, { 260, 404 } };
+  for (auto &g : GL) scRect(g[0], g[1], g[0] + 15, g[1] + 3, SC_SEA_HI);
+  tgPalm(72, 224);
+  tgPalm(404, 244);
+  for (int x = 128; x < 200; x += 12) scRect(x, 276, x + 11, 323, (x / 12) % 2 ? 0xE8503A : 0xFFFFFF);  // the towel
+  scRect(128, 272, 199, 275, 0xC8402C);
+  scRect(128, 324, 199, 327, 0xC8402C);
+  const ScKey shell[3] = { { 'p', 0xF08AA4 }, { 'w', 0xFFFFFF }, { 'o', 0xF5863D } };
+  scSprite(SPR_V2_STARFISH, 4, 300, 212, 4, shell, 3);
+  scSprite(SPR_V2_SHELL, 3, 340, 324, 4, shell, 3);
+  scSprite(SPR_V2_STARFISH, 4, 96, 332, 4, shell, 3);
+  scSprite(SPR_V2_SHELL, 3, 260, 348, 4, shell, 3);
+  const ScKey crab[3] = { { 'r', 0xE86F5F }, { 'w', 0xFFFFFF }, { 'k', 0x1B1B25 } };
+  scSprite(SPR_V2_CRAB, 6, 380, 340, 4, crab, 3);
+  scGradeTod = 0;
+}
+// the Cave: a rocky floor walled in round the edge, a dark pool, stalagmites, glowing crystals and glints
+static void tgRock(int cx, int cy, int r) {
+  tgCells(cx + 6, cy + 8, r, r * 3 / 4, 0x2A2538);
+  tgCells(cx, cy, r + 4, r * 3 / 4 + 4, 0x1B1B25);
+  tgCells(cx, cy, r, r * 3 / 4, 0x6A6080);
+  tgCells(cx - 4, cy - 4, r * 2 / 3, r / 2, 0x8A80A2);
+  tgCells(cx - 6, cy - 6, r / 4, r / 5, 0xB4AACA);
+}
+static void scYardCave(int) {
+  for (int y = 0; y < V2_W; y += 4)
+    for (int x = 0; x < V2_W; x += 4) {
+      int dx = x + 2 - 233, dy = y + 2 - 240;
+      float d = sqrtf((float)(dx * dx + dy * dy));
+      int jag = (int)(tgHash((int)(atan2f((float)dy, (float)dx) * 9) + 40, 7) % 18);
+      uint32_t h = tgHash(x / 8, y / 8);
+      uint32_t col = d > 214 + jag ? 0x201C2C : d > 198 + jag ? 0x2F2A3F : d > 194 + jag ? 0x494258
+                   : h % 4 == 0 ? 0x544C68 : h % 7 == 0 ? 0x665C7C : 0x5C536E;
+      scCell(x, y, col);
+    }
+  static const int16_t CRACK[3][4] = { { 180, 260, 8, 1 }, { 280, 220, 7, -1 }, { 220, 340, 6, 1 } };
+  for (auto &c : CRACK)
+    for (int k = 0; k < c[2]; k++) scCell(c[0] + k * 4, c[1] + ((k / 2) % 2) * 4 * c[3], 0x3A3450);
+  tgCells(334, 372, 66, 38, 0x3A3450);  // the pool
+  tgCells(334, 374, 58, 30, 0x243452);
+  scCell(312, 364, 0x8FF0E0);
+  scRect(340, 380, 351, 383, 0x3A5A7A);
+  scCell(360, 368, 0x3FB8A8);
+  tgRock(104, 236, 26);
+  tgRock(372, 226, 24);
+  tgRock(156, 372, 22);
+  tgRock(300, 176, 16);
+  static const int16_t CR[4][2] = { { 52, 300 }, { 396, 296 }, { 248, 128 }, { 72, 196 } };
+  for (auto &c : CR) {
+    tgCells(c[0] + 10, c[1] + 20, 30, 16, 0x6A7894);  // its glow on the floor, then a cluster of three
+    scSprite(SPR_V2_CRYSTAL, 6, c[0] - 16, c[1] + 8, 4, SC_CRYSTAL_KEYS, 2);
+    scSprite(SPR_V2_CRYSTAL, 6, c[0] + 16, c[1] + 12, 4, SC_CRYSTAL_KEYS, 2);
+    scSprite(SPR_V2_CRYSTAL, 6, c[0], c[1], 4, SC_CRYSTAL_KEYS, 2);
+  }
+  static const int16_t GLINT[6][2] = { { 200, 220 }, { 280, 300 }, { 140, 300 }, { 252, 384 }, { 320, 248 }, { 180, 332 } };
+  for (int k = 0; k < 6; k++) scCell(GLINT[k][0], GLINT[k][1], k % 2 ? 0x8FF0E0 : 0x3FB8A8);
+}
+// the Mansion: its slate roof and two turrets from above under the night, a gravel drive to its door with a lamp
+// either side, a fenced graveyard, a bare tree and will-o'-wisps
+static void scYardMansion(int) {
+  for (int y = 0; y < V2_W; y += 4)
+    for (int x = 0; x < V2_W; x += 4) {
+      uint32_t h = tgHash(x / 8, y / 8);
+      scCell(x, y, h % 5 == 0 ? 0x23263A : h % 7 == 0 ? 0x34384E : 0x2A2E42);
+    }
+  for (int y = 176; y < V2_W; y += 4) {  // the drive, widening toward you
+    int w = 20 + (y - 176) / 12;
+    scRect(233 - w - 4, y, 233 + w + 3, y + 3, 0x3A3A50);
+    scRect(233 - w, y, 233 + w - 1, y + 3, (y / 4) % 5 ? 0x4A4A62 : 0x56566E);
+  }
+  // the roof: inked round, lit along its left by the moon, its ridge across, a chimney; the turrets as cones
+  scRect(124, 84, 343, 179, 0x0D0B20);
+  scRect(128, 88, 339, 175, 0x3D3262);
+  for (int y = 96; y < 176; y += 12) scRect(128, y, 339, y + 1, 0x342A55);
+  scRect(128, 128, 339, 131, 0x2C2448);
+  scRect(128, 88, 135, 175, 0x5A4C8A);
+  scRect(196, 96, 211, 111, 0x342A55);
+  scRect(200, 100, 207, 107, 0x141024);
+  for (int t = 0; t < 2; t++) {
+    int cx = t ? 332 : 136, cy = 100;
+    tgCells(cx, cy, 30, 30, 0x0D0B20);
+    tgCells(cx, cy, 26, 26, 0x2C2448);
+    tgCells(cx - 2, cy - 2, 18, 18, 0x3D3262);
+    tgCells(cx - 4, cy - 4, 10, 10, 0x4E4280);
+    tgCells(cx - 4, cy - 4, 4, 4, 0x7A6AA8);
+  }
+  for (int t = 0; t < 2; t++) {  // the lamps by the door, and their light on the drive
+    int lx = t ? 264 : 196;
+    tgCells(lx + 2, 196, 18, 12, 0x4A4234);
+    scRect(lx, 188, lx + 7, 195, 0x0D0B20);
+    scRect(lx + 2, 190, lx + 5, 193, 0xF0C04A);
+  }
+  // the graveyard: its iron fence, then the stones in two rows
+  const ScKey stone[2] = { { 'o', 0x0D0B20 }, { 's', 0x5A5F7C } };
+  scRect(320, 200, 427, 203, 0x0D0B20);
+  scRect(320, 324, 427, 327, 0x0D0B20);
+  scRect(320, 200, 323, 327, 0x0D0B20);
+  for (int x = 320; x <= 424; x += 16) {
+    scRect(x, 196, x + 3, 203, 0x0D0B20);
+    scRect(x, 320, x + 3, 331, 0x0D0B20);
+  }
+  static const int16_t ST[5][2] = { { 336, 216 }, { 376, 220 }, { 336, 268 }, { 376, 272 }, { 404, 244 } };
+  for (int i = 0; i < 5; i++) {
+    scRect(ST[i][0] + 4, ST[i][1] + 28, ST[i][0] + 27, ST[i][1] + 31, 0x141626);
+    scSprite(i == 2 ? SPR_V2_CROSS : SPR_V2_TOMB, 7, ST[i][0], ST[i][1], 4, stone, 2);
+  }
+  // the bare tree, as the home's (Fedor: from above, its boughs looked like a spider)
+  tgCells(76, 280, 26, 8, 0x1A1C2C);
+  const ScKey bare[1] = { { '1', 0x5A3E2A } };
+  scSprite(SPR_V2_BARE, 11, 52, 236, 4, bare, 1);
+  static const int16_t WISP[3][2] = { { 140, 332 }, { 300, 368 }, { 188, 236 } };
+  for (auto &w : WISP) {
+    tgCells(w[0], w[1], 12, 10, 0x3E2E5A);
+    scRect(w[0] - 4, w[1] - 4, w[0] + 3, w[1] + 3, 0xB070F0);
+    scCell(w[0] - 4, w[1] - 4, 0xE0B8FF);
+  }
+}
+static void scYardTop(int key) {  // key: zone * 4 + the time of day (the Cave and the Mansion look the same at every hour)
+  scScreen();
+  int zone = key / 4, tod = key % 4;
+  if (zone == Z_FOREST) scYardForest(tod);
+  else if (zone == Z_BEACH) scYardBeach(tod);
+  else if (zone == Z_CAVE) scYardCave(tod);
+  else if (zone == Z_MANSION) scYardMansion(tod);
+  else scYardField(tod);
+}
 struct TgWalker { float x, y; int16_t tx, ty; uint32_t rest; uint8_t act; };
 static TgWalker tgW[6];
 static int tgN = -1;
 static uint32_t tgLast = 0, tgRng = 0x2545F491;
 static uint32_t tgRand() { tgRng = tgRng * 1664525u + 1013904223u; return tgRng >> 8; }
-static bool tgFree(int x, int y) {  // where feet may go: on the lawn, clear of the house, the trees and the pond
+static uint8_t tgZone = Z_FIELD;
+static bool tgOut(int x, int y, int cx, int cy, int rx, int ry) {  // clear of an ellipse
+  float a = (x - cx) / (float)rx, b = (y - cy) / (float)ry;
+  return a * a + b * b >= 1;
+}
+static bool tgFree(int x, int y) {  // where feet may go, clear of the place's things
   int dx = x - 233, dy = y - 233;
   if (dx * dx + dy * dy > 180 * 180 || y < 196 || y > 392) return false;
-  if (x < 214 && y < 216) return false;  // (not standing in front of the house, hiding it)
-  float px = (x - 356) / 96.f, py = (y - 404) / 70.f;
-  if (px * px + py * py < 1) return false;
-  if ((x - 418) * (x - 418) + (y - 204) * (y - 204) < 62 * 62) return false;
-  if ((x - 46) * (x - 46) + (y - 304) * (y - 304) < 58 * 58) return false;
-  return true;
+  switch (tgZone) {
+    case Z_FOREST:  // in the clearing, round the log and the stump
+      return !tgOut(x, y, 233, 300, 154, 98) && tgOut(x, y, 338, 240, 64, 34) && tgOut(x, y, 126, 350, 44, 38);
+    case Z_BEACH:  // on the dry sand, round the palms
+      return y <= 340 && tgOut(x, y, 72, 228, 62, 54) && tgOut(x, y, 404, 248, 60, 54);
+    case Z_CAVE:  // inside the walls, round the pool, the rocks and the crystals
+      return dx * dx + (y - 240) * (y - 240) < 168 * 168 && tgOut(x, y, 334, 372, 94, 62) && tgOut(x, y, 104, 236, 50, 42) &&
+             tgOut(x, y, 372, 226, 48, 42) && tgOut(x, y, 156, 372, 46, 40) && tgOut(x, y, 62, 322, 54, 42) && tgOut(x, y, 406, 318, 54, 42);
+    case Z_MANSION:  // on the lawn and the drive, outside the graveyard, round the tree
+      return y >= 236 && !(x > 300 && y < 352) && tgOut(x, y, 72, 266, 52, 44);
+    default:  // the Field: on the lawn, not in front of the house, round the trees and the pond
+      return !(x < 214 && y < 216) && tgOut(x, y, 356, 404, 96, 70) && tgOut(x, y, 418, 204, 62, 62) && tgOut(x, y, 46, 304, 58, 58);
+  }
 }
 static void tgPick(int i, int m, bool place) {  // the roomiest of a few free spots: farthest from the others and their goals
   int bx = 233, by = 300, best = -1;
@@ -9411,8 +9650,11 @@ void renderYard() {
   PmdMon *mon[6];
   mon[0] = &pmd;
   for (int r = 0; r < m - 1; r++) mon[r + 1] = who[r] < 0 ? &visitPmd : &buddyPmd[who[r]];
-  if (tgN != m) {  // a new crowd: everyone somewhere on the lawn, yours by the path
+  uint8_t zone = gYardZone < ZONE_COUNT ? gYardZone : v2HomeZone();
+  if (zone >= ZONE_COUNT) zone = Z_FIELD;  // (the Meadow, with no Pokemon yet: there's no party then)
+  if (tgN != m || tgZone != zone) {  // a new crowd, or somewhere else: everyone somewhere free
     tgN = m;
+    tgZone = zone;
     tgLast = now;
     for (int i = 0; i < m; i++) tgW[i].tx = tgW[i].ty = -999;
     for (int i = 0; i < m; i++) {
@@ -9452,9 +9694,12 @@ void renderYard() {
     w.x = nx, w.y = ny;
     w.act = mon[i]->loaded ? tgWalkAct(*mon[i], dx, dy) : PMD_IDLE;
   }
-  v2Cached(920 + v2HourTod(), scYardTop, v2HourTod());
-  v2PetShadow(284, 330, 14);  // the beach ball, lying on the lawn
-  drawMap(SPR_TG_BALL, 9, 268, 304, 4, false);
+  int tod = zone == Z_CAVE || zone == Z_MANSION ? 0 : v2HourTod();
+  v2Cached(920 + zone * 4 + tod, scYardTop, zone * 4 + tod);
+  if (tgZone == Z_BEACH) {  // the beach ball, lying by the towel
+    v2PetShadow(232, 332, 18);
+    drawMap(SPR_TG_BALL, 12, 208, 288, 4, false);
+  }
   int order[6];
   for (int i = 0; i < m; i++) order[i] = i;
   for (int i = 1; i < m; i++)
