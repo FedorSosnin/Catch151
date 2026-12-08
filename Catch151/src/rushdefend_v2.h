@@ -453,6 +453,26 @@ static void rdBtnName(const char *name, const RdBox &b, uint16_t col) {
       return;
     }
   }
+  if (G_SHARP && b.h >= 48) {  // (the pixel grid, sharp: no 1 px letters; the word on two lines, where it parts)
+    static const struct { const char *w; uint8_t at; bool dash; } SPLIT[] = {
+      { "BONEMERANG", 4, false }, { "CRABHAMMER", 4, false }, { "DOUBLESLAP", 6, false }, { "EARTHQUAKE", 5, false },
+      { "FLAMETHROWER", 5, false }, { "SOLARBEAM", 5, false }, { "THUNDERPUNCH", 7, false }, { "THUNDERSHOCK", 7, false },
+      { "WATERFALL", 5, false }, { "TWINEEDLE", 4, true }, { "CONFUSION", 3, true }, { "CONSTRICT", 3, true },
+      { "SUBMISSION", 3, true }, { "BLIZZARD", 4, true }, { "STRUGGLE", 5, true }, { "HEADBUTT", 4, false }, { "VICEGRIP", 4, false },
+    };
+    int n = (int)strlen(name), at = n / 2;
+    bool dash = true;
+    for (auto &sp : SPLIT)
+      if (!strcmp(name, sp.w)) at = sp.at, dash = sp.dash;
+    char a[20], c[20];
+    snprintf(a, sizeof(a), "%.*s%s", at, name, dash ? "-" : "");
+    snprintf(c, sizeof(c), "%s", name + at);
+    setCur(cx - textW(a, 2) / 2, cy - 17);
+    printT(a);
+    setCur(cx - textW(c, 2) / 2, cy + 3);
+    printT(c);
+    return;
+  }
   setSize(1);
   setCur(cx - textW(name, 1) / 2, cy - 4);
   printT(name);

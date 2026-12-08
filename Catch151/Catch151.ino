@@ -4468,7 +4468,9 @@ void drawVisitor(uint32_t now) {
   if (walk) act = PMD_WALKD;
   int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
   v2PetShadow(x, gy - 4 + v2Bob, 30);
+  gPmdCeil = 112;  // (GRID 15: as the buddies)
   drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyOthersScale(n));
+  gPmdCeil = -1;
   if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
@@ -10561,6 +10563,8 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   while (s > 2 && (a.base > a.top ? a.base - a.top : a.h) * s > 250) s--;  // V2: by what it draws, not its box
   if (gPmdForceScale) s = gPmdForceScale;
   if (gGrid) s = 4;  // the pixel grid: every Pokemon at 4 (the 2 px grid: twice its pixels, Scale2x; grid_v2.h)
+  if (gGrid >= 6 && maxS <= 2 && gPmdCeil < 0) s = 2;    // (sharp: a game's piece asked for small stays at 2...)
+  else if (gGrid >= 6 && maxS >= 6 && sBase >= 6) s = 8;  // (...and a showcase that was 6 to 8 is 8: two cells a pixel)
   if (gGrid == 14 && a.base > a.top && a.base - a.top > 32) s = 2;  // (GRID 14: the 13 tallest at 2, to fit)
   uint8_t fi = pmdFrameAt(a, t, loop);
   const uint8_t *fr = a.data + (uint32_t)fi * a.w * a.h;
@@ -10850,6 +10854,11 @@ bool closeHit(int16_t x, int16_t y) { return closeHitAt(x, y, CLOSE_Y); }
 
 // draws an n x n pixel map, scaled; silhouette=true paints it in ink
 void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette) {
+  if (gGrid >= 6 && (s == 3 || s == 5)) {  // (the pixel grid, sharp: drawn at 3 or 5, it's 4 on the world's grid, round
+                                           // the same middle: the surfboard, a rock, the party balloons...)
+    x += n * s / 2 - n * 2, y += n * s / 2 - n * 2, s = 4;
+    x = SNAP4(x + 2), y = SNAP4(y + 2);
+  }
   x = SNAP2(x);  // sharp on the Knomi
   y = SNAP2(y);
   for (int r = 0; r < n; r++) {
