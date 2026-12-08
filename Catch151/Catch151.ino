@@ -9234,6 +9234,46 @@ static const char *const SPR_TG_BALL[12] = {  // a beach ball: red, blue and yel
   "..kkbssskk..",
   "....kkkk....",
 };
+// each place's ball in the yard (the Beach has the beach ball): a soccer ball in the Forest and the Cave
+static const char *const SPR_TG_SOCCER[11] = {
+  "...kkkkk...",
+  ".kkwwwwwkk.",
+  ".kkkwwwkkk.",
+  "kkkwwkwwkkk",
+  "kwwwkkkwwwk",
+  "kwwwkkkwwsk",
+  "kwwwwwwwwsk",
+  "kkkwwwwwskk",
+  ".kkwwkwskk.",
+  ".kkwkkkskk.",
+  "...kkkkk...",
+};
+static const char *const SPR_TG_BASKET[11] = {  // a basketball at the Mansion
+  "...kkkkk...",
+  ".kkookookk.",
+  ".kCookoOCk.",
+  "kooCokoCoOk",
+  "kooCokoCoOk",
+  "kkkkkkkkkkk",
+  "kooCokoCOOk",
+  "kooCokoCOOk",
+  ".kCookOOCk.",
+  ".kkookOOkk.",
+  "...kkkkk...",
+};
+static const char *const SPR_TG_VOLLEY[11] = {  // a volleyball in the Field: yellow, white and blue swirls
+  "...kkkkk...",
+  ".kkfffffkk.",
+  ".kwwwffffk.",
+  "kwwwwwffffk",
+  "kwwwwwffffk",
+  "kwwwvffffvk",
+  "kwwvvvffvvk",
+  "kwwvvvvvvvk",
+  ".kwwvvvvvk.",
+  ".kkwvvvvkk.",
+  "...kkkkk...",
+};
 void renderTogether() {
   uint32_t now = millis();
   int8_t who[BUDDY_MAX + 1];
@@ -9589,6 +9629,15 @@ static int tgN = -1;
 static uint32_t tgLast = 0, tgRng = 0x2545F491;
 static uint32_t tgRand() { tgRng = tgRng * 1664525u + 1013904223u; return tgRng >> 8; }
 static uint8_t tgZone = Z_FIELD;
+// the ball game: every few seconds whoever is nearest goes to the ball and passes it round, everyone taking turns, a
+// few passes, then it lies where it stopped. Each ball plays its own way (TB_*)
+enum { TB_ROLL, TB_LOB, TB_BOUNCE, TB_VOLLEY, TB_DROP, TB_STILL = 255 };
+static float tbX = -1, tbY, tbZ, tbSX, tbSY, tbSZ, tbEX, tbEY, tbEZ;  // on the ground at (x, y), z up; a flight's ends
+static uint32_t tbT0, tbDur, tbNext, tbHold, tbHad[6], tbKick[6];
+static uint8_t tbFl = TB_STILL, tbLeft;  // the flight under way; the passes left in this game
+static int8_t tbBy = -1, tbTo = -1;  // who plays it next, and to whom
+static uint8_t tbStyle() { return tgZone == Z_BEACH ? TB_LOB : tgZone == Z_MANSION ? TB_BOUNCE : tgZone == Z_FIELD ? TB_VOLLEY : TB_ROLL; }
+static int tbHeldZ() { return tbStyle() == TB_VOLLEY ? 40 : tbStyle() == TB_BOUNCE ? 28 : 0; }  // where it's played: head, chest, feet
 static bool tgOut(int x, int y, int cx, int cy, int rx, int ry) {  // clear of an ellipse
   float a = (x - cx) / (float)rx, b = (y - cy) / (float)ry;
   return a * a + b * b >= 1;
@@ -9625,6 +9674,10 @@ static void tgPick(int i, int m, bool place) {  // the roomiest of a few free sp
         if (b < room) room = b;
       }
     }
+    if (tbX >= 0) {  // and the ball
+      int c = (x - (int)tbX) * (x - (int)tbX) + (y - (int)tbY) * (y - (int)tbY);
+      if (c < room) room = c;
+    }
     if (room > best) best = room, bx = x, by = y;
   }
   tgW[i].tx = bx, tgW[i].ty = by;
@@ -9643,6 +9696,108 @@ static uint8_t tgWalkAct(PmdMon &m, float dx, float dy) {  // the walk facing wh
   if (m.has(a)) return a;
   return m.has(PMD_WALKD) ? PMD_WALKD : PMD_IDLE;
 }
+static void tbFly(float ex, float ey, float ez, uint8_t fl, uint32_t now) {  // the ball sets off from where it is
+  static const float SPD[4] = { 0.17f, 0.11f, 0.18f, 0.13f };  // px a ms: roll, lob, bounce, volley
+  float d = sqrtf((ex - tbX) * (ex - tbX) + (ey - tbY) * (ey - tbY));
+  tbSX = tbX, tbSY = tbY, tbSZ = tbZ, tbEX = ex, tbEY = ey, tbEZ = ez, tbFl = fl, tbT0 = now;
+  tbDur = fl == TB_DROP ? 700 : 300 + (uint32_t)(d / SPD[fl]);
+}
+static bool tbStep(uint32_t now) {  // along its flight; true the moment it gets there
+  if (tbFl == TB_STILL) return false;
+  float f = (now - tbT0) / (float)tbDur;
+  if (f > 1) f = 1;
+  float g = f, z = 0, d = sqrtf((tbEX - tbSX) * (tbEX - tbSX) + (tbEY - tbSY) * (tbEY - tbSY));
+  switch (tbFl) {
+    case TB_ROLL:  // a low kick: one skip, then it rolls to a stop
+      g = 1 - (1 - f) * (1 - f);
+      z = tbSZ * (1 - f) + (f < 0.4f ? 14 * sinf(3.14159f * f / 0.4f) : f < 0.65f ? 5 * sinf(3.14159f * (f - 0.4f) / 0.25f) : 0);
+      break;
+    case TB_LOB:  // high and floaty, then one little bounce
+      if (f < 0.8f) {
+        float u = f / 0.8f;
+        g = 0.88f * u, z = tbSZ * (1 - u) + (50 + d * 0.2f) * 4 * u * (1 - u);
+      } else {
+        float v = (f - 0.8f) / 0.2f;
+        g = 0.88f + 0.12f * v, z = 48 * v * (1 - v);
+      }
+      break;
+    case TB_BOUNCE:  // a bounce pass, chest to chest
+      if (f < 0.5f) { float u = f / 0.5f; z = tbSZ * (1 - u) + 16 * u * (1 - u); }
+      else { float v = (f - 0.5f) / 0.5f; z = tbEZ * v + 40 * v * (1 - v); }
+      break;
+    case TB_VOLLEY:  // up high, and played before it lands
+      z = tbSZ * (1 - f) + tbEZ * f + fminf(100, 60 + d * 0.2f) * 4 * f * (1 - f);
+      break;
+    default:  // TB_DROP: it falls, bounces twice and lies there
+      if (f < 0.45f) { float u = f / 0.45f; z = tbSZ * (1 - u * u); }
+      else if (f < 0.78f) { float v = (f - 0.45f) / 0.33f; z = tbSZ * 1.4f * v * (1 - v); }
+      else { float w = (f - 0.78f) / 0.22f; z = tbSZ * 0.48f * w * (1 - w); }
+  }
+  tbX = tbSX + (tbEX - tbSX) * g, tbY = tbSY + (tbEY - tbSY) * g, tbZ = z;
+  if (f < 1) return false;
+  tbZ = tbFl == TB_DROP ? 0 : tbEZ;
+  tbFl = TB_STILL;
+  return true;
+}
+static void tbSpot(int to, float &px, float &py) {  // where to stand to play it on to 'to': just behind the ball
+  float bx = tbFl == TB_STILL ? tbX : tbEX, by = tbFl == TB_STILL ? tbY : tbEY;
+  float vx = tgW[to].x - bx, vy = tgW[to].y - by, l = sqrtf(vx * vx + vy * vy);
+  if (l < 1) vx = 1, vy = 0, l = 1;
+  px = bx - vx / l * 30, py = by - vy / l * 22;
+}
+static int tbChoose(int a, int b, int m) {  // whose turn: not a (who'll have it), nor b (who passed it) if there's anyone else;
+  int best = -1;                            // the one who's waited longest, give or take
+  uint32_t bs = 0xFFFFFFFF;
+  for (int j = 0; j < m; j++) {
+    if (j == a || (j == b && m > 2)) continue;
+    uint32_t s = tbHad[j] + tgRand() % 1500;
+    if (s < bs) bs = s, best = j;
+  }
+  return best;
+}
+static void tbOpen(int i, int m, uint32_t now) {  // the one it's for gets into space (90 to 170 px from the ball, away
+  float bx = tbFl == TB_STILL ? tbX : tbEX, by = tbFl == TB_STILL ? tbY : tbEY;  // from the rest), then watches for it
+  float d0 = sqrtf((tgW[i].x - bx) * (tgW[i].x - bx) + (tgW[i].y - by) * (tgW[i].y - by));
+  tgW[i].rest = now + 60000;
+  tgW[i].act = PMD_IDLE;
+  tgW[i].tx = (int16_t)tgW[i].x, tgW[i].ty = (int16_t)tgW[i].y;
+  if (d0 >= 90 && d0 <= 170) return;
+  int best = -1;
+  for (int tries = 0; tries < 40; tries++) {
+    int x = 56 + tgRand() % 355, y = 196 + tgRand() % 197;
+    float d = sqrtf((x - bx) * (x - bx) + (y - by) * (y - by));
+    if (d < 90 || d > 170 || !tgFree(x, y)) continue;
+    int room = 1 << 30;
+    for (int j = 0; j < m; j++) {
+      if (j == i) continue;
+      int a = (x - (int)tgW[j].x) * (x - (int)tgW[j].x) + (y - (int)tgW[j].y) * (y - (int)tgW[j].y);
+      if (a < room) room = a;
+    }
+    if (room > best) best = room, tgW[i].tx = x, tgW[i].ty = y;
+  }
+}
+static void tbPass(int m, uint32_t now) {  // tbBy plays it to tbTo: it lands just in front of them
+  int by = tbBy, to = tbTo;
+  float ux = tbX - tgW[to].x, uy = tbY - tgW[to].y, l = sqrtf(ux * ux + uy * uy);
+  if (l < 1) ux = 1, uy = 0, l = 1;
+  float ex = tgW[to].x + ux / l * 30, ey = tgW[to].y + uy / l * 22, cx = ex - 233, cy = ey - 233, r = sqrtf(cx * cx + cy * cy);
+  if (r > 170) ex = 233 + cx * 170 / r, ey = 233 + cy * 170 / r;
+  tbFly(ex, ey, tbHeldZ(), tbStyle(), now);
+  tbKick[by] = tbHad[by] = now;
+  tgW[by].rest = now + 900 + tgRand() % 900;  // a moment watching it go, then off for a stroll
+  tgW[by].act = PMD_IDLE;
+  tgPick(by, m, false);
+  if (--tbLeft) {
+    tbBy = to;
+    tbTo = tbChoose(to, by, m);
+    tbOpen(tbTo, m, now);
+  } else {  // the last pass: it lands, and they leave it there
+    tgW[to].rest = now + tbDur + 800;
+    tgPick(to, m, false);
+    tbBy = tbTo = -1;
+    tbNext = now + tbDur + 4000 + tgRand() % 4000;
+  }
+}
 void renderYard() {
   uint32_t now = millis();
   int8_t who[BUDDY_MAX + 1];
@@ -9656,6 +9811,9 @@ void renderYard() {
     tgN = m;
     tgZone = zone;
     tgLast = now;
+    tbFl = TB_STILL, tbBy = tbTo = -1, tbZ = 0, tbNext = now + 1500;  // the ball first, near the middle (on the Beach
+    tbX = zone == Z_BEACH ? 232 : 233, tbY = zone == Z_BEACH ? 336 : 330;  // by the towel), and everyone round it
+    for (int i = 0; i < 6; i++) tbHad[i] = tbKick[i] = 0;
     for (int i = 0; i < m; i++) tgW[i].tx = tgW[i].ty = -999;
     for (int i = 0; i < m; i++) {
       tgPick(i, m, true);
@@ -9666,8 +9824,62 @@ void renderYard() {
   uint32_t dt = now - tgLast;
   if (dt > 120) dt = 120;
   tgLast = now;
+  uint8_t fl = tbFl;
+  if (tbStep(now) && fl != TB_DROP) {  // the ball got there: played on, held a moment, or (missed) it drops
+    bool there = false;
+    if (tbBy >= 0) {
+      float px, py;
+      tbSpot(tbTo, px, py);
+      there = (tgW[tbBy].x - px) * (tgW[tbBy].x - px) + (tgW[tbBy].y - py) * (tgW[tbBy].y - py) < 10 * 10;
+    }
+    uint8_t st = tbStyle();
+    if (st == TB_VOLLEY || st == TB_BOUNCE) {
+      if (there) tbHold = now + (st == TB_BOUNCE ? 350 : 0);
+      else tbFly(tbX, tbY, 0, TB_DROP, now);
+    } else tbHold = now + 150;
+  }
+  if (tbBy < 0 && tbFl == TB_STILL && m >= 2 && (int32_t)(now - tbNext) >= 0) {  // a game: the nearest goes for the ball
+    int k = 0;
+    float kd = 1e9f;
+    for (int j = 0; j < m; j++) {
+      float a = tgW[j].x - tbX, b = tgW[j].y - tbY;
+      if (a * a + b * b < kd) kd = a * a + b * b, k = j;
+    }
+    tbBy = k;
+    tbTo = tbChoose(k, -1, m);
+    tbLeft = 4 + tgRand() % 4;
+    tbOpen(tbTo, m, now);
+  }
   for (int i = 0; i < m; i++) {  // a stroll, a rest, another stroll: about 40 px a second
     TgWalker &w = tgW[i];
+    if (i == tbBy) {  // off to the ball, at a trot; there, it's played on when it's down (or held a moment)
+      float px, py;
+      tbSpot(tbTo, px, py);
+      float dx = px - w.x, dy = py - w.y, d = sqrtf(dx * dx + dy * dy);
+      if (d < 3) {
+        w.act = PMD_IDLE;
+        float ox = tgW[tbTo].tx - tgW[tbTo].x, oy = tgW[tbTo].ty - tgW[tbTo].y;
+        if (tbFl == TB_STILL && (int32_t)(now - tbHold) >= 0 && ox * ox + oy * oy < 9) tbPass(m, now);  // (once they're open)
+      } else {
+        float step = 0.075f * dt;
+        if (step > d) step = d;
+        w.x += dx / d * step, w.y += dy / d * step;
+        w.act = mon[i]->loaded ? tgWalkAct(*mon[i], dx, dy) : PMD_IDLE;
+      }
+      continue;
+    }
+    if (i == tbTo) {  // getting into space for it, then watching for it
+      float dx = w.tx - w.x, dy = w.ty - w.y, d = sqrtf(dx * dx + dy * dy);
+      if (d < 3) {
+        w.x = w.tx, w.y = w.ty, w.act = PMD_IDLE;
+      } else {
+        float step = 0.06f * dt;
+        if (step > d) step = d;
+        w.x += dx / d * step, w.y += dy / d * step;
+        w.act = mon[i]->loaded ? tgWalkAct(*mon[i], dx, dy) : PMD_IDLE;
+      }
+      continue;
+    }
     if ((int32_t)(now - w.rest) < 0) continue;
     float dx = w.tx - w.x, dy = w.ty - w.y, d = sqrtf(dx * dx + dy * dy);
     if (d < 3) {
@@ -9685,6 +9897,10 @@ void renderYard() {
       float ax = nx - tgW[j].x, ay = (ny - tgW[j].y) * 1.6f, bx = w.x - tgW[j].x, by = (w.y - tgW[j].y) * 1.6f;
       bump = ax * ax + ay * ay < 68 * 68 && ax * ax + ay * ay < bx * bx + by * by;
     }
+    if (!bump && tbFl == TB_STILL && tbZ < 1) {  // and round the ball lying there
+      float ax = nx - tbX, ay = (ny - tbY) * 1.6f, bx = w.x - tbX, by = (w.y - tbY) * 1.6f;
+      bump = ax * ax + ay * ay < 40 * 40 && ax * ax + ay * ay < bx * bx + by * by;
+    }
     if (bump) {
       w.act = PMD_IDLE;
       w.rest = now + 700 + tgRand() % 1200;
@@ -9696,21 +9912,28 @@ void renderYard() {
   }
   int tod = zone == Z_CAVE || zone == Z_MANSION ? 0 : v2HourTod();
   v2Cached(920 + zone * 4 + tod, scYardTop, zone * 4 + tod);
-  if (tgZone == Z_BEACH) {  // the beach ball, lying by the towel
-    v2PetShadow(232, 332, 18);
-    drawMap(SPR_TG_BALL, 12, 208, 288, 4, false);
-  }
-  int order[6];
-  for (int i = 0; i < m; i++) order[i] = i;
-  for (int i = 1; i < m; i++)
-    for (int k = i; k > 0 && tgW[order[k - 1]].y > tgW[order[k]].y; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
-  for (int q = 0; q < m; q++) {
+  const char *const *bm = zone == Z_BEACH ? SPR_TG_BALL : zone == Z_MANSION ? SPR_TG_BASKET : zone == Z_FIELD ? SPR_TG_VOLLEY : SPR_TG_SOCCER;
+  int bn = zone == Z_BEACH ? 12 : 11, sr = bn * 2 - 6 - (int)tbZ / 10;
+  v2PetShadow(SNAP4((int)tbX + 2), (int)tbY - 4, sr < 8 ? 8 : sr);  // the ball's shadow, smaller the higher it is
+  int order[7];  // everyone and the ball (m), nearest last; the ball over everyone while it's up high
+  for (int i = 0; i <= m; i++) order[i] = i;
+  auto key = [&](int i) { return i == m ? (tbZ > 30 ? 1e9f : tbY) : tgW[i].y; };
+  for (int i = 1; i <= m; i++)
+    for (int k = i; k > 0 && key(order[k - 1]) > key(order[k]); k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
+  for (int q = 0; q <= m; q++) {
     int i = order[q];
+    if (i == m) {
+      drawMap(bm, bn, SNAP4((int)tbX - bn * 2 + 2), SNAP4((int)tbY - bn * 4 - (int)tbZ + 2), 4, false);
+      continue;
+    }
     if (!mon[i]->loaded) continue;
     int x = (int)tgW[i].x, y = (int)tgW[i].y;
+    uint8_t act = tgW[i].act;
+    uint32_t t = now + i * 137;
+    if (now - tbKick[i] < 450 && mon[i]->has(PMD_HOP)) act = PMD_HOP, t = now - tbKick[i];  // a little hop as it plays it
     v2PetShadow(SNAP4(x + 2), y - 4, 26);
     gPmdCeil = 72;
-    drawPmdActM(*mon[i], tgW[i].act, x, y, now + i * 137, true, false, 4);
+    drawPmdActM(*mon[i], act, x, y, t, true, false, 4);
     gPmdCeil = -1;
   }
   v2Sign("PLAYING TOGETHER");
