@@ -3602,6 +3602,7 @@ static void v2PartyBadge() {
   gfx->setTextColor(UI_WHITE);
   setCur(tx + 7, ty + 4);
   printT(b);
+  if (gPartyLook == 5 && partyOthers() > 1) v2CountBadge(x + 24, y - 24, partyOthers());  // MOCKUP: how many are here
 }
 
 // the release question's EVOLVE, while it can (V2_HEVO_*): the home's button, breathing as it does, in a white box

@@ -693,6 +693,8 @@ bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (t
 uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1 never taller than yours, 2 yours the only
                              // big one, 3 a back row, 4 two at a time (console PARTYLOOK n)
 bool gVisit5 = false;        // MOCKUP: the visitor stays with four buddies (console PARTY5 1)
+// (look 5: one at full size on the left of yours, the rest behind the balloons, which open them playing together)
+int partyOthers();           // (MOCKUP: the balloons' count, menus_v2.h)
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -4468,7 +4470,7 @@ void drawVisitor(uint32_t now) {
   drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyGridOf(visitPmd, n));
   }
   gPmdCeil = -1;
-  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);
+  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook == 5 ? 152 : 286, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
     snprintf(b, sizeof(b), T(S_VISIT_BYE_FMT), dexName(visitDex));
@@ -9010,7 +9012,7 @@ void drawBuddyPet(uint32_t now) {
     drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyGridOf(buddyPmd[i], n));
     gPmdCeil = -1;
   }
-  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);  // they get along
+  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook == 5 ? 152 : 286, PET_GROUND - 150, 1, false);  // they get along
 }
 
 // Party Boost in wild battles and the dungeon (not between buddies: both sides would have it)
@@ -9208,10 +9210,79 @@ bool partyPillAt(int16_t x, int16_t y) {
   return partyPillShown() && dx * dx + dy * dy <= (V2_PB_R + 8) * (V2_PB_R + 8);
 }
 
+// MOCKUP (round ten, Fedor: "if there are more, we can make the balloons a button and have a visitors screen where all
+// of them are playing together"): the balloons open everyone at home out in the meadow, tossing a beach ball round
+static const char *const SPR_TG_BALL[9] = {
+  "..kkkkk..",
+  ".krrwbbk.",
+  "krrrwbbbk",
+  "krrrwbbbk",
+  "kwwwwwwwk",
+  "kfffwvvvk",
+  "kfffwvvvk",
+  ".kffwvvk.",
+  "..kkkkk..",
+};
+void renderTogether() {
+  uint32_t now = millis();
+  int8_t who[BUDDY_MAX + 1];
+  int n = partyFriends(who), m = n + 1 > 6 ? 6 : n + 1;
+  static const int16_t SLOT[5][6][2] = {  // feet, yours first (front and centre), then round the ring
+    { { 300, 356 }, { 166, 356 } },
+    { { 233, 362 }, { 100, 292 }, { 366, 292 } },
+    { { 233, 362 }, { 90, 300 }, { 233, 214 }, { 376, 300 } },
+    { { 233, 362 }, { 110, 362 }, { 170, 250 }, { 296, 250 }, { 356, 362 } },  // (two rows: a big one in front
+    { { 233, 362 }, { 110, 362 }, { 110, 250 }, { 233, 250 }, { 356, 250 }, { 356, 362 } },  //  still clears the back)
+  };
+  const int16_t (*sl)[2] = SLOT[m - 2];
+  PmdMon *mon[6];
+  mon[0] = &pmd;
+  for (int r = 0; r < m - 1; r++) mon[r + 1] = who[r] < 0 ? &visitPmd : &buddyPmd[who[r]];
+  v2DrawScene(Z_MEADOW, v2HourTod());  // out in the meadow (no house)
+  // the ball: thrown round the ring every P ms (five: a star), the catcher hopping as it lands
+  const uint32_t P = 1500;
+  const int step = m == 5 ? 2 : 1;
+  uint32_t j = now / P;
+  float f = (now % P) / (float)P;
+  int a = (int)((j * step) % m), b = (int)(((j + 1) * step) % m);
+  int hand[6];
+  for (int i = 0; i < m; i++) {
+    int tall = mon[i]->loaded ? pmdTall4(*mon[i]) : 80;
+    if (tall > 150) tall = 150;
+    hand[i] = sl[i][1] - tall * 6 / 10;
+  }
+  int order[6];
+  for (int i = 0; i < m; i++) order[i] = i;
+  for (int i = 1; i < m; i++)
+    for (int k = i; k > 0 && sl[order[k - 1]][1] > sl[order[k]][1]; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
+  float bx = sl[a][0] + (sl[b][0] - sl[a][0]) * f, by = hand[a] + (hand[b] - hand[a]) * f - 90 * 4 * f * (1 - f);
+  float gy = sl[a][1] + (sl[b][1] - sl[a][1]) * f;
+  for (int q = 0; q < m; q++) {
+    int i = order[q];
+    PmdMon &pm = *mon[i];
+    if (!pm.loaded) continue;
+    v2PetShadow(sl[i][0], sl[i][1] - 4, 30);
+    uint8_t act = PMD_IDLE;
+    if (((i == b && f > 0.7f) || (i == a && f < 0.2f)) && pm.has(PMD_HOP)) act = PMD_HOP;
+    gPmdCeil = 72;  // (under the sign)
+    drawPmdActM(pm, act, sl[i][0], sl[i][1], act == PMD_HOP ? now % P : now + i * 700, true, false, 4);
+    gPmdCeil = -1;
+  }
+  v2PetShadow(SNAP4((int)bx + 2), (int)gy - 4, 12);
+  drawMap(SPR_TG_BALL, 9, SNAP4((int)bx - 18 + 2), SNAP4((int)by - 18 + 2), 4, false);
+  v2Sign("PLAYING TOGETHER");
+  v2CloseX();
+}
+
 void renderParty() {
   int8_t who[BUDDY_MAX + 1];
   int n = partyFriends(who);
   if (!n) { partyOpen = false; return; }  // everyone left
+  if (gPartyLook == 5 && !partyVisitor) {  // MOCKUP
+    renderTogether();
+    gfx->flush();
+    return;
+  }
   gfx->fillScreen(UI_BG_DAY);  // to the edge: no black ring
   if (partyVisitor && !visitorHere()) {  // it left meanwhile
     partyVisitor = false;
@@ -10643,6 +10714,7 @@ int pmdTall4(PmdMon &m) {
 }
 // MOCKUP: a visitor's grid by the look: 1 and 4 at 4 unless it would stand taller than yours (then 2); 2 and 3 always 2
 uint8_t partyGridOf(PmdMon &m, int n) {
+  if (gPartyLook == 5) return 4;  // full size
   if (gPartyLook == 1 || gPartyLook == 4) {
     if (gPartyLook == 1 && n > 2) return 2;
     return pmdTall4(m) > pmdTall4(pmd) + 8 ? 2 : 4;
@@ -10652,6 +10724,7 @@ uint8_t partyGridOf(PmdMon &m, int n) {
 }
 // MOCKUP: where the k-th of n others stands, and how far up the hill (3: a row behind yours)
 int partyLookX(int n, int k) {
+  if (gPartyLook == 5) return 110;  // the one shown, left of yours
   if (gPartyLook == 3) {
     static const int16_t B1[] = { 330 }, B2[] = { 128, 338 }, B3[] = { 96, 166, 338 }, B4[] = { 88, 156, 310, 378 },
                          B5[] = { 70, 132, 194, 334, 396 };
@@ -10666,7 +10739,7 @@ int partyLookX(int n, int k) {
   return partyBuddyX(n, k);
 }
 int partyLookUp() { return gPartyLook == 3 ? 44 : 0; }
-bool partyLookShown(int n, int k) { return gPartyLook != 4 || k <= 2; }  // 4: the first two (they'd take turns)
+bool partyLookShown(int n, int k) { return gPartyLook == 5 ? k == 1 : gPartyLook != 4 || k <= 2; }  // 5: the first  // 4: the first two (they'd take turns)
 uint8_t partyOthersScale(int n) {
   uint8_t s = partyScale(n, false), mine = partyMineScale(n);
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
@@ -10746,6 +10819,7 @@ void drawPetPMD() {
   }
 
   int n = partyOthers();
+  if (gPartyLook == 5 && n > 1) n = 1;  // MOCKUP: yours as with one beside it
   int px = n ? PARTY_MINE_X : (int)beh.x;
   if (n) gPmdForceScale = partyMineScale(n);
   int shRx = n ? 30 : 42;  // V2: a soft shadow on the grass under it...
