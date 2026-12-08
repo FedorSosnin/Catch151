@@ -1578,11 +1578,11 @@ static void v2ZoneBack(uint8_t zone) {
 // TV. Pokemon blue and red were gameboy games and that screen has a distinct color. The cartridges would also make
 // more sense"; it was an old TV with snow) -----
 // A Game Boy filling the round screen, close up: its grey body, the dark bezel with the two coloured lines and the
-// red power light (on), the big olive screen with its dot matrix faint on it, and at the bottom the D-pad and the A and B
-// buttons either side of the X. Painted once and kept (the TV's snow, new every second, is gone). On its screen, the
-// cartridges in the colours the games came in, each label a little picture from its game: its colours and a
-// starter, quick to draw (they were the games' own scenes at half size, and opening took seconds on the Knomi).
-// One tap on a cartridge starts its game, as V1's windows did.
+// red power light (on), the big olive screen with its dot matrix faint on it, and the plain grey body below it. Painted
+// once and kept (the TV's snow, new every second, is gone). On its screen, the cartridges in the colours the games came
+// in, each label a little picture from its game: its colours and a starter, quick to draw (they were the games' own
+// scenes at half size, and opening took seconds on the Knomi). One tap on a cartridge starts its game, as V1's windows
+// did.
 #define V2_GB_X0 40  // its screen: the cartridges sit inside it, 11 px in at least (Fedor: "so they sit in the screen
 #define V2_GB_Y0 84  // and not over top of it")
 #define V2_GB_X1 426
@@ -1624,21 +1624,8 @@ static void v2PaintGb(int) {
   for (int x = V2_GB_X0; x < V2_GB_X1; x += 4) gRect(x + 2, V2_GB_Y0, 2, V2_GB_Y1 - V2_GB_Y0, dot);
   gRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, 4, sh);
   gRect(V2_GB_X0, V2_GB_Y0, 4, V2_GB_Y1 - V2_GB_Y0, sh);
-  // the D-pad, the A and B buttons, down at the rim either side of the X, the round screen's edge cutting them, so
-  // they read as the Game Boy's and not as buttons to press (Fedor)
-  const uint16_t pad = sc565(0x2C2C3A), padL = sc565(0x4A4A5C);
-  gFillRR(126, 458, 48, 16, 3, pad);  // (further off: "I find them a bit distracting", Fedor; only the
-  gFillRR(142, 442, 16, 48, 3, pad);  // D-pad's top shows)
-  gRect(142, 442, 16, 4, padL);
-  gRect(126, 458, 4, 16, padL);
-  gFillCircle(150, 466, 4, padL);
-  const uint16_t btn = sc565(0xB83A78), btnD = sc565(0x7E2452), btnL = sc565(0xE070A8);
-  static const int16_t AB[2][2] = { { 314, 472 }, { 350, 454 } };
-  for (auto &b : AB) {
-    gFillCircle(b[0], b[1] + 2, 15, btnD);
-    gFillCircle(b[0], b[1], 14, btn);
-    gRect(b[0] - 6, b[1] - 10, 6, 4, btnL);
-  }
+  // (no D-pad or A and B buttons down at the rim any more: Fedor, 2026-12-08, "lose the dpad and buttons at the bottom
+  // of the background of the games selection")
 }
 // a cartridge's title in capitals on up to three lines, each no wider than its label: broken at a line break
 // in the title ("\n"), or at the space nearest the middle, or where two joined words meet ("Poke" "Dungeon"),
@@ -1942,7 +1929,9 @@ static void v2PaintPlayLabels() {
 #define V2_CARTS 10
 #define V2_CARTS_PAGE 4
 #define V2_CART_PAGES ((V2_CARTS + V2_CARTS_PAGE - 1) / V2_CARTS_PAGE)
-static const int16_t V2_CART_XY[V2_CARTS_PAGE][2] = { { 106, 96 }, { 254, 96 }, { 106, 238 }, { 254, 238 } };
+// (the pixel grid: the rows 148 px apart, not 142: a cartridge's 5 px cells snap out to whole 2 px ones, which closed the
+// 2 px between the rows; Fedor: "We need a small gap between those game carts". Now 6 px, the page line still clear)
+static const int16_t V2_CART_XY[V2_CARTS_PAGE][2] = { { 106, 92 }, { 254, 92 }, { 106, 240 }, { 254, 240 } };
 static const uint8_t V2_CART_GAME[V2_CARTS] = { 0, 1, 2, 4, 3, 5, 6, 7, 8, 9 };  // V1's games in the cartridges' order (Berry Drop, Who's That?, Rock Hopper, PikaSurf, Dungeon Crawler, Reel Fishing, Pinball, BerryMatch, Pic Snap)
 static const uint8_t V2_CART_LBL[V2_CARTS] = { 0, 1, 2, 3, 4, 8, 9, 10, 11, 12 };   // each one's label picture (v2Lbl: 5..7 are Play together's)
 // the colours the games came in: Green, Silver, Red, Yellow, Blue; Play together's Gold, Crystal, Yellow
