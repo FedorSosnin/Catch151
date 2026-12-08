@@ -62,23 +62,23 @@ static int v2DnSlotAt(int x, int y) {
 }
 static void v2DnBag(const uint8_t *bag, uint8_t n, int sel) {
   const int x = V2_DN_BAG_X, y = V2_DN_BAG_Y, w = V2_DN_BAG_W, h = V2_DN_BAG_H;
-  gfx->fillRoundRect(x, y, w, h, 10, C565(0x0d, 0x0b, 0x20));
-  gfx->fillRoundRect(x + 3, y + 3, w - 6, h - 6, 8, C565(0x1e, 0x20, 0x34));
-  gfx->drawRoundRect(x + 6, y + 6, w - 12, h - 12, 5, C565(0x5a, 0x5f, 0x7c));
+  gFillRR(x, y, w, h, 10, C565(0x0d, 0x0b, 0x20));
+  gFillRR(x + 3, y + 3, w - 6, h - 6, 8, C565(0x1e, 0x20, 0x34));
+  gDrawRR(x + 6, y + 6, w - 12, h - 12, 5, C565(0x5a, 0x5f, 0x7c));
   for (int i = 0; i < DN_BAG; i++) {
     int sx = v2DnSlotX(i), sy = v2DnSlotY();
     if (i < n) {
       V2_HOVER(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H);  // under the mouse: lifted (hover_v2.h)
-      gfx->fillRoundRect(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x34, 0x38, 0x56));
+      gFillRR(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x34, 0x38, 0x56));
       gfx->fillRect(sx + 6, sy + 3, V2_DN_SLOT_W - 12, 3, C565(0x4a, 0x50, 0x74));  // lit along its top
       v2DnFind(bag[i], sx + V2_DN_SLOT_W / 2, sy + V2_DN_SLOT_H / 2, 3);
     } else {
-      gfx->drawRoundRect(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x3a, 0x3f, 0x5c));
-      gfx->drawRoundRect(sx + 1, sy + 1, V2_DN_SLOT_W - 2, V2_DN_SLOT_H - 2, 7, C565(0x3a, 0x3f, 0x5c));
+      gDrawRR(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x3a, 0x3f, 0x5c));
+      gDrawRR(sx + 1, sy + 1, V2_DN_SLOT_W - 2, V2_DN_SLOT_H - 2, 7, C565(0x3a, 0x3f, 0x5c));
     }
     if (i == sel) {  // picked with the keys
-      gfx->drawRoundRect(sx - 3, sy - 3, V2_DN_SLOT_W + 6, V2_DN_SLOT_H + 6, 10, C565(0xf0, 0xc0, 0x4a));
-      gfx->drawRoundRect(sx - 2, sy - 2, V2_DN_SLOT_W + 4, V2_DN_SLOT_H + 4, 9, C565(0xf0, 0xc0, 0x4a));
+      gDrawRR(sx - 3, sy - 3, V2_DN_SLOT_W + 6, V2_DN_SLOT_H + 6, 10, C565(0xf0, 0xc0, 0x4a));
+      gDrawRR(sx - 2, sy - 2, V2_DN_SLOT_W + 4, V2_DN_SLOT_H + 4, 9, C565(0xf0, 0xc0, 0x4a));
     }
   }
 }
@@ -115,7 +115,7 @@ static void v2DnOnYou(int px, int py, int faceX, uint8_t power, bool fast, uint8
     const int x = faceX > 0 ? px - 52 : px + 34;
     for (int k = 0; k < 3; k++) gfx->fillRect(x, py - 12 + k * 12, 18, 4, C565(0xff, 0xb8, 0xc8));
   }
-  for (int i = 0; i < power; i++) gfx->fillCircle(px - (power - 1) * 7 + i * 14, py - 46, 4, C565(0xe8, 0x50, 0x5a));
+  for (int i = 0; i < power; i++) gFillCircle(px - (power - 1) * 7 + i * 14, py - 46, 4, C565(0xe8, 0x50, 0x5a));
   if (bagN) drawCountBadge(px + 28, py - 30, bagN);
 }
 // a hit's damage, e ms after it, rising beside whoever took it (tx, ty its tile's middle): a rival's to its right in
@@ -169,8 +169,8 @@ static void v2DnUseRings(uint8_t kind, uint32_t e) {
     float t = k - i * 0.15f;
     if (t <= 0) continue;
     int r = 30 + (int)(t * 90);
-    gfx->drawCircle(CX, CY, r, c);
-    gfx->drawCircle(CX, CY, r + 1, c);
+    gDrawCircle(CX, CY, r, c);
+    gDrawCircle(CX, CY, r + 1, c);
   }
 }
 
@@ -188,9 +188,9 @@ static void v2DnGot(uint8_t kind, uint32_t e) {
   int w = 14 + 40 + 10 + tw + 16, h = 60;
   int x = CX - w / 2, y = 82;
   if (e < 120) y -= (int)((120 - e) / 6);  // dropping in under the floor's panel
-  gfx->fillRoundRect(x, y, w, h, 10, C565(0x0d, 0x0b, 0x20));
-  gfx->fillRoundRect(x + 3, y + 3, w - 6, h - 6, 8, C565(0x1e, 0x20, 0x34));
-  gfx->drawRoundRect(x + 6, y + 6, w - 12, h - 12, 5, C565(0x5a, 0x5f, 0x7c));
+  gFillRR(x, y, w, h, 10, C565(0x0d, 0x0b, 0x20));
+  gFillRR(x + 3, y + 3, w - 6, h - 6, 8, C565(0x1e, 0x20, 0x34));
+  gDrawRR(x + 6, y + 6, w - 12, h - 12, 5, C565(0x5a, 0x5f, 0x7c));
   v2DnFind(kind, x + 14 + 20, y + h / 2, 2);
   int tx = x + 14 + 40 + 10;
   gfx->setTextColor(UI_WHITE);

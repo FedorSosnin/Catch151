@@ -395,10 +395,10 @@ static void rdCross(int cx, int cy, int r, Rgb col) {
 // a big one's HP bar (Pinball's), and the pips over a two-hit one
 static void rdHpBar(int cx, int y, int w, float pct) {
   int bx = cx - w / 2;
-  gfx->fillRoundRect(bx - 2, y - 2, w + 4, 10, 4, sc565(RD_INK));
-  gfx->fillRoundRect(bx, y, w, 6, 3, sc565(0x4A4660));
+  gFillRR(bx - 2, y - 2, w + 4, 10, 4, sc565(RD_INK));
+  gFillRR(bx, y, w, 6, 3, sc565(0x4A4660));
   int f = (int)(w * pct);
-  if (f > 1) gfx->fillRoundRect(bx, y, f, 6, 3, sc565(pct > 0.5f ? 0x58B868 : pct > 0.2f ? 0xF2C230 : 0xE8503A));
+  if (f > 1) gFillRR(bx, y, f, 6, 3, sc565(pct > 0.5f ? 0x58B868 : pct > 0.2f ? 0xF2C230 : 0xE8503A));
 }
 static void rdPips(int cx, int y, int left, int of) {
   for (int k = 0; k < of; k++) {
@@ -464,7 +464,7 @@ static void rdRing(const RdBox &b, int out, uint16_t col, float k) {
   for (int i = 0; i < 3 - (int)(k * 2.5f); i++) {
     int w = b.w + 2 * (out + i), h = b.h + 2 * (out + i), r = 12 + out;
     if (r > h / 2 - 1) r = h / 2 - 1;
-    gfx->drawRoundRect(b.x - out - i, b.y - out - i, w, h, r, c);
+    gDrawRR(b.x - out - i, b.y - out - i, w, h, r, c);
   }
 }
 // filling: the button greyed, its type's colour coming in from the left, the name dim; one kept: the move's button, a
@@ -483,7 +483,7 @@ static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, b
     int p = (int)(now / 160) % 2 * 2;
     uint16_t g = v2Blend(col, UI_WHITE, 150);
     for (int k = 0; k < 2; k++)
-      gfx->drawRoundRect(b.x - 7 - p - k, b.y - 7 - p - k, b.w + 14 + 2 * (p + k), b.h + 14 + 2 * (p + k), 13, g);
+      gDrawRR(b.x - 7 - p - k, b.y - 7 - p - k, b.w + 14 + 2 * (p + k), b.h + 14 + 2 * (p + k), 13, g);
     v2Button(b.x, b.y, b.w, b.h, col);
     rdBtnName(name, b, UI_WHITE);
     if (kept < RD_CHARGES && fill > 0) {  // toward the next one
@@ -495,8 +495,8 @@ static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, b
       char t[4];
       snprintf(t, sizeof(t), "x%u", (unsigned)kept);
       int tw = textW(t, 2) + 10, tx = b.x + b.w / 2 - tw / 2, ty = b.y - 14;
-      gfx->fillRoundRect(tx - 2, ty - 2, tw + 4, 24, 8, V2_RIM);
-      gfx->fillRoundRect(tx, ty, tw, 20, 6, C565(0xf2, 0xc2, 0x30));
+      gFillRR(tx - 2, ty - 2, tw + 4, 24, 8, V2_RIM);
+      gFillRR(tx, ty, tw, 20, 6, C565(0xf2, 0xc2, 0x30));
       gfx->setTextColor(C565(0x1b, 0x1b, 0x25));
       setSize(2);
       setCur(tx + 5, ty + 3);
@@ -504,10 +504,10 @@ static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, b
     }
     return;
   }
-  gfx->fillRoundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 10, V2_RIM);
-  gfx->fillRoundRect(b.x, b.y, b.w, b.h, 8, v2Blend(col, V2_RIM, 175));
+  gFillRR(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 10, V2_RIM);
+  gFillRR(b.x, b.y, b.w, b.h, 8, v2Blend(col, V2_RIM, 175));
   int w = (int)(b.w * (fill < 0 ? 0 : fill > 1 ? 1 : fill));
-  if (w >= 2) gfx->fillRoundRect(b.x, b.y, w, b.h, 8, col);
+  if (w >= 2) gFillRR(b.x, b.y, w, b.h, 8, col);
   rdBtnName(name, b, C565(0xc8, 0xcc, 0xd8));
 }
 // the score, the wave and the hearts along the top
@@ -540,8 +540,8 @@ static void rdHud(const RdState &s) {
 #define RD_RB_LAND 0.71f           // ...landing in it
 #define RD_RB_POP 0.32f            // the button's jump as it lands (and at a nudge)
 static void rdBanner(int x, int y, int w, int h, uint16_t col) {  // a move button's look (v2Button's), big
-  gfx->fillRoundRect(x - 3, y - 3, w + 6, h + 6, 12, V2_RIM);
-  gfx->fillRoundRect(x, y, w, h, 10, col);
+  gFillRR(x - 3, y - 3, w + 6, h + 6, 12, V2_RIM);
+  gFillRR(x, y, w, h, 10, col);
   gfx->fillRect(x + 8, y + 4, w - 16, 5, v2Blend(col, UI_WHITE, 90));
   gfx->fillRect(x + 8, y + h - 7, w - 16, 3, v2Blend(col, V2_RIM, 60));
 }

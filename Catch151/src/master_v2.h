@@ -135,9 +135,9 @@ static void v2BallBar(bool master, int x, int y, int w, bool full, float k = 1) 
   bool cjk = classicFontBegin();
   setSize(2);
   int tw = textW("100/100", 2), bx = x + 50, bw = w - 50 - tw - 10;  // (room for the longest: the bars line up)
-  gfx->fillRoundRect(bx, y + 11, bw, 15, 6, C565(0xd8, 0xd2, 0xbd));
+  gFillRR(bx, y + 11, bw, 15, 6, C565(0xd8, 0xd2, 0xbd));
   int fw = (int)((bw - 4) * (in ? steps : steps - 1 + (k < 0 ? 0 : k)) / n);
-  if (fw > 2) gfx->fillRoundRect(bx + 2, y + 13, fw, 11, 5, master ? v2MasterInk('q') : C565(0xd0, 0xa0, 0x20));
+  if (fw > 2) gFillRR(bx + 2, y + 13, fw, 11, 5, master ? v2MasterInk('q') : C565(0xd0, 0xa0, 0x20));
   gfx->setTextColor(in && steps ? C565(0x3c, 0x8a, 0x4c) : V2_INK_MUTED);
   setCur(x + w - textW(b, 2), y + 11);
   printT(b);
@@ -343,9 +343,9 @@ static void v2PickDraw(uint8_t throws) {
     v2PickBallAt(i, n, x, y, w);
     if (n > 1 && kind[i] == pick) {  // chosen: lifted, in a gold slot (a dark rim, gold, cream)
       y -= 8;
-      gfx->fillRoundRect(x - 11, y - 11, w + 22, w + 22, 14, C565(0x3a, 0x4a, 0x5a));
-      gfx->fillRoundRect(x - 9, y - 9, w + 18, w + 18, 12, C565(0xf0, 0xb8, 0x30));
-      gfx->fillRoundRect(x - 5, y - 5, w + 10, w + 10, 9, C565(0xff, 0xf4, 0xd0));
+      gFillRR(x - 11, y - 11, w + 22, w + 22, 14, C565(0x3a, 0x4a, 0x5a));
+      gFillRR(x - 9, y - 9, w + 18, w + 18, 12, C565(0xf0, 0xb8, 0x30));
+      gFillRR(x - 5, y - 5, w + 10, w + 10, 9, C565(0xff, 0xf4, 0xd0));
     }
     V2_HOVER(x - 6, y - 6, w + 12, w + 12);
     if (kind[i] == V2_BALL_MASTER) v2MasterBall(x, y, w / 18);

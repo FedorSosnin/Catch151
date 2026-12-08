@@ -188,6 +188,7 @@ bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
 uint32_t gAskAllUntil = 0;  // GRID 10: the Pokemon tapped, all four bubbles up till then (grid_v2.h)
 uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 13 sharp
+#include "src/gridsnap.h"  // the pixel grid, sharp: boxes and discs in 2 px cells
 int16_t v2KbZoomX = -1;       // V2: a keyboard zoomed in round this x of the whole one, or -1 (menus_v2.h)
 void openKeyboard();          // (the console's KEYBOARD opens it)
 bool homeNameAt(int16_t x, int16_t y, int *box);  // the home's name under a tap (box: x, y, w, h)
@@ -2808,9 +2809,9 @@ void drawClouds(uint32_t now, uint16_t col) {
   for (int k = 0; k < 2; k++) {
     int cx = (int)((now / 50 + k * 250) % 560) - 40;
     int cy = 70 + k * 34;
-    gfx->fillCircle(cx, cy, 16, col);
-    gfx->fillCircle(cx + 18, cy + 3, 13, col);
-    gfx->fillCircle(cx - 15, cy + 4, 12, col);
+    gFillCircle(cx, cy, 16, col);
+    gFillCircle(cx + 18, cy + 3, 13, col);
+    gFillCircle(cx - 15, cy + 4, 12, col);
   }
 }
 
@@ -2829,14 +2830,14 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   // sun or moon
   if (night) {
     // below the name and level, so it doesn't cover them
-    gfx->fillCircle(360, 134, 24, C565(0xe8, 0xee, 0xf5));
-    gfx->fillCircle(370, 128, 22, lerp565(top, bot, 134, HORIZON));  // crescent
+    gFillCircle(360, 134, 24, C565(0xe8, 0xee, 0xf5));
+    gFillCircle(370, 128, 22, lerp565(top, bot, 134, HORIZON));  // crescent
     for (auto &st : STARS) gfx->fillRect(st[0], st[1], 4, 4, UI_WHITE);
   } else if (h < 18) {
-    gfx->fillCircle(360, 138, 26, h < 8 ? C565(0xff, 0xd9, 0x8a) : C565(0xff, 0xe7, 0x9f));
+    gFillCircle(360, 138, 26, h < 8 ? C565(0xff, 0xd9, 0x8a) : C565(0xff, 0xe7, 0x9f));
     drawClouds(now, C565(0xff, 0xff, 0xff));
   } else {
-    gfx->fillCircle(233, HORIZON - 6, 34, C565(0xff, 0xf1, 0xc8));  // setting sun
+    gFillCircle(233, HORIZON - 6, 34, C565(0xff, 0xf1, 0xc8));  // setting sun
   }
 
   // beach sea: a strip of water over the sand
@@ -2856,7 +2857,7 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   // ground
   gfx->fillRect(0, HORIZON, 466, 466 - HORIZON, soil);
   uint16_t hill = lerp565(soil, night ? C565(0x0c, 0x12, 0x24) : C565(0xff, 0xff, 0xff), 3, 16);
-  gfx->fillRoundRect(-60, HORIZON - 14, 586, 60, 30, hill);
+  gFillRR(-60, HORIZON - 14, 586, 60, 30, hill);
 
   // biome details
   uint16_t dk = lerp565(soil, C565(0x10, 0x18, 0x20), night ? 11 : 7, 16);
@@ -3404,8 +3405,8 @@ bool render() {
     int w1 = textW(T(FAR_HINT1), 2), w2 = textW(T(S_FAREWELL_HINT2), 2);
     int w = (w1 > w2 ? w1 : w2) + 40;  // as wide as the longer line
     if (w > 404) w = 404;
-    gfx->fillRoundRect(CX - w / 2, 196, w, 84, 16, UI_WHITE);
-    gfx->drawRoundRect(CX - w / 2, 196, w, 84, 16, UI_INK);
+    gFillRR(CX - w / 2, 196, w, 84, 16, UI_WHITE);
+    gDrawRR(CX - w / 2, 196, w, 84, 16, UI_INK);
     gfx->setTextColor(UI_INK);
     setCur(centerX(T(FAR_HINT1), 2), 218);
     printT(T(FAR_HINT1));
@@ -4183,7 +4184,7 @@ void gamesMenuTap(int16_t x, int16_t y) {
 // the art in a rounded square r from its centre, its corners rad round
 void drawTileArt(const uint16_t *art, int cx, int cy, int r, int rad, uint16_t fallback) {
   if (!art) {
-    gfx->fillRoundRect(cx - r, cy - r, 2 * r, 2 * r, rad, fallback);
+    gFillRR(cx - r, cy - r, 2 * r, 2 * r, rad, fallback);
     return;
   }
   for (int ty = 0; ty < 2 * r; ty++) {
@@ -4199,9 +4200,9 @@ void drawTileArt(const uint16_t *art, int cx, int cy, int r, int rad, uint16_t f
 #define TILE_RAD 20
 void drawTile(const uint16_t *art, int cx, int cy, int r, uint16_t col) {
   int f = r + TILE_FRAME;
-  gfx->fillRoundRect(cx - f + 3, cy - f + 5, 2 * f, 2 * f, TILE_RAD + 6, C565(0xdc, 0xd2, 0xc2));
-  gfx->fillRoundRect(cx - f, cy - f, 2 * f, 2 * f, TILE_RAD + 6, col);
-  gfx->fillRoundRect(cx - f + 3, cy - f + 3, 2 * f - 6, 2 * f - 6, TILE_RAD + 3, UI_WHITE);
+  gFillRR(cx - f + 3, cy - f + 5, 2 * f, 2 * f, TILE_RAD + 6, C565(0xdc, 0xd2, 0xc2));
+  gFillRR(cx - f, cy - f, 2 * f, 2 * f, TILE_RAD + 6, col);
+  gFillRR(cx - f + 3, cy - f + 3, 2 * f - 6, 2 * f - 6, TILE_RAD + 3, UI_WHITE);
   drawTileArt(art, cx, cy, r, TILE_RAD, col);
 }
 
@@ -4425,8 +4426,8 @@ void visitTick(uint32_t now) {
 void drawVisitBanner(const char *msg) {
   setSize(2);
   int w = textW(msg, 2) + 32;
-  gfx->fillRoundRect(CX - w / 2, 116, w, 36, 12, UI_WHITE);
-  gfx->drawRoundRect(CX - w / 2, 116, w, 36, 12, UI_INK);
+  gFillRR(CX - w / 2, 116, w, 36, 12, UI_WHITE);
+  gDrawRR(CX - w / 2, 116, w, 36, 12, UI_INK);
   gfx->setTextColor(UI_INK);
   setCur(centerX(msg, 2), 126);
   printT(msg);
@@ -4953,9 +4954,9 @@ void drawBattlePanel(int x, int y, const BtlFighter &f, float shown, bool number
   setCur(x + 10, y + 6);
   printT(v2BtlName(f));  // (V2: yours by its nickname)
   float pct = f.maxHp ? shown / f.maxHp : 0;
-  gfx->fillRoundRect(x + 10, y + 28, 158, 10, 4, UI_TRACK);
+  gFillRR(x + 10, y + 28, 158, 10, 4, UI_TRACK);
   int w = (int)(158 * pct);
-  if (w > 2) gfx->fillRoundRect(x + 10, y + 28, w, 10, 4, pct > 0.5f ? UI_BAR_OK : (pct > 0.2f ? UI_BAR_WARN : UI_BAR_BAD));
+  if (w > 2) gFillRR(x + 10, y + 28, w, 10, 4, pct > 0.5f ? UI_BAR_OK : (pct > 0.2f ? UI_BAR_WARN : UI_BAR_BAD));
   char b[16];
   if (numbers) snprintf(b, sizeof(b), "L%u  %u/%u", f.level, (unsigned)(shown + 0.5f), f.maxHp);
   else snprintf(b, sizeof(b), "L%u", f.level);
@@ -5001,7 +5002,7 @@ void catchBannerAt(const char *s, uint16_t bg, int y, uint8_t maxSize) {
   maxSize = 2;  // V2: size 2 (bold below), crisp on the Knomi; 3 was soft
   uint8_t size = maxSize >= 3 && textW(s, 3) <= 306 ? 3 : 2;
   int w = textW(s, size) + 24, h = size == 3 ? 44 : 36;
-  gfx->fillRoundRect(CX - w / 2, y, w, h, 12, bg);
+  gFillRR(CX - w / 2, y, w, h, 12, bg);
   gfx->setTextColor(UI_WHITE);
   setSize(size);
   setCur(centerX(s, size), y + (h - 8 * size) / 2);
@@ -5055,9 +5056,9 @@ int catchRingY() {
 }
 void drawCatchRings(int cx) {
   int cy = catchRingY();
-  gfx->drawCircle(cx, cy, CATCH_RADIUS, C565(0xdd, 0xe4, 0xea));
-  for (int i = 0; i < 2; i++) gfx->drawCircle(cx, cy, CATCH_RING_MID - i, UI_WHITE);
-  for (int i = 0; i < 3; i++) gfx->drawCircle(cx, cy, CATCH_RING_IN - i, C565(0x4c, 0xd9, 0x3c));
+  gDrawCircle(cx, cy, CATCH_RADIUS, C565(0xdd, 0xe4, 0xea));
+  for (int i = 0; i < 2; i++) gDrawCircle(cx, cy, CATCH_RING_MID - i, UI_WHITE);
+  for (int i = 0; i < 3; i++) gDrawCircle(cx, cy, CATCH_RING_IN - i, C565(0x4c, 0xd9, 0x3c));
 }
 
 static const uint16_t ZONE_GROUND[ZONE_COUNT] = { C565(0x4f, 0x9a, 0x4a), C565(0xec, 0xd5, 0x93), C565(0x54, 0x4b, 0x63), C565(0x25, 0x28, 0x3a), C565(0x79, 0xbd, 0x4f) };
@@ -5068,8 +5069,8 @@ void drawCatchShine(int cx, int cy, uint32_t t) {
   const uint16_t gold = C565(0xff, 0xd9, 0x5e), pale = C565(0xff, 0xf6, 0xc8);
   if (t < 450) {  // the flash: rings spreading out
     int rr = 28 + (int)(t * 0.16f);
-    for (int i = 0; i < 3; i++) gfx->drawCircle(cx, cy, rr + i, i == 1 ? UI_WHITE : pale);
-    if (t > 120) for (int i = 0; i < 2; i++) gfx->drawCircle(cx, cy, rr - 18 + i, gold);
+    for (int i = 0; i < 3; i++) gDrawCircle(cx, cy, rr + i, i == 1 ? UI_WHITE : pale);
+    if (t > 120) for (int i = 0; i < 2; i++) gDrawCircle(cx, cy, rr - 18 + i, gold);
   }
   if (t < 1100) {  // the rays: out, then shorter as they fade
     float k = t / 1100.0f, len = 46 * sinf(k * 3.14159f), start = 32 + 20 * k;
@@ -5138,7 +5139,7 @@ void renderCatch() {
       uint16_t dust = lerp565(soil, UI_WHITE, 9, 16);
       for (int i = 0; i < 3; i++) {
         uint32_t age = (now + i * 120) % 360;  // each puff lives 360 ms
-        gfx->fillCircle(fx - dir * (22 + (int)age / 12), CATCH_GROUND_Y - 3 - (int)age / 60, 2 + age / 120, dust);
+        gFillCircle(fx - dir * (22 + (int)age / 12), CATCH_GROUND_Y - 3 - (int)age / 60, 2 + age / 120, dust);
       }
     }
     drawPmdActM(wildPmd, act, fx, CATCH_GROUND_Y, (uint32_t)((now - bPhaseT) * CATCH_RUN_MS / bRunMs), true, false, 3);  // quicker steps for the quick ones
@@ -5315,24 +5316,24 @@ static void fxPiece(uint8_t ty, int x, int y, int i, float k) {
     case TY_FIRE:
     case TY_DRAGON: {  // a flame: round below, pointed above
       uint16_t out = ty == TY_FIRE ? FX_ORANGE : FX_PURPLE, in = ty == TY_FIRE ? FX_YELLOW : FX_PINK;
-      gfx->fillCircle(x, y, r + 1, out);
+      gFillCircle(x, y, r + 1, out);
       gfx->fillTriangle(x - r - 1, y, x + r + 1, y, x, y - 3 * r - 2, out);
-      gfx->fillCircle(x, y + 1, r - 2 > 0 ? r - 2 : 1, in);
+      gFillCircle(x, y + 1, r - 2 > 0 ? r - 2 : 1, in);
       break;
     }
     case TY_WATER:  // a drop with a glint
-      gfx->fillCircle(x, y, r, i % 2 ? FX_BLUE : FX_LIGHT_BLUE);
+      gFillCircle(x, y, r, i % 2 ? FX_BLUE : FX_LIGHT_BLUE);
       gfx->fillRect(x - 1, y - r + 1, 2, 2, FX_WHITE);
       break;
     case TY_GRASS: {  // a leaf, turning as it goes
       int dx = ((i + (int)(k * 6)) % 2 ? 3 : -3) * u / 2;
-      gfx->fillCircle(x - dx / 2, y, 3 * u / 2, FX_GREEN);
-      gfx->fillCircle(x + dx / 2, y - 1, 3 * u / 2, FX_GREEN);
+      gFillCircle(x - dx / 2, y, 3 * u / 2, FX_GREEN);
+      gFillCircle(x + dx / 2, y - 1, 3 * u / 2, FX_GREEN);
       gfx->drawLine(x - dx, y + 1, x + dx, y - 2, FX_DARK_GREEN);
       break;
     }
     case TY_BUG:
-      gfx->fillCircle(x, y, 2 * u / 2, i % 2 ? FX_GREEN : FX_DARK_GREEN);
+      gFillCircle(x, y, 2 * u / 2, i % 2 ? FX_GREEN : FX_DARK_GREEN);
       break;
     case TY_ELECTRIC: {  // a short zigzag spark
       if ((millis() / 70 + i) % 3 == 0) break;  // they flicker
@@ -5353,12 +5354,12 @@ static void fxPiece(uint8_t ty, int x, int y, int i, float k) {
       break;
     case TY_POISON:
     case TY_GHOST:  // bubbles
-      gfx->drawCircle(x, y, r, FX_PURPLE);
-      gfx->fillCircle(x, y, r - 2 > 0 ? r - 2 : 1, ty == TY_POISON ? 0xC2F0 : 0x6AD3);
+      gDrawCircle(x, y, r, FX_PURPLE);
+      gFillCircle(x, y, r - 2 > 0 ? r - 2 : 1, ty == TY_POISON ? 0xC2F0 : 0x6AD3);
       break;
     case TY_ROCK:
     case TY_GROUND:  // pebbles
-      gfx->fillRoundRect(x - 3 * u / 2, y - 3 * u / 2, 7 * u / 2, 6 * u / 2, 3, i % 2 ? FX_BROWN : FX_TAN);
+      gFillRR(x - 3 * u / 2, y - 3 * u / 2, 7 * u / 2, 6 * u / 2, 3, i % 2 ? FX_BROWN : FX_TAN);
       break;
     case TY_FLYING:  // a gust
       gfx->fillRect(x - 8 * u / 2, y, 16 * u / 2, 2, FX_WHITE);
@@ -5379,8 +5380,8 @@ static void fxBurst(uint8_t ty, int cx, int cy, float k) {
       float kk = k * 1.4f - j * 0.2f;
       if (kk <= 0 || kk >= 1) continue;
       int rr = (8 + (int)(44 * kk)) * FX_SIZE / 2;
-      gfx->drawCircle(cx, cy, rr, FX_PINK);
-      gfx->drawCircle(cx, cy, rr + 1, FX_PINK);
+      gDrawCircle(cx, cy, rr, FX_PINK);
+      gDrawCircle(cx, cy, rr + 1, FX_PINK);
     }
     return;
   }
@@ -5629,8 +5630,8 @@ void renderGame() {
   uint32_t ht = millis() - hitTime;
   if (hitTime && ht < 260) {
     int rad = 22 + (int)(ht / 6);
-    gfx->drawCircle((int)hitX, (int)hitY, rad, C565(0xff, 0xe7, 0x9f));
-    gfx->drawCircle((int)hitX, (int)hitY, rad - 2, C565(0xff, 0xd9, 0x8a));
+    gDrawCircle((int)hitX, (int)hitY, rad, C565(0xff, 0xe7, 0x9f));
+    gDrawCircle((int)hitX, (int)hitY, rad - 2, C565(0xff, 0xd9, 0x8a));
   }
 
   // the berry, one of the three from the food menu, slowly turning as it falls
@@ -5848,7 +5849,7 @@ void renderDungeon() {
     int mx = ox + m.x * DN_TILE + DN_TILE / 2, my = oy + m.y * DN_TILE + DN_TILE / 2;
     if (mx < -40 || mx > 506 || my < -40 || my > 506) continue;
     if (const uint8_t *t = thumbs.get(m.f.dex)) drawThumb(t, mx - 40, my - 44, 3, false);  // its cell is 80 wide
-    else gfx->fillCircle(mx, my, 20, DEX_TBL[m.f.dex].accent);
+    else gFillCircle(mx, my, 20, DEX_TBL[m.f.dex].accent);
     gfx->fillRect(mx - 24, my + 26, 48, 6, UI_INK);
     int w = 46 * m.f.hp / (m.f.maxHp ? m.f.maxHp : 1);
     gfx->fillRect(mx - 23, my + 27, w < 1 ? 1 : w, 4, UI_BAR_BAD);
@@ -5895,7 +5896,7 @@ void renderDungeon() {
   setSize(2);
   if (b[0]) {
     int w = textW(b, 2) + 20;
-    gfx->fillRoundRect(CX - w / 2, 390, w, 30, 8, UI_INK);
+    gFillRR(CX - w / 2, 390, w, 30, 8, UI_INK);
     gfx->setTextColor(UI_WHITE);
     setCur(centerX(b, 2), 397);
     printT(b);
@@ -7186,7 +7187,7 @@ void drawSurfWake(int x, int tailY, uint32_t now, bool night) {
 // a rock: foam piling up under it where the water hits, and parting along its sides
 void drawSurfRock(int x, int y, bool night) {
   uint16_t foam = night ? C565(0xc8, 0xdc, 0xf0) : UI_WHITE;
-  gfx->fillCircle(x, y + 10, 34, foam);
+  gFillCircle(x, y + 10, 34, foam);
   for (int i = 0; i < 3; i++) {  // spray thrown up and out on either side
     gfx->fillRect(SNAP2(x - 38 - i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
     gfx->fillRect(SNAP2(x + 34 + i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
@@ -7339,8 +7340,8 @@ void drawCardStat(int y, const char *label, uint16_t val, uint16_t maxBar, uint1
   int bw = 310 - bx;   // the bar always ends at 310, leaving space before the number
   int fw = (int)val * bw / maxBar;
   if (fw > bw) fw = bw;
-  gfx->fillRoundRect(bx, y + 2, bw, 11, 3, UI_TRACK);
-  if (fw > 2) gfx->fillRoundRect(bx, y + 2, fw, 11, 3, color);
+  gFillRR(bx, y + 2, bw, 11, 3, UI_TRACK);
+  if (fw > 2) gFillRR(bx, y + 2, fw, 11, 3, color);
 }
 
 // ---------- the time screen (swipe down) ----------
@@ -7566,8 +7567,8 @@ void renderWifiList() {
     int idx = wifiListPage * WIFI_ROWS + r;
     if (idx >= n) break;
     int y = WIFI_ROW_Y + r * WIFI_ROW_H;
-    gfx->fillRoundRect(62, y, 342, WIFI_ROW_H - 6, 8, UI_WHITE);
-    gfx->drawRoundRect(62, y, 342, WIFI_ROW_H - 6, 8, UI_INK);
+    gFillRR(62, y, 342, WIFI_ROW_H - 6, 8, UI_WHITE);
+    gDrawRR(62, y, 342, WIFI_ROW_H - 6, 8, UI_INK);
     char line[28];
     strlcpy(line, wifiSetupNet(idx), sizeof(line));
     gfx->setTextColor(UI_INK);
@@ -7576,19 +7577,19 @@ void renderWifiList() {
   }
   // pages and rescan
   gfx->setTextColor(UI_INK);
-  gfx->fillRoundRect(96, 334, 70, 40, 10, wifiListPage > 0 ? UI_WHITE : UI_BG_DAY);
-  gfx->drawRoundRect(96, 334, 70, 40, 10, UI_INK);
+  gFillRR(96, 334, 70, 40, 10, wifiListPage > 0 ? UI_WHITE : UI_BG_DAY);
+  gDrawRR(96, 334, 70, 40, 10, UI_INK);
   setCur(125, 347);
   printT("<");
-  gfx->fillRoundRect(176, 334, 114, 40, 10, UI_WHITE);
-  gfx->drawRoundRect(176, 334, 114, 40, 10, UI_INK);
+  gFillRR(176, 334, 114, 40, 10, UI_WHITE);
+  gDrawRR(176, 334, 114, 40, 10, UI_INK);
   setCur(centerX("SCAN", 2), 347);
   printT("SCAN");
-  gfx->fillRoundRect(300, 334, 70, 40, 10, wifiListPage + 1 < pages ? UI_WHITE : UI_BG_DAY);
-  gfx->drawRoundRect(300, 334, 70, 40, 10, UI_INK);
+  gFillRR(300, 334, 70, 40, 10, wifiListPage + 1 < pages ? UI_WHITE : UI_BG_DAY);
+  gDrawRR(300, 334, 70, 40, 10, UI_INK);
   setCur(329, 347);
   printT(">");
-  gfx->fillRoundRect(150, 384, 166, 40, 10, UI_TRACK);
+  gFillRR(150, 384, 166, 40, 10, UI_TRACK);
   setCur(centerX(T(S_CANCEL), 2), 396);
   printT(T(S_CANCEL));
 }
@@ -7600,8 +7601,8 @@ void renderWifiKeyboard() {
   snprintf(title, sizeof(title), "< %.24s", wifiSetupSsid());
   setCur(centerX(title, 2), 54);
   printT(title);
-  gfx->fillRoundRect(58, 84, 350, 40, 8, UI_WHITE);
-  gfx->drawRoundRect(58, 84, 350, 40, 8, UI_INK);
+  gFillRR(58, 84, 350, 40, 8, UI_WHITE);
+  gDrawRR(58, 84, 350, 40, 8, UI_INK);
   // the typed text is visible: on such a small screen, getting it right without seeing it is impossible. Only the end.
   const char *pass = wifiSetupPass();
   size_t len = strlen(pass);
@@ -7615,8 +7616,8 @@ void renderWifiKeyboard() {
     if (i < KB_CHAR_KEYS && !c) continue;
     uint16_t bg = i < KB_CHAR_KEYS ? UI_WHITE : (i == 29 ? (ready ? UI_BAR_OK : UI_TRACK) : UI_BAR_WARN);
     if (i == wifiKbHover) bg = TYPE_ACCENT[TY_WATER];
-    gfx->fillRoundRect(x, y, KB_W - 6, KB_H - 6, 6, bg);
-    gfx->drawRoundRect(x, y, KB_W - 6, KB_H - 6, 6, UI_INK);
+    gFillRR(x, y, KB_W - 6, KB_H - 6, 6, bg);
+    gDrawRR(x, y, KB_W - 6, KB_H - 6, 6, UI_INK);
     gfx->setTextColor(UI_INK);
     if (i < KB_CHAR_KEYS && c != ' ') {
       setCur(x + KB_W / 2 - 9, y + KB_H / 2 - 10);
@@ -7639,7 +7640,7 @@ void renderWifiKeyboard() {
       strlcpy(big, wifiKbHover == KB_CHAR_KEYS ? KB_LAYER_NEXT[wifiKbLayer] : wifiKbHover == 28 ? "<-" : "OK", sizeof(big));
     }
     if (big[0]) {
-      gfx->fillRoundRect(CX - 62, 34, 124, 92, 14, TYPE_ACCENT[TY_WATER]);
+      gFillRR(CX - 62, 34, 124, 92, 14, TYPE_ACCENT[TY_WATER]);
       gfx->setTextColor(UI_WHITE);
       setSize(6);
       setCur(CX - (int)strlen(big) * 18, 54);
@@ -7715,8 +7716,8 @@ void drawUpdateProgress(uint8_t pct) {
   setSize(2);
   setCur(centerX(b, 2), 200);
   printT(b);
-  gfx->fillRoundRect(93, 236, 280, 24, 12, UI_TRACK);
-  if (pct) gfx->fillRoundRect(93, 236, 280 * pct / 100 < 24 ? 24 : 280 * pct / 100, 24, 12, UI_BAR_OK);
+  gFillRR(93, 236, 280, 24, 12, UI_TRACK);
+  if (pct) gFillRR(93, 236, 280 * pct / 100 < 24 ? 24 : 280 * pct / 100, 24, 12, UI_BAR_OK);
   gfx->flush();
 }
 
@@ -9009,7 +9010,7 @@ void drawBuddyTop() {
   setSize(2);
   if (timeLeft(buddyNoteUntil)) {
     int w = textW(buddyNote, 2) + 24;
-    gfx->fillRoundRect(CX - w / 2, BUDDY_PILL_Y, w, BUDDY_PILL_H, 12, UI_INK);
+    gFillRR(CX - w / 2, BUDDY_PILL_Y, w, BUDDY_PILL_H, 12, UI_INK);
     gfx->setTextColor(UI_WHITE);
     setCur(centerX(buddyNote, 2), BUDDY_PILL_Y + 8);
     printT(buddyNote);
@@ -9117,7 +9118,7 @@ void renderBuddyMenu() {
     for (int i = 0; i < BUDDY_ROWS; i++) {
       int y = BUDDY_ROW_Y + i * BUDDY_ROW_STEP;
       bool off = i == 1 && !buddyTradeOk();  // Trade: nothing to trade on one side
-      gfx->fillRoundRect(CX - 130, y, 260, BUDDY_ROW_H, 14, off ? UI_TRACK : BUDDY_ROW_COLOR[i]);
+      gFillRR(CX - 130, y, 260, BUDDY_ROW_H, 14, off ? UI_TRACK : BUDDY_ROW_COLOR[i]);
       gfx->setTextColor(off ? 0x8410 : UI_WHITE);
       setCur(centerX(T(BUDDY_ROW_LABEL[i]), 2), y + 17);
       printT(T(BUDDY_ROW_LABEL[i]));
@@ -9134,8 +9135,8 @@ void drawCountBadge(int cx, int cy, int n) {
   char b[8];
   snprintf(b, sizeof(b), "%d", n);
   setSize(2);
-  gfx->fillCircle(cx, cy, 13, UI_BAR_BAD);
-  gfx->drawCircle(cx, cy, 13, UI_WHITE);
+  gFillCircle(cx, cy, 13, UI_BAR_BAD);
+  gDrawCircle(cx, cy, 13, UI_WHITE);
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);  // V2: centred on the disc (scene_v2.h)
 }
@@ -9822,7 +9823,7 @@ void renderVolley() {
     return;
   }
   if (vbPhase == VB_DONE) {
-    gfx->fillRoundRect(CX - 150, 130, 300, 150, 18, UI_BG_DAY);
+    gFillRR(CX - 150, 130, 300, 150, 18, UI_BG_DAY);
     gfx->setTextColor(UI_INK);
     snprintf(b, sizeof(b), "%u : %u", vbMine, vbTheirs);
     setSize(5);
@@ -10224,7 +10225,7 @@ void drawCeremony() {
   int gcy = PET_GROUND - 96;
   for (int k = 0; k < 4; k++) {
     int r = 60 + k * 34 + (int)(10 * sinf(now * 0.02f));
-    gfx->drawCircle(CX, gcy, r, C565(0xff, 0xdf, 0x8a));
+    gDrawCircle(CX, gcy, r, C565(0xff, 0xdf, 0x8a));
   }
   for (int i = 0; i < 16; i++) {
     int px = (i * 71 + 28) % 466;
@@ -10544,6 +10545,7 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   while (s > 2 && (a.base > a.top ? a.base - a.top : a.h) * s > 250) s--;  // V2: by what it draws, not its box
   if (gPmdForceScale) s = gPmdForceScale;
   if (gGrid) s = 4;  // the pixel grid: every Pokemon at 4 (the 2 px grid: twice its pixels, Scale2x; grid_v2.h)
+  if (gGrid == 14 && a.base > a.top && a.base - a.top > 32) s = 2;  // (GRID 14: the 13 tallest at 2, to fit)
   uint8_t fi = pmdFrameAt(a, t, loop);
   const uint8_t *fr = a.data + (uint32_t)fi * a.w * a.h;
   // anchor by the feet (a.base), not by the canvas height: that way actions
@@ -11195,12 +11197,12 @@ void pressOverlay() {
   const uint16_t ring = TYPE_ACCENT[TY_WATER];
 // V2: a round control's outline is a circle (its corners half its side)
 #define PRESS_RING_R(t) (t.label == T(S_PARTY_BOOST) && t.w == t.h ? t.w / 2 + 3 : 12)
-  for (int i = 0; i < 4; i++) gfx->drawRoundRect(t.x - 3 - i, t.y - 3 - i, t.w + 6 + 2 * i, t.h + 6 + 2 * i, PRESS_RING_R(t) + i, ring);
+  for (int i = 0; i < 4; i++) gDrawRR(t.x - 3 - i, t.y - 3 - i, t.w + 6 + 2 * i, t.h + 6 + 2 * i, PRESS_RING_R(t) + i, ring);
   if (t.icon) {
     const int s = 6, side = HOME_ICON_N * s + 24;  // V2: 6x, so its cells land whole on the Knomi (5x didn't)
     PressBox b = pressPopupBox(tXl, tYl, side + 16, side + 16);
-    gfx->fillRoundRect(b.x, b.y, b.w, b.h, 16, ring);
-    gfx->fillRoundRect(b.x + 8, b.y + 8, side, side, 12, UI_WHITE);
+    gFillRR(b.x, b.y, b.w, b.h, 16, ring);
+    gFillRR(b.x + 8, b.y + 8, side, side, 12, UI_WHITE);
     if (t.icon == SPR_V2_HOME_GB) {  // the Game Boy, in its own colours
       v2GbIcon(SNAP2(b.x + 20), SNAP2(b.y + 20), s);
       return;
@@ -11214,7 +11216,7 @@ void pressOverlay() {
   if (textW(t.label, size) > 340) setSize(size = 2);
   int16_t tw = textW(t.label, size), th = (gCjkFont ? 16 : 8) * gTextSize;
   PressBox b = pressPopupBox(tXl, tYl, tw + 40, th + 36);
-  gfx->fillRoundRect(b.x, b.y, b.w, b.h, 16, ring);
+  gFillRR(b.x, b.y, b.w, b.h, 16, ring);
   gfx->setTextColor(UI_WHITE);
   setCur(b.x + (b.w - tw) / 2, b.y + 18);
   printT(t.label);

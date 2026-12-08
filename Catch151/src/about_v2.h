@@ -57,15 +57,15 @@ static const char *const V2_SL_NUM[4] = { "0", "1", "2", "3" };
 static void v2Slider(int y, uint8_t lv) {
   int cy = y + V2_SET_ROW_H / 2, kx = V2_SL_X0 + V2_SL_STEP * lv;
   const int x0 = V2_SL_X0 - 8, x1 = V2_SL_X0 + 3 * V2_SL_STEP + 8;
-  gfx->fillRoundRect(x0, cy - 7, x1 - x0, 14, 7, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(x0 + 2, cy - 5, x1 - x0 - 4, 10, 5, C565(0xd8, 0xd2, 0xbd));
-  if (lv) gfx->fillRoundRect(x0 + 2, cy - 5, kx - x0 - 2, 10, 5, C565(0x58, 0xb8, 0x68));
+  gFillRR(x0, cy - 7, x1 - x0, 14, 7, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(x0 + 2, cy - 5, x1 - x0 - 4, 10, 5, C565(0xd8, 0xd2, 0xbd));
+  if (lv) gFillRR(x0 + 2, cy - 5, kx - x0 - 2, 10, 5, C565(0x58, 0xb8, 0x68));
   for (int i = 0; i < 4; i++)
-    gfx->fillCircle(V2_SL_X0 + V2_SL_STEP * i, cy, 3, i <= lv && lv ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
+    gFillCircle(V2_SL_X0 + V2_SL_STEP * i, cy, 3, i <= lv && lv ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
   V2_HOVER(kx - 22, y, 44, V2_SET_ROW_H);
-  gfx->fillCircle(kx, cy + 2, V2_SL_R, lv ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));  // (its shadow)
-  gfx->fillCircle(kx, cy, V2_SL_R, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillCircle(kx, cy, V2_SL_R - 2, UI_WHITE);
+  gFillCircle(kx, cy + 2, V2_SL_R, lv ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));  // (its shadow)
+  gFillCircle(kx, cy, V2_SL_R, C565(0x3a, 0x4a, 0x5a));
+  gFillCircle(kx, cy, V2_SL_R - 2, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setSize(2);
   setCur(kx - textW(V2_SL_NUM[lv], 2) / 2 + 2, cy - 6);  // (the digit's ink in the middle of the knob)

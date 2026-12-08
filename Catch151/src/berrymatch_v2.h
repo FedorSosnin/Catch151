@@ -390,11 +390,11 @@ static void bmDraw(const BmState &s, uint32_t now) {
   // the keys' cursor and the piece picked: an outline round its square (nothing behind it)
   if (s.keys && s.phase != BMP_END) {
     int x0 = BM_X0 + s.curX * BM_CELL, y0 = BM_Y0 + s.curY * BM_CELL;
-    for (int w = 1; w < 3; w++) gfx->drawRoundRect(x0 + w, y0 + w, BM_CELL - 2 * w, BM_CELL - 2 * w, 11 - w, UI_WHITE);
+    for (int w = 1; w < 3; w++) gDrawRR(x0 + w, y0 + w, BM_CELL - 2 * w, BM_CELL - 2 * w, 11 - w, UI_WHITE);
   }
   if (s.selX >= 0 && s.phase != BMP_END) {
     int x0 = BM_X0 + s.selX * BM_CELL, y0 = BM_Y0 + s.selY * BM_CELL;
-    for (int w = 0; w < 4; w++) gfx->drawRoundRect(x0 + w, y0 + w, BM_CELL - 2 * w, BM_CELL - 2 * w, 12 - w, sc565(w == 0 || w == 3 ? 0x1B1B25 : BM_GOLD));
+    for (int w = 0; w < 4; w++) gDrawRR(x0 + w, y0 + w, BM_CELL - 2 * w, BM_CELL - 2 * w, 12 - w, sc565(w == 0 || w == 3 ? 0x1B1B25 : BM_GOLD));
   }
   // the pop: sparkles from each caught square, the balls' flashes, and the points floating up
   if (s.phase == BMP_POP) {

@@ -93,7 +93,7 @@ static void pbBallSphere(int x, int y, int r, float dx, float dy, float roll, bo
 // the ball on the table: its shadow, then it, rolled (no streak behind it: Fedor, "I dont like the trail the ball
 // leaves")
 static void pbBall(int x, int y, float dx, float dy, float roll, int r = PB_BALL_R, int sh = 4, bool dark = false) {
-  gfx->fillCircle(x + sh / 2, y + sh, r, sc565(pbFloorDark()));  // its shadow (further off on the ramp)
+  gFillCircle(x + sh / 2, y + sh, r, sc565(pbFloorDark()));  // its shadow (further off on the ramp)
   pbBallSphere(x, y, r, dx, dy, roll, dark);
 }
 
@@ -170,9 +170,9 @@ static void pbOrbit() {
   for (int e = 0; e < 2; e++) {  // its two posts, a rubber ring round each
     float a = pbRad(e ? PB_ORBIT_A1 : PB_ORBIT_A0);
     int x = (int)(CX + PB_ORBIT_R0 * cosf(a)), y = (int)(CY + PB_ORBIT_R0 * sinf(a));
-    gfx->fillCircle(x, y, 8, sc565(0x1B1B25));
-    gfx->fillCircle(x, y, 6, sc565(0xE8503A));
-    gfx->fillCircle(x, y, 3, sc565(0xF4F4F8));
+    gFillCircle(x, y, 8, sc565(0x1B1B25));
+    gFillCircle(x, y, 6, sc565(0xE8503A));
+    gFillCircle(x, y, 3, sc565(0xF4F4F8));
   }
 }
 static void pbRail(float ax, float ay, float bx, float by) {  // a guide on the floor (wood by day), darker than flippers
@@ -217,8 +217,8 @@ static void pbFlipperAt(int side, float a) {
   pbCapsule(px, PB_FLIP_Y, tx, ty, 8, 3, 0xF4F4F8);
   pbCapsule(px, PB_FLIP_Y - 3, tx, ty - 3, 3, 1, 0xFFFFFF);
   pbCapsule(px, PB_FLIP_Y + 4, tx, ty + 3, 3, 1, 0xC8CCD8);  // its shaded underside
-  gfx->fillCircle((int)px, PB_FLIP_Y, 5, sc565(0xE8503A));  // the pivot's cap
-  gfx->fillCircle((int)px - 1, PB_FLIP_Y - 1, 2, sc565(0xFF9C7A));
+  gFillCircle((int)px, PB_FLIP_Y, 5, sc565(0xE8503A));  // the pivot's cap
+  gFillCircle((int)px - 1, PB_FLIP_Y - 1, 2, sc565(0xFF9C7A));
 }
 static void pbFlipper(int side, bool up) { pbFlipperAt(side, up ? PB_FLIP_UP : PB_FLIP_REST); }
 // the slingshots: a red triangle each side over the flippers, a lit corner, its long side a white rubber that kicks
@@ -243,11 +243,11 @@ static void pbBumper(int k, bool lit) {
     twGlow(cx, cy, 54, 0xFFF3B0, 170);
     fsCircle(cx, cy, 31, 0xFFF3B0, 2);
   }
-  gfx->fillCircle(cx + 3, cy + 5, 23, sc565(pbFloorDark()));  // its shadow
-  gfx->fillCircle(cx, cy, 23, sc565(0x1B1B25));
-  gfx->fillCircle(cx, cy, 21, sc565(lit ? 0xFFF3B0 : 0xC8CCD8));  // its skirt
-  gfx->fillCircle(cx, cy - 1, 19, sc565(lit ? 0xFFFFFF : 0xE4E8F0));
-  gfx->fillCircle(cx, cy, 16, sc565(0x1B1B25));
+  gFillCircle(cx + 3, cy + 5, 23, sc565(pbFloorDark()));  // its shadow
+  gFillCircle(cx, cy, 23, sc565(0x1B1B25));
+  gFillCircle(cx, cy, 21, sc565(lit ? 0xFFF3B0 : 0xC8CCD8));  // its skirt
+  gFillCircle(cx, cy - 1, 19, sc565(lit ? 0xFFFFFF : 0xE4E8F0));
+  gFillCircle(cx, cy, 16, sc565(0x1B1B25));
   for (int j = -14; j <= 14; j++)  // the cap: the ball's top half, its white half, the band
     for (int i = -14; i <= 14; i++) {
       if (i * i + j * j > 14 * 14) continue;
@@ -257,9 +257,9 @@ static void pbBumper(int k, bool lit) {
       if (lit) c = scMix(c, 0xFFFFFF, .3);
       pbPx1(cx + i, cy + j, sc565(c));
     }
-  gfx->fillCircle(cx, cy, 5, sc565(0x1B1B25));
-  gfx->fillCircle(cx, cy, 3, sc565(0xF4F4F8));
-  gfx->fillCircle(cx - 6, cy - 8, 2, sc565(0xFFFFFF));  // its shine
+  gFillCircle(cx, cy, 5, sc565(0x1B1B25));
+  gFillCircle(cx, cy, 3, sc565(0xF4F4F8));
+  gFillCircle(cx - 6, cy - 8, 2, sc565(0xFFFFFF));  // its shine
 }
 // a berry light in the orbit lane: lit, the berry in full with a glow; not yet, dimmed into the floor
 static void pbBerry(int k, bool lit) {
@@ -267,7 +267,7 @@ static void pbBerry(int k, bool lit) {
   int x = (int)(CX + PB_WIRE_R * cosf(a)), y = (int)(CY + PB_WIRE_R * sinf(a));
   static const char *const *const SPR[6] = { SPR_BERRY_ORAN, SPR_BERRY_PINAP, SPR_HOME_FOOD, SPR_HOME_FOOD, SPR_BERRY_PINAP, SPR_BERRY_ORAN };
   if (lit) twGlow(x, y, 24, 0xFFF3B0, 150);
-  gfx->fillCircle(x, y, 12, sc565(lit ? 0xFFF3B0 : pbFloorDark()));
+  gFillCircle(x, y, 12, sc565(lit ? 0xFFF3B0 : pbFloorDark()));
   drawMap(SPR[k], HOME_ICON_N, x - 9, y - 9, 1, false);
   if (!lit) fsBlend(x - 12, y - 12, x + 12, y + 12, pbDay ? 0x4E9A3E : 0x1E2056, 150);
 }
@@ -624,33 +624,33 @@ static void pbRaised(bool rampLit = false) {
         }
       }
   float ex = px[W], ey = py[W];  // where it lets the ball down: a little cup at its end
-  gfx->fillCircle((int)ex, (int)ey, 12, sc565(0x1B1B25));
-  gfx->fillCircle((int)ex, (int)ey, 9, sc565(0xB8BED0));
-  gfx->fillCircle((int)ex, (int)ey, 5, sc565(0x4A4E66));
+  gFillCircle((int)ex, (int)ey, 12, sc565(0x1B1B25));
+  gFillCircle((int)ex, (int)ey, 9, sc565(0xB8BED0));
+  gFillCircle((int)ex, (int)ey, 5, sc565(0x4A4E66));
 }
 // the score and the balls left, at the top
 static void pbHud(const char *score, int ballsLeft, const char *mult = nullptr) {
   setSize(3);
   int w = textW(score, 3) + 28;
-  gfx->fillRoundRect(CX - w / 2 - 3, 27, w + 6, 36, 10, sc565(0x1B1B25));
-  gfx->fillRoundRect(CX - w / 2, 30, w, 30, 8, sc565(0x5A3FA0));
+  gFillRR(CX - w / 2 - 3, 27, w + 6, 36, 10, sc565(0x1B1B25));
+  gFillRR(CX - w / 2, 30, w, 30, 8, sc565(0x5A3FA0));
   gfx->setTextColor(UI_WHITE);
   setCur(CX - textW(score, 3) / 2, 34);
   printT(score);
   if (mult) {  // the multiplier, gold, beside it
     setSize(2);
     int mx = CX + w / 2 + 8;
-    gfx->fillRoundRect(mx - 3, 33, textW(mult, 2) + 12, 24, 8, sc565(0x1B1B25));
-    gfx->fillRoundRect(mx, 36, textW(mult, 2) + 6, 18, 6, sc565(0xF2C230));
+    gFillRR(mx - 3, 33, textW(mult, 2) + 12, 24, 8, sc565(0x1B1B25));
+    gFillRR(mx, 36, textW(mult, 2) + 6, 18, 6, sc565(0xF2C230));
     gfx->setTextColor(sc565(0x1B1B25));
     setCur(mx + 3, 38);
     printT(mult);
   }
   for (int i = 0; i < 3; i++) {  // the balls: the ones left in full, the ones used dimmed
     int x = CX - 18 + i * 18, y = 76;
-    gfx->fillCircle(x, y, 7, sc565(0x1B1B25));
+    gFillCircle(x, y, 7, sc565(0x1B1B25));
     if (i < ballsLeft) pbBallSphere(x, y, 6, 0, 1, 0, false);
-    else gfx->fillCircle(x, y, 5, sc565(0x4A4A6A));
+    else gFillCircle(x, y, 5, sc565(0x4A4A6A));
   }
 }
 // the left or right half glowing at its rim: where a finger is holding (or the key down, on a computer)
@@ -667,9 +667,9 @@ static void pbHalfGlow(int side) {
 static int pbKey(int x, int y, int arrow, const char *word = nullptr) {
   setSize(2);
   int w = word ? textW(word, 2) + 16 : 30, h = 28;
-  gfx->fillRoundRect(x - 2, y - 2, w + 4, h + 6, 7, sc565(0x1B1B25));
-  gfx->fillRoundRect(x, y, w, h + 2, 6, sc565(0xA8ACBC));  // its side
-  gfx->fillRoundRect(x, y, w, h - 2, 6, sc565(0xF0F2F8));  // its top
+  gFillRR(x - 2, y - 2, w + 4, h + 6, 7, sc565(0x1B1B25));
+  gFillRR(x, y, w, h + 2, 6, sc565(0xA8ACBC));  // its side
+  gFillRR(x, y, w, h - 2, 6, sc565(0xF0F2F8));  // its top
   if (word) {
     gfx->setTextColor(sc565(0x1B1B25));
     setCur(x + 8, y + 6);
@@ -718,11 +718,11 @@ static void pbWild(const PinState &s, uint8_t moveType) {
   if (s.hitT > 0) fxBurst(moveType, fx, fy - 26, 1 - s.hitT / PB_BTL_HIT_S);
   if (s.inT <= 0 && s.outT <= 0) {  // its HP, over it
     int bx = fx - 30, by = fy - 72;
-    gfx->fillRoundRect(bx - 2, by - 2, 64, 10, 4, sc565(0x1B1B25));
-    gfx->fillRoundRect(bx, by, 60, 6, 3, sc565(0x4A4660));
+    gFillRR(bx - 2, by - 2, 64, 10, 4, sc565(0x1B1B25));
+    gFillRR(bx, by, 60, 6, 3, sc565(0x4A4660));
     float pct = s.wildHp / (float)s.wildMax;
     int w = (int)(60 * pct);
-    if (w > 1) gfx->fillRoundRect(bx, by, w, 6, 3, sc565(pct > 0.5f ? 0x58B868 : pct > 0.2f ? 0xF2C230 : 0xE8503A));
+    if (w > 1) gFillRR(bx, by, w, 6, 3, sc565(pct > 0.5f ? 0x58B868 : pct > 0.2f ? 0xF2C230 : 0xE8503A));
   }
 }
 

@@ -101,9 +101,9 @@ static void v2RepelRow(int y, int x0, int x1) {
     return;
   }
   uint16_t sec = pet.repelPlaySec;
-  gfx->fillRoundRect(bx, y + 6, bw, 20, 7, C565(0xd8, 0xd2, 0xbd));
+  gFillRR(bx, y + 6, bw, 20, 7, C565(0xd8, 0xd2, 0xbd));
   int fw = (bw - 4) * sec / REPEL_PLAY_S;
-  if (fw > 2) gfx->fillRoundRect(bx + 2, y + 8, fw, 16, 6, C565(0xa8, 0x88, 0xe0));
+  if (fw > 2) gFillRR(bx + 2, y + 8, fw, 16, 6, C565(0xa8, 0x88, 0xe0));
   char b[16];
   snprintf(b, sizeof(b), "%u:%02u/%u:%02u", sec / 60, sec % 60, REPEL_PLAY_S / 60, REPEL_PLAY_S % 60);
   bool cjk = classicFontBegin();
@@ -208,7 +208,7 @@ static void v2RepelSeatDraw(int cx, int cy) {
     bool cjk = classicFontBegin();
     setSize(2);
     int w = textW(b, 2) + 10;
-    gfx->fillRoundRect(cx - w / 2, cy + 24, w, 18, 8, C565(0x5a, 0x3a, 0x8c));
+    gFillRR(cx - w / 2, cy + 24, w, 18, 8, C565(0x5a, 0x3a, 0x8c));
     gfx->setTextColor(UI_WHITE);
     setCur(cx - textW(b, 2) / 2 + 1, cy + 26);
     printT(b);
@@ -283,8 +283,8 @@ static void v2RepelBagBadge(int cx, int cy) {
   if (!pet.repelOn()) return;
   char b[8];
   snprintf(b, sizeof(b), "%u", pet.repelMinutesLeft());
-  gfx->fillCircle(cx, cy, 12, V2_RIM);
-  gfx->fillCircle(cx, cy, 10, C565(0x8a, 0x5c, 0xc8));
+  gFillCircle(cx, cy, 12, V2_RIM);
+  gFillCircle(cx, cy, 10, C565(0x8a, 0x5c, 0xc8));
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);  // centred on the disc (scene_v2.h)
 }

@@ -690,9 +690,9 @@ static void twPaintTowerScene(int arg) {
     for (int k = 0; k < 3; k++) {
       int mx = twChalX0 + 14 + k * 30, my = twChalY0 + 16;
       bool done = (arg >> 4 & 7) >> k & 1;
-      gfx->fillCircle(mx, my, 13, sc565(TW_INK));
-      gfx->fillCircle(mx, my, 11, done ? sc565(0xF0C04A) : sc565(0x4A4058));
-      gfx->fillCircle(mx, my, 6, done ? sc565(0xFFE27A) : sc565(0x3A3046));
+      gFillCircle(mx, my, 13, sc565(TW_INK));
+      gFillCircle(mx, my, 11, done ? sc565(0xF0C04A) : sc565(0x4A4058));
+      gFillCircle(mx, my, 6, done ? sc565(0xFFE27A) : sc565(0x3A3046));
     }
   }
   setSize(2);  // "LEGEND" on a plaque across the battlements, under Mewtwo
@@ -944,8 +944,8 @@ static void twCheerChip(int cy, int cx = CX) {
 static void twChip(const char *s, int cx, int y, uint16_t col = V2_RIM) {
   setSize(2);
   int w = textW(s, 2) + 16;
-  gfx->fillRoundRect(cx - w / 2 - 3, y - 3, w + 6, 26, 8, sc565(TW_INK));
-  gfx->fillRoundRect(cx - w / 2, y, w, 20, 6, col);
+  gFillRR(cx - w / 2 - 3, y - 3, w + 6, 26, 8, sc565(TW_INK));
+  gFillRR(cx - w / 2, y, w, 20, 6, col);
   gfx->setTextColor(UI_WHITE);
   setCur(cx - textW(s, 2) / 2, y + 3);
   printT(s);
@@ -995,9 +995,9 @@ static void twViewTower() {
   if (pet.towerCheer && pet.towerBest < TOWER_LEGEND) {  // the friends' cheer: a gold disc by the tower's foot, a heart, "+10%", "HP"
     const int dx = 384, dy = 246, r = 38;
     char b[12];
-    gfx->fillCircle(dx, dy, r + 3, sc565(TW_INK));
-    gfx->fillCircle(dx, dy, r, sc565(0xF0C04A));
-    gfx->fillCircle(dx, dy, r - 5, sc565(0xC08410));
+    gFillCircle(dx, dy, r + 3, sc565(TW_INK));
+    gFillCircle(dx, dy, r, sc565(0xF0C04A));
+    gFillCircle(dx, dy, r - 5, sc565(0xC08410));
     static const char *const HEART[6] = { ".xx.xx.", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x..." };
     for (int y = 0; y < 6; y++)
       for (int x = 0; x < 7; x++)
@@ -1026,7 +1026,7 @@ static void twViewTired() {
   drawPmdAct(pmd.has(PMD_SLEEP) ? PMD_SLEEP : PMD_IDLE, CX, 214, millis(), true, false, 3);
   gfx->setTextColor(UI_INK);
   v2Wrapped(T(S_TWR_TIRED), 226, 250, 20, 2);
-  gfx->fillRoundRect(132, 276, 202, 16, 5, V2_RIM);
+  gFillRR(132, 276, 202, 16, 5, V2_RIM);
   gfx->fillRect(135, 279, (int)(196L * pet.energy / 100), 10, C565(0xf0, 0xc0, 0x4a));
   gfx->fillRect(135 + 196 * TOWER_ENERGY_MIN / 100, 277, 2, 14, UI_WHITE);  // where a climb can start
   twCheerChip(306);  // what's waiting: the friends' cheer
@@ -1072,8 +1072,8 @@ static void twViewPick() {
     }
     if (twPicked(d, sh)) {
       int k = twPickDex[0] == d && twPickShiny[0] == sh ? 1 : 2;
-      gfx->fillCircle(x + DEXG_CELL - 16, y + 16, 13, sc565(TW_INK));
-      gfx->fillCircle(x + DEXG_CELL - 16, y + 16, 11, UI_BAR_OK);
+      gFillCircle(x + DEXG_CELL - 16, y + 16, 13, sc565(TW_INK));
+      gFillCircle(x + DEXG_CELL - 16, y + 16, 11, UI_BAR_OK);
       snprintf(b, sizeof(b), "%d", k);
       gfx->setTextColor(UI_WHITE);
       setSize(2);
@@ -1128,8 +1128,8 @@ static void twFoeStand(uint8_t fl, uint16_t hp) {
   snprintf(b, sizeof(b), "Lv %d", towerLevel(twStep, twLevel()));
   twChip(b, 233, 176);
   int pct = twFoe.maxHp ? hp * 100 / twFoe.maxHp : 0;
-  gfx->fillRoundRect(173, 201, 120, 10, 4, sc565(TW_INK));
-  gfx->fillRoundRect(175, 203, 116, 6, 3, sc565(0xD8D2BD));
+  gFillRR(173, 201, 120, 10, 4, sc565(TW_INK));
+  gFillRR(175, 203, 116, 6, 3, sc565(0xD8D2BD));
   gfx->fillRect(175, 203, 116 * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
 }
 void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS);
@@ -1176,8 +1176,8 @@ static void twCards(int crossed) {
     char nb[16];
     snprintf(nb, sizeof(nb), "%.9s", dexName(m.dex));
     twRimText(nb, mx, 318, UI_WHITE);
-    gfx->fillRoundRect(cx0 + 10, 339, w - 20, 10, 4, sc565(TW_INK));
-    gfx->fillRoundRect(cx0 + 12, 341, w - 24, 6, 3, sc565(0x4A4458));
+    gFillRR(cx0 + 10, 339, w - 20, 10, 4, sc565(TW_INK));
+    gFillRR(cx0 + 12, 341, w - 24, 6, 3, sc565(0x4A4458));
     if (!out) {
       int pct = m.f.hp * 100 / m.f.maxHp;
       gfx->fillRect(cx0 + 12, 341, (w - 24) * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
@@ -1323,8 +1323,8 @@ static void twViewOver() {
       gfx->setTextColor(UI_INK);
       setCur(88, yy);
       printT(nb);
-      gfx->fillRoundRect(180, yy + 2, 192, 12, 4, sc565(0xD8D2BD));
-      gfx->fillRoundRect(180, yy + 2, 192 * val[k] / 100 + 4, 12, 4, k ? UI_BAR_OK : sc565(TW_COL[fl][0]));
+      gFillRR(180, yy + 2, 192, 12, 4, sc565(0xD8D2BD));
+      gFillRR(180, yy + 2, 192 * val[k] / 100 + 4, 12, 4, k ? UI_BAR_OK : sc565(TW_COL[fl][0]));
     }
     gfx->setTextColor(V2_INK_MUTED);
     v2Wrapped(tip, 292, 300, 20, 3);
@@ -1428,9 +1428,9 @@ static void twViewChal() {
   for (int k = 0; k < 3; k++) {
     int y = 166 + k * 64;
     bool done = pet.towerChal >> k & 1, fresh = twChalNew >> k & 1;
-    gfx->fillCircle(104, y + 14, 19, sc565(TW_INK));
-    gfx->fillCircle(104, y + 14, 16, done ? sc565(0xF0C04A) : sc565(0xC8C4D0));
-    gfx->fillCircle(104, y + 14, 8, done ? sc565(0xFFE27A) : sc565(0xE4E2EA));
+    gFillCircle(104, y + 14, 19, sc565(TW_INK));
+    gFillCircle(104, y + 14, 16, done ? sc565(0xF0C04A) : sc565(0xC8C4D0));
+    gFillCircle(104, y + 14, 8, done ? sc565(0xFFE27A) : sc565(0xE4E2EA));
     gfx->setTextColor(done ? UI_INK : V2_INK_MUTED);
     v2Wrapped(T(CH[k]), y + (v2Wrapped(T(CH[k]), 0, 220, 18, 2, 136, false) > 1 ? 0 : 8), 220, 18, 2, 136);
     if (fresh) twChip(T(S_TWR_NEW), 340, y + 30, C565(0x3c, 0x8a, 0x4c));

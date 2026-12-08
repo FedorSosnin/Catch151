@@ -213,11 +213,11 @@ static void v2LabelButton(int x0, int y0, int x1, int y1, const char *lab, uint1
 // rim, the knob white with a soft shadow under it
 static void v2Switch(int x, int y, bool on, int h = 36) {  // 2h x h (the Knomi's Settings rows: 30 high, three to fit)
   const int w = 2 * h, r = h / 2 - 4;
-  gfx->fillRoundRect(x, y, w, h, h / 2, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, on ? C565(0x58, 0xb8, 0x68) : C565(0xd8, 0xd2, 0xbd));
+  gFillRR(x, y, w, h, h / 2, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, on ? C565(0x58, 0xb8, 0x68) : C565(0xd8, 0xd2, 0xbd));
   int kx = on ? x + w - h / 2 : x + h / 2;
-  gfx->fillCircle(kx, y + h / 2 + 2, r, on ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
-  gfx->fillCircle(kx, y + h / 2, r, UI_WHITE);
+  gFillCircle(kx, y + h / 2 + 2, r, on ? C565(0x3c, 0x8a, 0x4c) : C565(0xb0, 0xa8, 0x94));
+  gFillCircle(kx, y + h / 2, r, UI_WHITE);
 }
 // text twice, a Knomi pixel apart: bold (not for the CJK font, which has its own weight)
 static void v2Bold(const char *s, int x, int y) {
@@ -339,9 +339,9 @@ static int v2CardPanel(int h) {
 }
 // the card's one look for a bar: x0 to x1 at y, h tall, k of it filled in col
 static void v2CardBar(int x0, int x1, int y, float k, uint16_t col, int h = 14) {
-  gfx->fillRoundRect(x0, y, x1 - x0, h, 5, C565(0xd8, 0xd2, 0xbd));
+  gFillRR(x0, y, x1 - x0, h, 5, C565(0xd8, 0xd2, 0xbd));
   int fw = (int)((x1 - x0 - 4) * (k < 0 ? 0 : k > 1 ? 1 : k));
-  if (fw > 2) gfx->fillRoundRect(x0 + 2, y + 2, fw, h - 4, 4, col);
+  if (fw > 2) gFillRR(x0 + 2, y + 2, fw, h - 4, 4, col);
 }
 // a text ending at the panel's inner edge
 static void v2CardRight(const char *s, int y, uint16_t col) {
@@ -736,7 +736,7 @@ static void v2TypeChip(int16_t dex) {
   setSize(2);
   const char *ty = TYPE_NAME[d.type];
   int w = textW(ty, 2) + 24;
-  gfx->fillRoundRect(CX - w / 2, 250, w, 24, 8, d.accent);
+  gFillRR(CX - w / 2, 250, w, 24, 8, d.accent);
   gfx->setTextColor(UI_WHITE);
   setCur(centerX(ty, 2), 255);
   printT(ty);
@@ -1500,8 +1500,8 @@ static void v2IsleTag(const char *name, const char *line2, int x, int y, Rgb col
   w += 16;
   V2_HOVER(x - w / 2, y, w, 44);  // under the mouse: lifted (hover_v2.h)
   uint16_t rim = sc565(col);
-  gfx->fillRoundRect(x - w / 2 - 3, y - 3, w + 6, 50, 10, rim);
-  gfx->fillRoundRect(x - w / 2, y, w, 44, 8, UI_WHITE);
+  gFillRR(x - w / 2 - 3, y - 3, w + 6, 50, 10, rim);
+  gFillRR(x - w / 2, y, w, 44, 8, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setCur(x - textW(name, 2) / 2, y + 6);
   printT(name);
@@ -1604,9 +1604,9 @@ static void v2PaintGb(int) {
   gfx->fillRect(0, 14, V2_W, 4, bodyD);
   // the bezel: dark, its bottom right corner rounder, as the Game Boy's is
   const int bx0 = 22, by0 = 62, bx1 = 444, by1 = 408;
-  gfx->fillRoundRect(bx0 - 4, by0 - 4, bx1 - bx0 + 8, by1 - by0 + 8, 26, ink);
-  gfx->fillRoundRect(bx0, by0, bx1 - bx0, by1 - by0, 22, sc565(0x5E5C74));
-  gfx->fillCircle(bx1 - 60, by1 - 60, 60, sc565(0x5E5C74));  // (the round corner's fill, then its rim)
+  gFillRR(bx0 - 4, by0 - 4, bx1 - bx0 + 8, by1 - by0 + 8, 26, ink);
+  gFillRR(bx0, by0, bx1 - bx0, by1 - by0, 22, sc565(0x5E5C74));
+  gFillCircle(bx1 - 60, by1 - 60, 60, sc565(0x5E5C74));  // (the round corner's fill, then its rim)
   gfx->fillRect(bx1 - 60, by0 + 22, 60, by1 - by0 - 82, sc565(0x5E5C74));
   gfx->fillRect(bx0 + 22, by1 - 60, bx1 - bx0 - 82, 60, sc565(0x5E5C74));
   for (int dy = 0; dy < 4; dy++) {  // lit along its top, inside its round corners (Fedor: it ran out over them)
@@ -1620,7 +1620,7 @@ static void v2PaintGb(int) {
     gfx->fillRect(60, 70 + k * 6, 110, 4, c);
     gfx->fillRect(296, 70 + k * 6, 110, 4, c);
   }
-  gfx->fillCircle(V2_GB_LED_X, V2_GB_LED_Y, 5, ink);  // the power light's socket: the light itself is v2GbLight()
+  gFillCircle(V2_GB_LED_X, V2_GB_LED_Y, 5, ink);  // the power light's socket: the light itself is v2GbLight()
   // the screen: olive, its dot matrix faint, a shadow along its top and left
   const uint16_t lcd = sc565(0xA6BA3C), dot = sc565(0x9CB036), sh = sc565(0x869C2C);
   gfx->fillRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, V2_GB_Y1 - V2_GB_Y0, lcd);
@@ -1631,16 +1631,16 @@ static void v2PaintGb(int) {
   // the D-pad, the A and B buttons, down at the rim either side of the X, the round screen's edge cutting them, so
   // they read as the Game Boy's and not as buttons to press (Fedor)
   const uint16_t pad = sc565(0x2C2C3A), padL = sc565(0x4A4A5C);
-  gfx->fillRoundRect(126, 458, 48, 16, 3, pad);  // (further off: "I find them a bit distracting", Fedor; only the
-  gfx->fillRoundRect(142, 442, 16, 48, 3, pad);  // D-pad's top shows)
+  gFillRR(126, 458, 48, 16, 3, pad);  // (further off: "I find them a bit distracting", Fedor; only the
+  gFillRR(142, 442, 16, 48, 3, pad);  // D-pad's top shows)
   gfx->fillRect(142, 442, 16, 4, padL);
   gfx->fillRect(126, 458, 4, 16, padL);
-  gfx->fillCircle(150, 466, 4, padL);
+  gFillCircle(150, 466, 4, padL);
   const uint16_t btn = sc565(0xB83A78), btnD = sc565(0x7E2452), btnL = sc565(0xE070A8);
   static const int16_t AB[2][2] = { { 314, 472 }, { 350, 454 } };
   for (auto &b : AB) {
-    gfx->fillCircle(b[0], b[1] + 2, 15, btnD);
-    gfx->fillCircle(b[0], b[1], 14, btn);
+    gFillCircle(b[0], b[1] + 2, 15, btnD);
+    gFillCircle(b[0], b[1], 14, btn);
     gfx->fillRect(b[0] - 6, b[1] - 10, 6, 4, btnL);
   }
 }
@@ -1981,8 +1981,8 @@ static void v2GbLight(uint32_t now) {
       q[0] = v2Blend(q[0], glow, a), q[1] = v2Blend(q[1], glow, a);
       q[V2_W] = v2Blend(q[V2_W], glow, a), q[V2_W + 1] = v2Blend(q[V2_W + 1], glow, a);
     }
-  gfx->fillCircle(lx, ly, 4, sc565(scMix(0x8A2A22, 0xFF4632, on)));
-  gfx->fillCircle(lx, ly, 2, sc565(scMix(0xA8402E, 0xFF9C7A, on)));
+  gFillCircle(lx, ly, 4, sc565(scMix(0x8A2A22, 0xFF4632, on)));
+  gFillCircle(lx, ly, 2, sc565(scMix(0xA8402E, 0xFF9C7A, on)));
   if (on > 0.8f) gfx->fillRect(lx - 2, ly - 3, 2, 2, sc565(0xFFF0E2));
 }
 // The Games menu isn't drawn again until what it shows changes (Catch151.ino staticScreen()), but its light still
@@ -2016,7 +2016,7 @@ static int v2EditTabW() {
   return textW(T(S_EDIT), 2) + 12;
 }
 static void v2EditTab(int x, int y) {
-  gfx->fillRoundRect(x, y, v2EditTabW(), 22, 5, V2_EDIT_GREEN);
+  gFillRR(x, y, v2EditTabW(), 22, 5, V2_EDIT_GREEN);
   gfx->setTextColor(UI_WHITE);
   setSize(2);
   setCur(x + 6, y + 4);
@@ -2038,8 +2038,8 @@ static void v2TagChip() {
   v2TagChipBox(x0, w);
   const int tabW = v2EditTabW();
   V2_HOVER(x0 - 2, y0 - 2, w + 4, 26);  // under the mouse: lifted (hover_v2.h)
-  gfx->fillRoundRect(x0 - 2, y0 - 2, w + 4, 26, 6, V2_RIM);
-  gfx->fillRoundRect(x0, y0, w - tabW + 6, 22, 5, C565(0xf4, 0xec, 0xd8));
+  gFillRR(x0 - 2, y0 - 2, w + 4, 26, 6, V2_RIM);
+  gFillRR(x0, y0, w - tabW + 6, 22, 5, C565(0xf4, 0xec, 0xd8));
   v2EditTab(x0 + w - tabW, y0);
   bool cjk = classicFontBegin();
   gfx->setTextColor(pet.gamerTag[0] && !pet.tagGiven ? UI_INK : V2_INK_MUTED);  // (the one given: grey, a placeholder)
@@ -2229,7 +2229,7 @@ static void v2Party(const int8_t *who, int n, int y0, int step) {
   for (int r = 0; r < n; r++) {
     int y = y0 + r * step;
     bool visitor = who[r] < 0;
-    gfx->fillRoundRect(x0, y, 300, h, 8, C565(0xee, 0xf2, 0xf8));
+    gFillRR(x0, y, 300, h, 8, C565(0xee, 0xf2, 0xf8));
     gfx->fillRect(x0 + 6, y, 288, 4, UI_WHITE);
     v2LblThumb(visitor ? visitDex : bPeers[who[r]].dex, x0 + 30, y + h - 5, false);
     char l2[24];  // its level, or how long the visitor stays
@@ -2306,7 +2306,7 @@ static void v2TradePick(int page, int pages, const uint8_t *buddyReg, bool raise
     if (const uint8_t *t = thumbs.getForm(dex, shiny)) drawThumb(t, x - 2, y - 2, 2, !pet.canTrade(dex, shiny) && !raised);  // (centred in 80)
     if (shiny) drawShinyMark(x, y, V2_TRADE_CELL);
     if (raised) lvLevelTag(x + 2, y + 56, 2, pet.formLevel(dex, shiny));
-    if (!buddyRegHas(buddyReg, dex)) gfx->fillCircle(x + 62, y + 62, 7, UI_BAR_OK);  // the buddy hasn't got it
+    if (!buddyRegHas(buddyReg, dex)) gFillCircle(x + 62, y + 62, 7, UI_BAR_OK);  // the buddy hasn't got it
   }
   drawPageArrows(page, pages, V2_PAGE_ARROW_Y);
   if (pages > 1) v2PageOf(pages, page);
@@ -2356,8 +2356,8 @@ static void v2TradeSide(int cx, const char *label, int16_t dex, bool shiny, uint
   const char *nm = dexName(dex);
   setSize(2);
   int w = textW(nm, 2) + 16;
-  gfx->fillRoundRect(cx - w / 2 - 3, 207, w + 6, 30, 8, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(cx - w / 2, 210, w, 24, 6, UI_WHITE);
+  gFillRR(cx - w / 2 - 3, 207, w + 6, 30, 8, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(cx - w / 2, 210, w, 24, 6, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setCur(cx - textW(nm, 2) / 2, 214);
   printT(nm);
@@ -2543,8 +2543,8 @@ static int v2KbTapZ(int L, int x, int y) {
 static void v2Key(const V2Key &k, const char *lab, uint16_t col, uint16_t ink, int size, bool held) {
   int w = k.x1 - k.x0, h = k.y1 - k.y0;  // (even, from even pixels: its edges whole Knomi pixels)
   V2_HOVER(k.x0, k.y0, w, h);  // under the mouse: lifted (hover_v2.h)
-  gfx->fillRoundRect(k.x0 - 2, k.y0 - 2, w + 4, h + 4, 6, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(k.x0, k.y0, w, h, 6, col);
+  gFillRR(k.x0 - 2, k.y0 - 2, w + 4, h + 4, 6, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(k.x0, k.y0, w, h, 6, col);
   gfx->fillRect(k.x0 + 4, k.y0 + 2, w - 8, 2, lerp565(col, UI_WHITE, 8, 16));
   if (held) gfx->fillRect(k.x0 + 8, k.y1 - 8, w - 16, 2, UI_WHITE);
   bool cjk = classicFontBegin();  // the keys' letters and arrows are the classic font's in every language
@@ -2666,7 +2666,7 @@ static void v2Keyboard(int L, const char *title, const char *typed, int hot, boo
     bool c2 = classicFontBegin();
     setSize(s);
     int w = textW(big, s) + 36;
-    gfx->fillRoundRect(CX - w / 2, 30, w, 84, 14, blue);
+    gFillRR(CX - w / 2, 30, w, 84, 14, blue);
     gfx->setTextColor(UI_WHITE);
     setCur(CX - textW(big, s) / 2 + s / 2, 72 - 4 * s);
     printT(big);
@@ -2983,7 +2983,7 @@ static void v2WifiList(int page, int n, const char *(*net)(int), const char *cur
     if (idx >= n) break;
     int y = V2_WIFI_ROW_Y + r * V2_WIFI_ROW_H;
     bool inUse = cur[0] && !strcmp(cur, net(idx));
-    gfx->fillRoundRect(98, y, 270, V2_WIFI_ROW_H - 6, 8, inUse ? C565(0x4f, 0x93, 0xc4) : C565(0xee, 0xf2, 0xf8));
+    gFillRR(98, y, 270, V2_WIFI_ROW_H - 6, 8, inUse ? C565(0x4f, 0x93, 0xc4) : C565(0xee, 0xf2, 0xf8));
     bool tick = known(net(idx));
     char line[21];
     strlcpy(line, net(idx), tick ? 18 : sizeof(line));  // 20 letters fill the row (17 beside a tick)
@@ -3202,8 +3202,8 @@ static void v2IntroCard(int cx, int cy, bool dim, const char *title, const char 
 // small panel under it; the names as white panels where V1's are, green for the answer, red for a wrong tap
 // a white panel edged in slate, as the round's (y: its top inside the edge)
 static void v2Pill(int x, int y, int w) {
-  gfx->fillRoundRect(x - 2, y - 2, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(x, y, w, 24, 6, UI_WHITE);
+  gFillRR(x - 2, y - 2, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(x, y, w, 24, 6, UI_WHITE);
 }
 // the round's panel with the countdown beside it (Fedor: "a 10 second count down on each screen"): a clock and
 // the seconds left, red for the last three. The two side by side, centred
@@ -3220,8 +3220,8 @@ static void v2RoundClock(const char *round, int y, int secs) {
   v2Pill(x2, y, w2);
   uint16_t ink = secs <= 3 ? UI_BAR_BAD : UI_INK;
   int cx = x2 + 18, cy = y + 12;  // the clock: a ring and two hands
-  gfx->fillCircle(cx, cy, 8, ink);
-  gfx->fillCircle(cx, cy, 6, UI_WHITE);
+  gFillCircle(cx, cy, 8, ink);
+  gFillCircle(cx, cy, 6, UI_WHITE);
   gfx->fillRect(cx - 1, cy - 5, 2, 6, ink);
   gfx->fillRect(cx - 1, cy - 1, 5, 2, ink);
   gfx->setTextColor(ink);
@@ -3254,8 +3254,8 @@ static void v2QuizHead(const char *q, int round, int rounds, int secs = -1, int 
   }
   setSize(2);
   int w = textW(b, 2) + 24;
-  gfx->fillRoundRect(CX - w / 2 - 2, 74, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(CX - w / 2, 76, w, 24, 6, UI_WHITE);
+  gFillRR(CX - w / 2 - 2, 74, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(CX - w / 2, 76, w, 24, 6, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setCur(centerX(b, 2), 81);
   printT(b);
@@ -3263,8 +3263,8 @@ static void v2QuizHead(const char *q, int round, int rounds, int secs = -1, int 
 static void v2QuizOption(int x, int y, int w, int h, const char *name, uint16_t bg) {
   V2_HOVER(x, y, w, h);  // under the mouse: lifted (hover_v2.h)
   if (bg == UI_WHITE) {
-    gfx->fillRoundRect(x - 3, y - 3, w + 6, h + 6, 10, C565(0x3a, 0x4a, 0x5a));
-    gfx->fillRoundRect(x, y, w, h, 8, UI_WHITE);
+    gFillRR(x - 3, y - 3, w + 6, h + 6, 10, C565(0x3a, 0x4a, 0x5a));
+    gFillRR(x, y, w, h, 8, UI_WHITE);
   } else {
     v2Button(x, y, w, h, bg);
   }
@@ -3324,8 +3324,8 @@ static void v2ScorePanel(int mine, int theirs, int y) {
   v2Caps(b, c, sizeof(c));
   setSize(2);
   int w = textW(c, 2) + 28;
-  gfx->fillRoundRect(CX - w / 2 - 3, y - 3, w + 6, 34, 10, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(CX - w / 2, y, w, 28, 8, UI_WHITE);
+  gFillRR(CX - w / 2 - 3, y - 3, w + 6, 34, 10, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(CX - w / 2, y, w, 28, 8, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setCur(centerX(c, 2), y + 6);
   printT(c);
@@ -3334,8 +3334,8 @@ static void v2ScorePanel(int mine, int theirs, int y) {
 static void v2SmallPanel(const char *s, int y) {
   setSize(2);
   int w = textW(s, 2) + 24;
-  gfx->fillRoundRect(CX - w / 2 - 2, y - 2, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
-  gfx->fillRoundRect(CX - w / 2, y, w, 24, 6, UI_WHITE);
+  gFillRR(CX - w / 2 - 2, y - 2, w + 4, 28, 8, C565(0x3a, 0x4a, 0x5a));
+  gFillRR(CX - w / 2, y, w, 24, 6, UI_WHITE);
   gfx->setTextColor(UI_INK);
   setCur(centerX(s, 2), y + 5);
   printT(s);
@@ -3616,8 +3616,8 @@ static void v2PartyBadge() {
   setSize(2);
   int tw = textW(b, 2) + 14, tx = x + 8, ty = y + 15;
   if (G_HUD2 && gGrid <= 11) tx = (x - tw / 2) & ~1, ty = y + r - 8;  // (the pixel grid: hung under it, clear of the needs' circles)
-  gfx->fillRoundRect(tx - 2, ty - 2, tw + 4, 26, 8, V2_RIM);
-  gfx->fillRoundRect(tx, ty, tw, 22, 6, C565(0x1e, 0x7d, 0x3c));
+  gFillRR(tx - 2, ty - 2, tw + 4, 26, 8, V2_RIM);
+  gFillRR(tx, ty, tw, 22, 6, C565(0x1e, 0x7d, 0x3c));
   gfx->setTextColor(UI_WHITE);
   setCur(tx + 7, ty + 4);
   printT(b);
@@ -3748,7 +3748,7 @@ static void v2EvolveFX(PmdMon &oldForm, float t, const char *name, const char *l
   setSize(2);
   setCur(centerX(T(S_EVOLVING), 2), V2_STATUS_Y);
   printT(T(S_EVOLVING));
-  if (t > 0.9f) gfx->fillCircle(cx, cy, (int)(300 * (t - 0.9f) / 0.1f), UI_WHITE);  // the flash
+  if (t > 0.9f) gFillCircle(cx, cy, (int)(300 * (t - 0.9f) / 0.1f), UI_WHITE);  // the flash
 }
 
 // ----- the side buttons' and the X's press previews, the Pokedex entries' side buttons, the trophy room's previews -----

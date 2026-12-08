@@ -339,8 +339,8 @@ static void lvBall(int s, float deg, float cx, float cy) {
 static void lvOpenFlash(int cx, int cy, uint32_t t) {
   if (t < 400) {
     int rr = 14 + (int)(t * 0.18f);
-    for (int i = 0; i < 3; i++) gfx->drawCircle(cx, cy, rr + i, UI_WHITE);
-    gfx->fillCircle(cx, cy, 16 - (int)(t / 40), UI_WHITE);
+    for (int i = 0; i < 3; i++) gDrawCircle(cx, cy, rr + i, UI_WHITE);
+    gFillCircle(cx, cy, 16 - (int)(t / 40), UI_WHITE);
   }
   if (t < 700) {
     float k = t / 700.0f, len = 30 * sinf(k * 3.14159f), st = 20 + 30 * k;
@@ -378,8 +378,8 @@ static uint32_t lvCatchInto(PmdMon &m, int cx, int ground, int s0, uint32_t t, i
                 k > 0.85f ? (int)((1 - k) / 0.15f * 256) : 256);
     if (k < 0.35f) {  // a flash as it hits
       int rr = 18 + (int)(k * 90);
-      gfx->drawCircle(cx, midY, rr, UI_WHITE);
-      gfx->drawCircle(cx, midY, rr + 1, UI_WHITE);
+      gDrawCircle(cx, midY, rr, UI_WHITE);
+      gDrawCircle(cx, midY, rr + 1, UI_WHITE);
     }
     lvBall(2, 0, cx, midY - 4 * sinf(k * 3.14159f));
   } else if (t < land) {  // it drops to the ground, with a little bounce

@@ -191,9 +191,9 @@ static void fsRod(int hx, int hy, int tx, int ty, int bx = 0, int by = 0) {
   int rx = (int)(u * u * gx + 2 * u * t * mx + t * t * tx), ry = (int)(u * u * gy + 2 * u * t * my + t * t * ty) + 10;
   rx = SNAP2(rx), ry = SNAP2(ry);
   fsReelX = rx, fsReelY = ry;
-  gfx->fillCircle(rx, ry, 8, sc565(0x1B1B25));
-  gfx->fillCircle(rx, ry, 6, sc565(0xAAB0BC));
-  gfx->fillCircle(rx, ry, 2, sc565(0x787E8C));
+  gFillCircle(rx, ry, 8, sc565(0x1B1B25));
+  gFillCircle(rx, ry, 6, sc565(0xAAB0BC));
+  gFillCircle(rx, ry, 2, sc565(0x787E8C));
 }
 // the line, 2 px, from (x0, y0) to (x1, y1), sagging by sag at its middle (0: taut)
 static void fsLine(int x0, int y0, int x1, int y1, int sag, Rgb col) {
@@ -239,7 +239,7 @@ static void fsHook(int cx, int top, int bot) {
   scRect(SNAP2(cx) - 2, bot, SNAP2(cx) + 1, bot + 7, 0xAAB0BC);
   scRect(SNAP2(cx) - 6, bot + 6, SNAP2(cx) - 1, bot + 9, 0xAAB0BC);
   scRect(SNAP2(cx) - 8, bot + 2, SNAP2(cx) - 5, bot + 7, 0xAAB0BC);
-  gfx->fillCircle(SNAP2(cx) + 2, bot + 4, 4, sc565(0xF08AA4));  // the bait
+  gFillCircle(SNAP2(cx) + 2, bot + 4, 4, sc565(0xF08AA4));  // the bait
 }
 // a ring spreading on the surface round (cx, FS_SURF), seen from the side: a flat oval
 static void fsRing(int cx, int rx, Rgb col, int w = 2) {
@@ -273,8 +273,8 @@ static void fsCircle(int cx, int cy, int r, Rgb col, int w = 2) {
 static void fsBang(int cx, int cy) {
   const uint16_t ink = sc565(0x1B1B25);
   gfx->fillTriangle(cx - 10, cy + 14, cx + 6, cy + 16, cx - 14, cy + 36, ink);
-  gfx->fillCircle(cx, cy, 25, ink);
-  gfx->fillCircle(cx, cy, 21, UI_WHITE);
+  gFillCircle(cx, cy, 25, ink);
+  gFillCircle(cx, cy, 21, UI_WHITE);
   gfx->fillTriangle(cx - 8, cy + 14, cx + 3, cy + 15, cx - 11, cy + 30, UI_WHITE);
   scRect(cx - 4, cy - 15, cx + 3, cy + 5, 0xE8503A);
   scRect(cx - 4, cy + 9, cx + 3, cy + 16, 0xE8503A);
@@ -429,8 +429,8 @@ static void fsSlots(const int16_t *st, bool total = true) {
   fsKgText(b, sizeof(b), kg);
   setSize(2);
   int w = textW(b, 2) + 20;
-  gfx->fillRoundRect(CX - w / 2 - 3, y + FS_SLOT + 6, w + 6, 26, 8, sc565(0x1B1B25));
-  gfx->fillRoundRect(CX - w / 2, y + FS_SLOT + 9, w, 20, 6, sc565(0x3A6FA0));
+  gFillRR(CX - w / 2 - 3, y + FS_SLOT + 6, w + 6, 26, 8, sc565(0x1B1B25));
+  gFillRR(CX - w / 2, y + FS_SLOT + 9, w, 20, 6, sc565(0x3A6FA0));
   gfx->setTextColor(UI_WHITE);
   setCur(CX - textW(b, 2) / 2, y + FS_SLOT + 12);
   printT(b);
@@ -729,21 +729,21 @@ static void fsMockCaught() {
 // the weigh-in: a red platform scale with a round dial, the Pokemon sitting on it, kg turning the needle
 static void fsScale(int cx, int top, int kg10, const uint8_t *who) {
   const uint16_t ink = sc565(0x1B1B25);
-  gfx->fillRoundRect(cx - 58, top + 8, 116, 70, 10, ink);  // the body
-  gfx->fillRoundRect(cx - 55, top + 11, 110, 64, 8, sc565(0xE8503A));
+  gFillRR(cx - 58, top + 8, 116, 70, 10, ink);  // the body
+  gFillRR(cx - 55, top + 11, 110, 64, 8, sc565(0xE8503A));
   gfx->fillRect(cx - 49, top + 13, 98, 4, sc565(0xF58C78));
   int dy = top + 46;
-  gfx->fillCircle(cx, dy, 25, ink);  // the dial
-  gfx->fillCircle(cx, dy, 22, UI_WHITE);
+  gFillCircle(cx, dy, 25, ink);  // the dial
+  gFillCircle(cx, dy, 22, UI_WHITE);
   for (int k = 0; k < 10; k++) {
     float a = k * 0.6283f - 1.5708f;
     fsSq(cx + (int)(17 * cosf(a)), dy + (int)(17 * sinf(a)), k % 5 ? 2 : 4, 0x1B1B25);
   }
   float a = (kg10 % 1000) / 1000.0f * 6.2832f - 1.5708f;  // a turn per 100 kg
   for (int r = 0; r < 15; r += 2) fsSq(cx + (int)(r * cosf(a)), dy + (int)(r * sinf(a)), 4, 0xE8503A);
-  gfx->fillCircle(cx, dy, 4, ink);
-  gfx->fillRoundRect(cx - 80, top - 4, 160, 16, 5, ink);  // the platform it sits on
-  gfx->fillRoundRect(cx - 77, top - 1, 154, 10, 4, sc565(0xAAB0BC));
+  gFillCircle(cx, dy, 4, ink);
+  gFillRR(cx - 80, top - 4, 160, 16, 5, ink);  // the platform it sits on
+  gFillRR(cx - 77, top - 1, 154, 10, 4, sc565(0xAAB0BC));
   gfx->fillRect(cx - 73, top - 1, 146, 3, sc565(0xE4E6EC));
   fsThumb(who, cx, top, 3);
 }
@@ -812,8 +812,8 @@ static void fsMockWeighPhoto() {
   const char *w = "36.1 kg";
   setSize(3);
   int tw = textW(w, 3), pw = tw + 32;
-  gfx->fillRoundRect(cx - pw / 2 - 3, 262, pw + 6, 40, 12, sc565(0x1B1B25));
-  gfx->fillRoundRect(cx - pw / 2, 265, pw, 34, 10, sc565(0x3A6FA0));
+  gFillRR(cx - pw / 2 - 3, 262, pw + 6, 40, 12, sc565(0x1B1B25));
+  gFillRR(cx - pw / 2, 265, pw, 34, 10, sc565(0x3A6FA0));
   gfx->setTextColor(UI_WHITE);
   setCur(cx - tw / 2, 272);
   printT(w);
@@ -871,7 +871,7 @@ static void fsMockResult() {
   int y = 158, x0 = CX - (5 * 40 + 4 * 6) / 2;
   for (int i = 0; i < 5; i++) {  // the five casts, and what each weighed
     int x = x0 + i * 46, d = FS_ST_END[i];
-    gfx->fillRoundRect(x, y, 40, 40, 8, sc565(d < 0 ? 0xE4E6EC : 0xEAF6FB));
+    gFillRR(x, y, 40, 40, 8, sc565(d < 0 ? 0xE4E6EC : 0xEAF6FB));
     char w[8];
     if (d < 0) {
       for (int k = 0; k < 14; k += 2) {
@@ -896,14 +896,14 @@ static void fsMockResult() {
   const int bx0 = 122, bx1 = 344, by = 222, gk[3] = { 50, 150, 300 };
   const Rgb gc[3] = { 0xC8783A, 0xB4BAC8, 0xF8C030 };
   int fx = bx0 + (bx1 - bx0) * (total > 3300 ? 3300 : total) / 3300;
-  gfx->fillRoundRect(bx0 - 2, by - 2, bx1 - bx0 + 4, 12, 5, sc565(0x1B1B25));
-  gfx->fillRoundRect(bx0, by, bx1 - bx0, 8, 4, sc565(0xD8DCE4));
-  gfx->fillRoundRect(bx0, by, fx - bx0, 8, 4, sc565(0x58B868));
+  gFillRR(bx0 - 2, by - 2, bx1 - bx0 + 4, 12, 5, sc565(0x1B1B25));
+  gFillRR(bx0, by, bx1 - bx0, 8, 4, sc565(0xD8DCE4));
+  gFillRR(bx0, by, fx - bx0, 8, 4, sc565(0x58B868));
   for (int k = 0; k < 3; k++) {
     int mx = bx0 + (bx1 - bx0) * gk[k] / 330;
     bool got = total >= gk[k] * 10;
-    gfx->fillCircle(mx, by + 4, 9, sc565(0x1B1B25));
-    gfx->fillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
+    gFillCircle(mx, by + 4, 9, sc565(0x1B1B25));
+    gFillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
     if (got) gfx->fillRect(mx - 3, by + 1, 3, 3, UI_WHITE);
   }
   setSize(2);
@@ -1174,8 +1174,8 @@ static void fsSlotsLive() {
   snprintf(b, sizeof(b), T(S_FISH_LB_FMT), (unsigned)(lb10 / 10), (unsigned)(lb10 % 10));
   setSize(2);
   int w = textW(b, 2) + 20;
-  gfx->fillRoundRect(CX - w / 2 - 3, y + FS_SLOT + 6, w + 6, 26, 8, sc565(0x1B1B25));
-  gfx->fillRoundRect(CX - w / 2, y + FS_SLOT + 9, w, 20, 6, sc565(0x3A6FA0));
+  gFillRR(CX - w / 2 - 3, y + FS_SLOT + 6, w + 6, 26, 8, sc565(0x1B1B25));
+  gFillRR(CX - w / 2, y + FS_SLOT + 9, w, 20, 6, sc565(0x3A6FA0));
   gfx->setTextColor(UI_WHITE);
   setCur(CX - textW(b, 2) / 2, y + FS_SLOT + 12);
   printT(b);
@@ -1285,7 +1285,7 @@ static void fsResultLive() {
   int y = 156, x0 = CX - (5 * 40 + 4 * 6) / 2;
   for (int i = 0; i < FISH_CASTS; i++) {
     int x = x0 + i * 46, d = fish.slot[i];
-    gfx->fillRoundRect(x, y, 40, 40, 8, sc565(d < 0 ? 0xE4E6EC : 0xEAF6FB));
+    gFillRR(x, y, 40, 40, 8, sc565(d < 0 ? 0xE4E6EC : 0xEAF6FB));
     char w[8];
     if (d <= 0) {
       for (int k = 0; k < 14; k += 2) {
@@ -1311,14 +1311,14 @@ static void fsResultLive() {
   const Rgb gc[3] = { 0xC8783A, 0xB4BAC8, 0xF8C030 };
   uint32_t tot = fish.total > 3300 ? 3300 : fish.total;
   int fx = bx0 + (int)((bx1 - bx0) * tot / 3300);
-  gfx->fillRoundRect(bx0 - 2, by - 2, bx1 - bx0 + 4, 12, 5, sc565(0x1B1B25));
-  gfx->fillRoundRect(bx0, by, bx1 - bx0, 8, 4, sc565(0xD8DCE4));
-  if (fx > bx0) gfx->fillRoundRect(bx0, by, fx - bx0, 8, 4, sc565(0x58B868));
+  gFillRR(bx0 - 2, by - 2, bx1 - bx0 + 4, 12, 5, sc565(0x1B1B25));
+  gFillRR(bx0, by, bx1 - bx0, 8, 4, sc565(0xD8DCE4));
+  if (fx > bx0) gFillRR(bx0, by, fx - bx0, 8, 4, sc565(0x58B868));
   for (int k = 0; k < 3; k++) {
     int mx = bx0 + (int)((bx1 - bx0) * gk[k] / 3300);
     bool got = fish.total >= gk[k];
-    gfx->fillCircle(mx, by + 4, 9, sc565(0x1B1B25));
-    gfx->fillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
+    gFillCircle(mx, by + 4, 9, sc565(0x1B1B25));
+    gFillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
     if (got) gfx->fillRect(mx - 3, by + 1, 3, 3, UI_WHITE);
   }
   // under it: the goal reached and the record, as much of the two as fits on the line

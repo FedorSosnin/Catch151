@@ -560,7 +560,7 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
-  if (gGrid == 12 || gGrid == 13) {  // today's bars on the rim, sharp (grid_v2.h)
+  if (gGrid >= 12 && gGrid <= 14) {  // today's bars on the rim, sharp (grid_v2.h; 14: the tallest Pokemon at 2)
     gRimBar(0, pet.fullness, T(S_BAR_FOOD), dim);
     gRimBar(1, pet.joy, T(S_BAR_JOY), dim);
     gRimBar(2, pet.energy, T(S_BAR_ENE), dim);
@@ -1039,11 +1039,11 @@ static void v2Header(const char *name, uint16_t nameColor, const char *msg, cons
 // inside it, as in the mockups.
 static void v2Panel(int x0, int y0, int x1, int y1, int r) {
   int w = x1 - x0 + 1, h = y1 - y0 + 1;
-  gfx->fillRoundRect(x0 - 3, y0 - 3, w + 6, h + 6, r + 2, V2_RIM);
-  gfx->fillRoundRect(x0, y0, w, h, r, UI_WHITE);
+  gFillRR(x0 - 3, y0 - 3, w + 6, h + 6, r + 2, V2_RIM);
+  gFillRR(x0, y0, w, h, r, UI_WHITE);
   int ri = r - 3 < 2 ? 2 : r - 3;
-  gfx->drawRoundRect(x0 + 3, y0 + 3, w - 6, h - 6, ri, V2_LINE);
-  gfx->drawRoundRect(x0 + 4, y0 + 4, w - 8, h - 8, ri > 1 ? ri - 1 : 1, V2_LINE);
+  gDrawRR(x0 + 3, y0 + 3, w - 6, h - 6, ri, V2_LINE);
+  gDrawRR(x0 + 4, y0 + 4, w - 8, h - 8, ri > 1 ? ri - 1 : 1, V2_LINE);
 }
 
 // a badge's number, in the classic font in every language, centred on its disc as nearly as the 2 px grid lets
@@ -1063,8 +1063,8 @@ static void v2BadgeNum(int cx, int cy, const char *b) {
 static void v2CountBadge(int cx, int cy, int n) {
   char b[8];
   snprintf(b, sizeof(b), "%d", n);
-  gfx->fillCircle(cx, cy, 12, V2_RIM);
-  gfx->fillCircle(cx, cy, 10, UI_BAR_BAD);
+  gFillCircle(cx, cy, 12, V2_RIM);
+  gFillCircle(cx, cy, 10, UI_BAR_BAD);
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);
 }
@@ -1257,7 +1257,7 @@ static void v2DrawFoodPicker(int) {
     int cx, cy;
     v2FeedSeat(i, cx, cy);
     cy += dy;
-    gfx->fillCircle(cx, cy, V2_FEED_SEAT_R, seat);
+    gFillCircle(cx, cy, V2_FEED_SEAT_R, seat);
     {
       V2_HOVER(cx - V2_FEED_SEAT_R, cy - V2_FEED_SEAT_R, 2 * V2_FEED_SEAT_R, 2 * V2_FEED_SEAT_R);  // under the mouse: lifted off its seat (hover_v2.h)
       if (i < foods) drawMap(FOOD[i], HOME_ICON_N, cx - V2_ICON_HALF, cy - V2_ICON_HALF, V2_ICON_S, false);
@@ -2304,6 +2304,7 @@ static int v2BtlBobMe = 0, v2BtlBobFoe = 0;  // how far each base is from where 
 static uint16_t *v2BtlBases = nullptr;        // the battle's scene with its bases
 static int v2BtlBasesKey = -1;
 static int v2PadBob(uint32_t now, float phase) {
+  if (G_SHARP) return SNAP4((int)lroundf(4.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)) + 2);  // (whole cells)
   return SNAP2((int)lroundf(3.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)));
 }
 static void v2PadBlit(uint16_t *fb, const uint16_t *s, const uint16_t *b, int cx, int cy, int hw, int up, int down, int dy) {
@@ -2419,10 +2420,10 @@ static void v2DnTile(uint8_t t, bool face, int tx, int ty, int sx, int sy) {
 
 // the dungeon's floor and HP in one dark panel at the top (the approved mockup, with its numbers at size 2)
 static void v2DnHud(uint8_t floor, int hp, int maxHp) {
-  gfx->fillRoundRect(131, 15, 205, 59, 10, C565(0x0d, 0x0b, 0x20));
-  gfx->fillRoundRect(134, 18, 199, 53, 8, C565(0x1e, 0x20, 0x34));
-  gfx->drawRoundRect(137, 21, 193, 47, 5, C565(0x5a, 0x5f, 0x7c));
-  gfx->drawRoundRect(138, 22, 191, 45, 4, C565(0x5a, 0x5f, 0x7c));
+  gFillRR(131, 15, 205, 59, 10, C565(0x0d, 0x0b, 0x20));
+  gFillRR(134, 18, 199, 53, 8, C565(0x1e, 0x20, 0x34));
+  gDrawRR(137, 21, 193, 47, 5, C565(0x5a, 0x5f, 0x7c));
+  gDrawRR(138, 22, 191, 45, 4, C565(0x5a, 0x5f, 0x7c));
   char b[16];
   snprintf(b, sizeof(b), "B%uF", floor);
   setSize(2);
@@ -2448,8 +2449,8 @@ static void v2DnHud(uint8_t floor, int hp, int maxHp) {
 // a V2 button: a dark rim, its colour, a lit stripe along the top (button() in the mockups)
 static void v2Button(int x, int y, int w, int h, uint16_t col) {
   V2_HOVER(x, y, w, h);  // under the mouse: lifted, with what's drawn on it after (hover_v2.h)
-  gfx->fillRoundRect(x - 3, y - 3, w + 6, h + 6, 10, V2_RIM);
-  gfx->fillRoundRect(x, y, w, h, 8, col);
+  gFillRR(x - 3, y - 3, w + 6, h + 6, 10, V2_RIM);
+  gFillRR(x, y, w, h, 8, col);
   gfx->fillRect(x + 6, y + 3, w - 12, 4, v2Blend(col, UI_WHITE, 90));  // 35% lighter
 }
 
