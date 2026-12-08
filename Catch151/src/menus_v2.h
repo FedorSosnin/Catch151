@@ -3574,7 +3574,7 @@ static const char *const SPR_V2_PB_BALLOONS[13] = {  // (the pixel grid: 13 x 13
   "......S......",
 };
 static void v2PartyBadge() {
-  const int x = V2_PB_X, y = V2_PB_Y, r = V2_PB_R;
+  const int x = V2_PB_MX, y = V2_PB_MY, r = V2_PB_R;  // (MOCKUP: looks 5 and 6 move it)
   V2_HOVER(x - r, y - r, 2 * r, 2 * r);  // under the mouse: lifted, with what's on it (hover_v2.h)
   uint16_t ink;
   int ra, ta;
@@ -3602,7 +3602,7 @@ static void v2PartyBadge() {
   gfx->setTextColor(UI_WHITE);
   setCur(tx + 7, ty + 4);
   printT(b);
-  if (gPartyLook == 5 && partyOthers() > 1) v2CountBadge(x + 24, y - 24, partyOthers());  // MOCKUP: how many are here
+  if (gPartyLook >= 5 && partyOthers() > 1) v2CountBadge(x + 24, y - 24, partyOthers());  // MOCKUP: how many are here
 }
 
 // the release question's EVOLVE, while it can (V2_HEVO_*): the home's button, breathing as it does, in a white box

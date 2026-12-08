@@ -695,6 +695,9 @@ uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1
 bool gVisit5 = false;        // MOCKUP: the visitor stays with four buddies (console PARTY5 1)
 // (look 5: one at full size on the left of yours, the rest behind the balloons, which open them playing together)
 int partyOthers();           // (MOCKUP: the balloons' count, menus_v2.h)
+// (looks 5 and 6: the balloons down on the hill, right of yours; 6: behind them, the yard from above)
+#define V2_PB_MX (gPartyLook >= 5 ? 352 : V2_PB_X)
+#define V2_PB_MY (gPartyLook >= 5 ? 206 : V2_PB_Y)
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -4470,7 +4473,7 @@ void drawVisitor(uint32_t now) {
   drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyGridOf(visitPmd, n));
   }
   gPmdCeil = -1;
-  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook == 5 ? 152 : 286, PET_GROUND - 150, 1, false);
+  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook >= 5 ? 152 : 286, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
     snprintf(b, sizeof(b), T(S_VISIT_BYE_FMT), dexName(visitDex));
@@ -9012,7 +9015,7 @@ void drawBuddyPet(uint32_t now) {
     drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyGridOf(buddyPmd[i], n));
     gPmdCeil = -1;
   }
-  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook == 5 ? 152 : 286, PET_GROUND - 150, 1, false);  // they get along
+  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook >= 5 ? 152 : 286, PET_GROUND - 150, 1, false);  // they get along
 }
 
 // Party Boost in wild battles and the dungeon (not between buddies: both sides would have it)
@@ -9206,7 +9209,7 @@ bool partyPillShown() {  // not over a note, nor the visitor's hello and goodbye
 }
 bool partyPillAt(int16_t x, int16_t y) {
   // V2: the round button, and a little round it (V2_PB_*)
-  int dx = x - V2_PB_X, dy = y - V2_PB_Y;
+  int dx = x - V2_PB_MX, dy = y - V2_PB_MY;
   return partyPillShown() && dx * dx + dy * dy <= (V2_PB_R + 8) * (V2_PB_R + 8);
 }
 
@@ -9274,12 +9277,208 @@ void renderTogether() {
   v2CloseX();
 }
 
+// MOCKUP (round ten, Fedor: "lets mock up a version with a different view. Maybe overhead with them casually walking
+// around another view of the environment"): the home's yard from above, on the world's 4 px cells: the house's roof,
+// the fence, a path from the door, two trees, a pond, flowers and the beach ball; everyone strolls about it
+static void tgCells(int cx, int cy, int rx, int ry, uint32_t col) {  // (uint32_t: an Rgb, before its typedef in the prototypes)  // an ellipse of whole 4 px cells
+  for (int y = (cy - ry) / 4 * 4; y <= cy + ry; y += 4)
+    for (int x = (cx - rx) / 4 * 4; x <= cx + rx; x += 4) {
+      float dx = (x + 2 - cx) / (float)rx, dy = (y + 2 - cy) / (float)ry;
+      if (dx * dx + dy * dy <= 1) scCell(x, y, col);
+    }
+}
+static void tgTree(int cx, int cy, int r) {  // a canopy from above, lit from the upper left, its shadow down right
+  tgCells(cx + 10, cy + 10, r, r, 0x4F8A32);
+  tgCells(cx, cy, r, r, 0x2F6A3A);
+  tgCells(cx - 4, cy - 4, r - 6, r - 6, 0x3F8A4C);
+  tgCells(cx - 10, cy - 10, r / 2, r / 2, 0x58B868);
+  tgCells(cx - 14, cy - 14, r / 5, r / 5, 0x8CD08A);
+}
+static void scYardTop(int tod) {
+  scScreen();
+  scGradeTod = (uint8_t)tod;
+  for (int y = 0; y < V2_W; y += 4)  // the lawn, mown in broad diagonal stripes
+    for (int x = 0; x < V2_W; x += 4) scCell(x, y, ((x + y) / 56) % 2 ? 0x84C658 : 0x79BD4F);
+  static const int16_t TUFT[14][2] = { { 100, 236 }, { 168, 300 }, { 288, 248 }, { 220, 352 }, { 120, 340 }, { 330, 320 },
+                                       { 260, 196 }, { 196, 196 }, { 380, 252 }, { 80, 200 }, { 300, 360 }, { 150, 412 },
+                                       { 232, 420 }, { 340, 140 } };
+  for (auto &t : TUFT) {  // tufts: a little dark v
+    scCell(t[0], t[1], 0x4F8A32);
+    scCell(t[0] + 8, t[1], 0x4F8A32);
+    scCell(t[0] + 4, t[1] + 4, 0x4F8A32);
+  }
+  for (float t = 0; t <= 1.0f; t += 0.01f) {  // the path from the door, worn edge first
+    float u = 1 - t, x = u * u * 146 + 2 * u * t * 150 + t * t * 250, y = u * u * 164 + 2 * u * t * 330 + t * t * 480;
+    tgCells((int)x, (int)y, 22, 22, 0xB89A5E);
+  }
+  for (float t = 0; t <= 1.0f; t += 0.01f) {
+    float u = 1 - t, x = u * u * 146 + 2 * u * t * 150 + t * t * 250, y = u * u * 164 + 2 * u * t * 330 + t * t * 480;
+    tgCells((int)x, (int)y, 16, 16, 0xD9B57E);
+  }
+  static const int16_t PEB[6][2] = { { 148, 200 }, { 156, 252 }, { 144, 300 }, { 168, 352 }, { 196, 400 }, { 220, 436 } };
+  for (auto &q : PEB) scCell(q[0], q[1], 0xB8A890);
+  // the house from above: its shadow, then the roof, lit on the north slope, the ridge across, a chimney, the step
+  scRect(104, 88, 211, 167, 0x5E9A3E);
+  scRect(92, 76, 199, 155, 0x1B1B25);
+  scRect(96, 80, 195, 111, 0xF06A50);
+  scRect(96, 116, 195, 151, 0xC8402C);
+  scRect(96, 112, 195, 115, 0x8A2A1E);
+  scRect(96, 92, 195, 95, 0xD85A42);
+  scRect(96, 100, 195, 103, 0xD85A42);
+  scRect(96, 128, 195, 131, 0xB03A28);
+  scRect(96, 140, 195, 143, 0xB03A28);
+  scRect(168, 84, 183, 99, 0x8A8FA6);
+  scRect(172, 88, 179, 95, 0x2A2A34);
+  scRect(136, 156, 155, 163, 0xC9B79A);
+  // the fence along the top: its shadow, the rail, the posts
+  scRect(236, 108, 407, 111, 0x5E9A3E);
+  scRect(236, 100, 407, 103, 0xB38A58);
+  for (int x = 236; x <= 400; x += 28) {
+    scRect(x, 96, x + 7, 107, 0x9A6F43);
+    scRect(x, 96, x + 7, 99, 0xB89068);
+  }
+  tgTree(418, 204, 32);  // (out at the edges: the lawn is for walking)
+  tgTree(46, 304, 30);
+  // the pond: a sandy shore, deeper water at the edge, glints and a lily pad with its flower
+  tgCells(356, 404, 66, 42, 0xE2CF98);
+  tgCells(356, 404, 58, 34, 0x4F93C4);
+  tgCells(356, 408, 50, 26, 0x7CC4EA);
+  scRect(324, 392, 343, 395, 0xD6F0FA);
+  scRect(356, 416, 367, 419, 0xD6F0FA);
+  tgCells(386, 408, 12, 8, 0x3C8A4C);
+  scCell(388, 404, 0x7CC4EA);
+  scCell(380, 404, 0xF08AA4);
+  static const int16_t FL[6][2] = { { 284, 172 }, { 200, 232 }, { 108, 388 }, { 296, 292 }, { 248, 132 }, { 96, 180 } };
+  for (auto &f : FL) {  // flowers: white, yellow, red
+    scCell(f[0], f[1], 0xFFFFFF);
+    scCell(f[0] + 8, f[1] + 4, 0xFFD95E);
+    scCell(f[0] + 4, f[1] + 8, 0xE8503A);
+  }
+  scGradeTod = 0;
+}
+struct TgWalker { float x, y; int16_t tx, ty; uint32_t rest; uint8_t act; };
+static TgWalker tgW[6];
+static int tgN = -1;
+static uint32_t tgLast = 0, tgRng = 0x2545F491;
+static uint32_t tgRand() { tgRng = tgRng * 1664525u + 1013904223u; return tgRng >> 8; }
+static bool tgFree(int x, int y) {  // where feet may go: on the lawn, clear of the house, the trees and the pond
+  int dx = x - 233, dy = y - 233;
+  if (dx * dx + dy * dy > 180 * 180 || y < 196 || y > 392) return false;
+  if (x < 214 && y < 216) return false;  // (not standing in front of the house, hiding it)
+  float px = (x - 356) / 96.f, py = (y - 404) / 70.f;
+  if (px * px + py * py < 1) return false;
+  if ((x - 418) * (x - 418) + (y - 204) * (y - 204) < 62 * 62) return false;
+  if ((x - 46) * (x - 46) + (y - 304) * (y - 304) < 58 * 58) return false;
+  return true;
+}
+static void tgPick(int i, int m, bool place) {  // the roomiest of a few free spots: farthest from the others and their goals
+  int bx = 233, by = 300, best = -1;
+  for (int tries = 0; tries < 40; tries++) {
+    int x = 56 + tgRand() % 355, y = 196 + tgRand() % 197;
+    if (!tgFree(x, y)) continue;
+    int room = 1 << 30;
+    for (int j = 0; j < m; j++) {
+      if (j == i) continue;
+      int a = (x - tgW[j].tx) * (x - tgW[j].tx) + (y - tgW[j].ty) * (y - tgW[j].ty);
+      if (a < room) room = a;
+      if (!place) {
+        int b = (x - (int)tgW[j].x) * (x - (int)tgW[j].x) + (y - (int)tgW[j].y) * (y - (int)tgW[j].y);
+        if (b < room) room = b;
+      }
+    }
+    if (room > best) best = room, bx = x, by = y;
+  }
+  tgW[i].tx = bx, tgW[i].ty = by;
+  if (place) tgW[i].x = bx, tgW[i].y = by;
+}
+static uint8_t tgWalkAct(PmdMon &m, float dx, float dy) {  // the walk facing where it goes, as near as it has
+  static const uint8_t DIR8[8] = { PMD_WALKR, PMD_WALKDR, PMD_WALKD, PMD_WALKDL, PMD_WALKL, PMD_WALKUL, PMD_WALKU, PMD_WALKUR };
+  int s = (int)lroundf(atan2f(dy, dx) / 0.7853982f);
+  uint8_t a = DIR8[(s % 8 + 8) % 8];
+  if (m.has(a)) return a;
+  if (fabsf(dx) > fabsf(dy)) {
+    a = dx < 0 ? PMD_WALKL : PMD_WALKR;
+    if (m.has(a)) return a;
+  }
+  a = dy < 0 ? PMD_WALKU : PMD_WALKD;
+  if (m.has(a)) return a;
+  return m.has(PMD_WALKD) ? PMD_WALKD : PMD_IDLE;
+}
+void renderYard() {
+  uint32_t now = millis();
+  int8_t who[BUDDY_MAX + 1];
+  int n = partyFriends(who), m = n + 1 > 6 ? 6 : n + 1;
+  PmdMon *mon[6];
+  mon[0] = &pmd;
+  for (int r = 0; r < m - 1; r++) mon[r + 1] = who[r] < 0 ? &visitPmd : &buddyPmd[who[r]];
+  if (tgN != m) {  // a new crowd: everyone somewhere on the lawn, yours by the path
+    tgN = m;
+    tgLast = now;
+    for (int i = 0; i < m; i++) tgW[i].tx = tgW[i].ty = -999;
+    for (int i = 0; i < m; i++) {
+      tgPick(i, m, true);
+      tgW[i].rest = now + 400 + tgRand() % 2400;
+      tgW[i].act = PMD_IDLE;
+    }
+  }
+  uint32_t dt = now - tgLast;
+  if (dt > 120) dt = 120;
+  tgLast = now;
+  for (int i = 0; i < m; i++) {  // a stroll, a rest, another stroll: about 40 px a second
+    TgWalker &w = tgW[i];
+    if ((int32_t)(now - w.rest) < 0) continue;
+    float dx = w.tx - w.x, dy = w.ty - w.y, d = sqrtf(dx * dx + dy * dy);
+    if (d < 3) {
+      w.act = PMD_IDLE;
+      w.rest = now + 1500 + tgRand() % 3500;
+      tgPick(i, m, false);
+      continue;
+    }
+    float step = 0.04f * dt;
+    if (step > d) step = d;
+    float nx = w.x + dx / d * step, ny = w.y + dy / d * step;
+    bool bump = false;  // about to walk into someone: stop, and go somewhere else after a moment
+    for (int j = 0; j < m && !bump; j++) {
+      if (j == i) continue;
+      float ax = nx - tgW[j].x, ay = (ny - tgW[j].y) * 1.6f, bx = w.x - tgW[j].x, by = (w.y - tgW[j].y) * 1.6f;
+      bump = ax * ax + ay * ay < 68 * 68 && ax * ax + ay * ay < bx * bx + by * by;
+    }
+    if (bump) {
+      w.act = PMD_IDLE;
+      w.rest = now + 700 + tgRand() % 1200;
+      tgPick(i, m, false);
+      continue;
+    }
+    w.x = nx, w.y = ny;
+    w.act = mon[i]->loaded ? tgWalkAct(*mon[i], dx, dy) : PMD_IDLE;
+  }
+  v2Cached(920 + v2HourTod(), scYardTop, v2HourTod());
+  v2PetShadow(284, 330, 14);  // the beach ball, lying on the lawn
+  drawMap(SPR_TG_BALL, 9, 268, 304, 4, false);
+  int order[6];
+  for (int i = 0; i < m; i++) order[i] = i;
+  for (int i = 1; i < m; i++)
+    for (int k = i; k > 0 && tgW[order[k - 1]].y > tgW[order[k]].y; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
+  for (int q = 0; q < m; q++) {
+    int i = order[q];
+    if (!mon[i]->loaded) continue;
+    int x = (int)tgW[i].x, y = (int)tgW[i].y;
+    v2PetShadow(SNAP4(x + 2), y - 4, 26);
+    gPmdCeil = 72;
+    drawPmdActM(*mon[i], tgW[i].act, x, y, now + i * 137, true, false, 4);
+    gPmdCeil = -1;
+  }
+  v2Sign("PLAYING TOGETHER");
+  v2CloseX();
+}
+
 void renderParty() {
   int8_t who[BUDDY_MAX + 1];
   int n = partyFriends(who);
   if (!n) { partyOpen = false; return; }  // everyone left
-  if (gPartyLook == 5 && !partyVisitor) {  // MOCKUP
-    renderTogether();
+  if (gPartyLook >= 5 && !partyVisitor) {  // MOCKUP
+    if (gPartyLook == 6) renderYard();
+    else renderTogether();
     gfx->flush();
     return;
   }
@@ -10714,7 +10913,7 @@ int pmdTall4(PmdMon &m) {
 }
 // MOCKUP: a visitor's grid by the look: 1 and 4 at 4 unless it would stand taller than yours (then 2); 2 and 3 always 2
 uint8_t partyGridOf(PmdMon &m, int n) {
-  if (gPartyLook == 5) return 4;  // full size
+  if (gPartyLook >= 5) return 4;  // full size
   if (gPartyLook == 1 || gPartyLook == 4) {
     if (gPartyLook == 1 && n > 2) return 2;
     return pmdTall4(m) > pmdTall4(pmd) + 8 ? 2 : 4;
@@ -10724,7 +10923,7 @@ uint8_t partyGridOf(PmdMon &m, int n) {
 }
 // MOCKUP: where the k-th of n others stands, and how far up the hill (3: a row behind yours)
 int partyLookX(int n, int k) {
-  if (gPartyLook == 5) return 110;  // the one shown, left of yours
+  if (gPartyLook >= 5) return 110;  // the one shown, left of yours
   if (gPartyLook == 3) {
     static const int16_t B1[] = { 330 }, B2[] = { 128, 338 }, B3[] = { 96, 166, 338 }, B4[] = { 88, 156, 310, 378 },
                          B5[] = { 70, 132, 194, 334, 396 };
@@ -10739,7 +10938,7 @@ int partyLookX(int n, int k) {
   return partyBuddyX(n, k);
 }
 int partyLookUp() { return gPartyLook == 3 ? 44 : 0; }
-bool partyLookShown(int n, int k) { return gPartyLook == 5 ? k == 1 : gPartyLook != 4 || k <= 2; }  // 5: the first  // 4: the first two (they'd take turns)
+bool partyLookShown(int n, int k) { return gPartyLook >= 5 ? k == 1 : gPartyLook != 4 || k <= 2; }  // 5: the first  // 4: the first two (they'd take turns)
 uint8_t partyOthersScale(int n) {
   uint8_t s = partyScale(n, false), mine = partyMineScale(n);
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
@@ -10819,7 +11018,7 @@ void drawPetPMD() {
   }
 
   int n = partyOthers();
-  if (gPartyLook == 5 && n > 1) n = 1;  // MOCKUP: yours as with one beside it
+  if (gPartyLook >= 5 && n > 1) n = 1;  // MOCKUP: yours as with one beside it
   int px = n ? PARTY_MINE_X : (int)beh.x;
   if (n) gPmdForceScale = partyMineScale(n);
   int shRx = n ? 30 : 42;  // V2: a soft shadow on the grass under it...
@@ -11301,7 +11500,7 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   }
   if (partyPillAt(x, y)) {
     // V2: the round button's square, outlined round (pressOverlay); the copy by the finger has its words
-    pressSet(t, V2_PB_X - V2_PB_R, V2_PB_Y - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
+    pressSet(t, V2_PB_MX - V2_PB_R, V2_PB_MY - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
     t.soft = true;  // it lies where swipes down start
     return true;
   }
