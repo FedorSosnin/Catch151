@@ -688,6 +688,10 @@ void screenReshow() {
 #endif
 }
 
+int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn now; a taller one stands lower (drawPmdActM)
+bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
+#include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
+                           // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
 
 void setup() {
@@ -2798,10 +2802,6 @@ static const uint16_t BIOME_SOIL[6] = {
   C565(0xe6, 0xee, 0xf5),  // 5 snow
 };
 
-int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn now; a taller one stands lower (drawPmdActM)
-bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
-#include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
-                           // Arduino builder puts its prototypes before the first function it meets)
 void drawClouds(uint32_t now, uint16_t col) {
   for (int k = 0; k < 2; k++) {
     int cx = (int)((now / 50 + k * 250) % 560) - 40;
@@ -2822,14 +2822,14 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
 
   // sky in bands
   for (int y = 0; y < HORIZON; y += 8)
-    gfx->fillRect(0, y, 466, 8, lerp565(top, bot, y, HORIZON));
+    gRect(0, y, 466, 8, lerp565(top, bot, y, HORIZON));
 
   // sun or moon
   if (night) {
     // below the name and level, so it doesn't cover them
     gFillCircle(360, 134, 24, C565(0xe8, 0xee, 0xf5));
     gFillCircle(370, 128, 22, lerp565(top, bot, 134, HORIZON));  // crescent
-    for (auto &st : STARS) gfx->fillRect(st[0], st[1], 4, 4, UI_WHITE);
+    for (auto &st : STARS) gRect(st[0], st[1], 4, 4, UI_WHITE);
   } else if (h < 18) {
     gFillCircle(360, 138, 26, h < 8 ? C565(0xff, 0xd9, 0x8a) : C565(0xff, 0xe7, 0x9f));
     drawClouds(now, C565(0xff, 0xff, 0xff));
@@ -2842,17 +2842,17 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   if (night) soil = lerp565(soil, C565(0x16, 0x1c, 0x30), 9, 16);
   if (biome == 1) {
     uint16_t sea = night ? C565(0x1c, 0x34, 0x52) : C565(0x4f, 0x96, 0xc4);
-    gfx->fillRect(0, HORIZON - 26, 466, 26, sea);
+    gRect(0, HORIZON - 26, 466, 26, sea);
     for (int i = 0; i < 3; i++) {
       int wy = HORIZON - 22 + i * 7;
       uint16_t fc = night ? C565(0x3a, 0x58, 0x78) : C565(0xbf, 0xe6, 0xf5);
-      gfx->fillRect(60 + ((now / 60 + i * 30) % 60), wy, 26, 2, fc);
-      gfx->fillRect(300 - ((now / 60 + i * 20) % 60), wy, 26, 2, fc);
+      gRect(60 + ((now / 60 + i * 30) % 60), wy, 26, 2, fc);
+      gRect(300 - ((now / 60 + i * 20) % 60), wy, 26, 2, fc);
     }
   }
 
   // ground
-  gfx->fillRect(0, HORIZON, 466, 466 - HORIZON, soil);
+  gRect(0, HORIZON, 466, 466 - HORIZON, soil);
   uint16_t hill = lerp565(soil, night ? C565(0x0c, 0x12, 0x24) : C565(0xff, 0xff, 0xff), 3, 16);
   gFillRR(-60, HORIZON - 14, 586, 60, 30, hill);
 
@@ -2860,28 +2860,28 @@ void drawScene(uint8_t biome, uint32_t now, bool night) {
   uint16_t dk = lerp565(soil, C565(0x10, 0x18, 0x20), night ? 11 : 7, 16);
   if (biome == 2) {  // forest: conifers in silhouette
     for (int tx : { 60, 150, 360, 416 }) {
-      gfx->fillTriangle(tx, HORIZON - 46, tx - 16, HORIZON, tx + 16, HORIZON, dk);
-      gfx->fillTriangle(tx, HORIZON - 60, tx - 12, HORIZON - 28, tx + 12, HORIZON - 28, dk);
+      gTri(tx, HORIZON - 46, tx - 16, HORIZON, tx + 16, HORIZON, dk);
+      gTri(tx, HORIZON - 60, tx - 12, HORIZON - 28, tx + 12, HORIZON - 28, dk);
     }
   } else if (biome == 3) {  // volcano: rocks and embers
-    gfx->fillTriangle(70, HORIZON, 40, HORIZON + 30, 100, HORIZON + 30, dk);
-    gfx->fillTriangle(400, HORIZON + 4, 372, HORIZON + 30, 430, HORIZON + 30, dk);
+    gTri(70, HORIZON, 40, HORIZON + 30, 100, HORIZON + 30, dk);
+    gTri(400, HORIZON + 4, 372, HORIZON + 30, 430, HORIZON + 30, dk);
     if (!night)
       for (int e = 0; e < 4; e++)
-        gfx->fillRect(120 + e * 70, HORIZON + 8 + (e % 2) * 6, 4, 4, C565(0xff, 0x9b, 0x3a));
+        gRect(120 + e * 70, HORIZON + 8 + (e % 2) * 6, 4, 4, C565(0xff, 0x9b, 0x3a));
   } else if (biome == 4) {  // mountain: peaks in the background
-    gfx->fillTriangle(140, HORIZON - 50, 60, HORIZON, 220, HORIZON, dk);
-    gfx->fillTriangle(330, HORIZON - 38, 250, HORIZON, 410, HORIZON, dk);
+    gTri(140, HORIZON - 50, 60, HORIZON, 220, HORIZON, dk);
+    gTri(330, HORIZON - 38, 250, HORIZON, 410, HORIZON, dk);
   } else if (biome == 5 && !night) {  // snow: flakes falling
     for (int f = 0; f < 10; f++) {
       int fx = (f * 53 + now / 40) % 466;
       int fy = (f * 90 + now / 18) % HORIZON;
-      gfx->fillRect(fx, fy, 3, 3, UI_WHITE);
+      gRect(fx, fy, 3, 3, UI_WHITE);
     }
   } else if (biome == 0) {  // meadow: tufts of grass
     for (int gx : { 80, 175, 300, 395 })
       for (int b = -1; b <= 1; b++)
-        gfx->fillRect(gx + b * 5, HORIZON + 6, 2, 8 + (b == 0 ? 4 : 0), dk);
+        gRect(gx + b * 5, HORIZON + 6, 2, 8 + (b == 0 ? 4 : 0), dk);
   }
 }
 
@@ -3304,7 +3304,7 @@ bool render() {
     drawHeader("", inkColor(), "", nullptr);
     char reg[24];
     snprintf(reg, sizeof(reg), T(S_POKEDEX_FMT), pet.registeredCount());
-    gfx->fillRect(0, HOME_PANEL_Y, 466, 466 - HOME_PANEL_Y, gNight ? UI_BG_NIGHT : UI_BG_DAY);
+    gRect(0, HOME_PANEL_Y, 466, 466 - HOME_PANEL_Y, gNight ? UI_BG_NIGHT : UI_BG_DAY);
     gfx->setTextColor(inkColor());
     setSize(2);
     setCur(centerX(reg, 2), HOME_PANEL_Y + 36);
@@ -5081,9 +5081,9 @@ void drawCatchShine(int cx, int cy, uint32_t t) {
       int x0 = cx + (int)(cosf(a) * start), y0 = cy + (int)(sinf(a) * start);
       int x1 = cx + (int)(cosf(a) * (start + len)), y1 = cy + (int)(sinf(a) * (start + len));
       uint16_t c = i % 2 ? UI_WHITE : gold;
-      gfx->drawLine(x0, y0, x1, y1, c);
-      gfx->drawLine(x0 + 1, y0, x1 + 1, y1, c);
-      gfx->drawLine(x0, y0 + 1, x1, y1 + 1, c);
+      gLine(x0, y0, x1, y1, c);
+      gLine(x0 + 1, y0, x1 + 1, y1, c);
+      gLine(x0, y0 + 1, x1, y1 + 1, c);
     }
   }
   if (t > 250 && t < 3000) {  // sparkles, each on its own beat
@@ -5318,19 +5318,19 @@ static void fxPiece(uint8_t ty, int x, int y, int i, float k) {
     case TY_DRAGON: {  // a flame: round below, pointed above
       uint16_t out = ty == TY_FIRE ? FX_ORANGE : FX_PURPLE, in = ty == TY_FIRE ? FX_YELLOW : FX_PINK;
       gFillCircle(x, y, r + 1, out);
-      gfx->fillTriangle(x - r - 1, y, x + r + 1, y, x, y - 3 * r - 2, out);
+      gTri(x - r - 1, y, x + r + 1, y, x, y - 3 * r - 2, out);
       gFillCircle(x, y + 1, r - 2 > 0 ? r - 2 : 1, in);
       break;
     }
     case TY_WATER:  // a drop with a glint
       gFillCircle(x, y, r, i % 2 ? FX_BLUE : FX_LIGHT_BLUE);
-      gfx->fillRect(x - 1, y - r + 1, 2, 2, FX_WHITE);
+      gRect(x - 1, y - r + 1, 2, 2, FX_WHITE);
       break;
     case TY_GRASS: {  // a leaf, turning as it goes
       int dx = ((i + (int)(k * 6)) % 2 ? 3 : -3) * u / 2;
       gFillCircle(x - dx / 2, y, 3 * u / 2, FX_GREEN);
       gFillCircle(x + dx / 2, y - 1, 3 * u / 2, FX_GREEN);
-      gfx->drawLine(x - dx, y + 1, x + dx, y - 2, FX_DARK_GREEN);
+      gLine(x - dx, y + 1, x + dx, y - 2, FX_DARK_GREEN);
       break;
     }
     case TY_BUG:
@@ -5341,17 +5341,17 @@ static void fxPiece(uint8_t ty, int x, int y, int i, float k) {
       int z = (i % 2 ? 5 : -5) * u / 2, h = 10 * u / 2, m = 3 * u / 2;
       for (int o = -1; o <= 2; o++) {  // thick, with a dark edge, so it shows against a light sky
         uint16_t c = o == 2 ? FX_ORANGE : FX_YELLOW;
-        gfx->drawLine(x + o, y - h, x + z + o, y - m, c);
-        gfx->drawLine(x + z + o, y - m, x - z + o, y + m, c);
-        gfx->drawLine(x - z + o, y + m, x + o, y + h, c);
+        gLine(x + o, y - h, x + z + o, y - m, c);
+        gLine(x + z + o, y - m, x - z + o, y + m, c);
+        gLine(x - z + o, y + m, x + o, y + h, c);
       }
-      gfx->drawLine(x, y - h, x + z, y - m, FX_WHITE);
+      gLine(x, y - h, x + z, y - m, FX_WHITE);
       break;
     }
     case TY_ICE:  // a little crystal
-      gfx->fillTriangle(x - r, y, x + r, y, x, y - r - 2, FX_ICE);
-      gfx->fillTriangle(x - r, y, x + r, y, x, y + r + 2, FX_ICE);
-      gfx->fillRect(x, y - 1, 1, 1, FX_WHITE);
+      gTri(x - r, y, x + r, y, x, y - r - 2, FX_ICE);
+      gTri(x - r, y, x + r, y, x, y + r + 2, FX_ICE);
+      gRect(x, y - 1, 1, 1, FX_WHITE);
       break;
     case TY_POISON:
     case TY_GHOST:  // bubbles
@@ -5363,13 +5363,13 @@ static void fxPiece(uint8_t ty, int x, int y, int i, float k) {
       gFillRR(x - 3 * u / 2, y - 3 * u / 2, 7 * u / 2, 6 * u / 2, 3, i % 2 ? FX_BROWN : FX_TAN);
       break;
     case TY_FLYING:  // a gust
-      gfx->fillRect(x - 8 * u / 2, y, 16 * u / 2, 2, FX_WHITE);
-      gfx->fillRect(x - 4 * u / 2, y + 3 * u / 2, 10 * u / 2, 2, FX_WHITE);
+      gRect(x - 8 * u / 2, y, 16 * u / 2, 2, FX_WHITE);
+      gRect(x - 4 * u / 2, y + 3 * u / 2, 10 * u / 2, 2, FX_WHITE);
       break;
     default:  // NORMAL, FIGHTING, PSYCHIC on its way: an impact star
-      gfx->drawLine(x - r - 2, y, x + r + 2, y, i % 2 ? FX_WHITE : FX_YELLOW);
-      gfx->drawLine(x, y - r - 2, x, y + r + 2, i % 2 ? FX_WHITE : FX_YELLOW);
-      gfx->drawLine(x - r, y - r, x + r, y + r, FX_WHITE);
+      gLine(x - r - 2, y, x + r + 2, y, i % 2 ? FX_WHITE : FX_YELLOW);
+      gLine(x, y - r - 2, x, y + r + 2, i % 2 ? FX_WHITE : FX_YELLOW);
+      gLine(x - r, y - r, x + r, y + r, FX_WHITE);
       break;
   }
 }
@@ -5623,7 +5623,7 @@ void renderGame() {
     for (int r = 0; r < mon.h; r++) {
       const uint8_t *row = fr + r * mon.w;
       forRuns(mon.w, [&](int c) { return indexedKey(row[c], false); },
-              [&](int c0, int len, int k) { gfx->fillRect(px + c0 * s, py + r * s, len * s, s, mon.pal[k]); });
+              [&](int c0, int len, int k) { gRect(px + c0 * s, py + r * s, len * s, s, mon.pal[k]); });
     }
   }
 
@@ -5851,9 +5851,9 @@ void renderDungeon() {
     if (mx < -40 || mx > 506 || my < -40 || my > 506) continue;
     if (const uint8_t *t = thumbs.get(m.f.dex)) drawThumb(t, mx - 40, my - 44, 3, false);  // its cell is 80 wide
     else gFillCircle(mx, my, 20, DEX_TBL[m.f.dex].accent);
-    gfx->fillRect(mx - 24, my + 26, 48, 6, UI_INK);
+    gRect(mx - 24, my + 26, 48, 6, UI_INK);
     int w = 46 * m.f.hp / (m.f.maxHp ? m.f.maxHp : 1);
-    gfx->fillRect(mx - 23, my + 27, w < 1 ? 1 : w, 4, UI_BAR_BAD);
+    gRect(mx - 23, my + 27, w < 1 ? 1 : w, 4, UI_BAR_BAD);
   }
 
   uint8_t act = PMD_IDLE;
@@ -7180,8 +7180,8 @@ void drawSurfWake(int x, int tailY, uint32_t now, bool night) {
   for (int i = 0; i < 6; i++) {
     int dy = 6 + i * 11, dx = 4 + i * 6, w = i < 3 ? 6 : 4;
     int wob = ((now / 80 + i) & 1) * 2;
-    gfx->fillRect(SNAP2(x - dx - w - wob), SNAP2(tailY - dy), w, 4, foam);
-    gfx->fillRect(SNAP2(x + dx + wob), SNAP2(tailY - dy), w, 4, foam);
+    gRect(SNAP2(x - dx - w - wob), SNAP2(tailY - dy), w, 4, foam);
+    gRect(SNAP2(x + dx + wob), SNAP2(tailY - dy), w, 4, foam);
   }
 }
 
@@ -7190,8 +7190,8 @@ void drawSurfRock(int x, int y, bool night) {
   uint16_t foam = night ? C565(0xc8, 0xdc, 0xf0) : UI_WHITE;
   gFillCircle(x, y + 10, 34, foam);
   for (int i = 0; i < 3; i++) {  // spray thrown up and out on either side
-    gfx->fillRect(SNAP2(x - 38 - i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
-    gfx->fillRect(SNAP2(x + 34 + i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
+    gRect(SNAP2(x - 38 - i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
+    gRect(SNAP2(x + 34 + i * 6), SNAP2(y - 6 - i * 10), 4, 4, foam);
   }
   drawMap(SPR_SURF_ROCK, 14, x - 35, y - 38, 5, false);
 }
@@ -7702,8 +7702,8 @@ void drawUpdateProgress(uint8_t pct) {
     if (pct == shown) return;
     shown = pct;
     const int x = SNAP2(LCD_WIDTH * pct / 100);
-    if (x > 0) gfx->fillRect(0, 0, x, LCD_HEIGHT, UI_BAR_OK);
-    if (x < LCD_WIDTH) gfx->fillRect(x, 0, LCD_WIDTH - x, LCD_HEIGHT, UI_BG_DAY);
+    if (x > 0) gRect(0, 0, x, LCD_HEIGHT, UI_BAR_OK);
+    if (x < LCD_WIDTH) gRect(x, 0, LCD_WIDTH - x, LCD_HEIGHT, UI_BG_DAY);
     gfx->flush();
     return;
   }
@@ -7883,7 +7883,7 @@ void fillStar(int cx, int cy, int r, uint16_t c) {
     px[i] = cx + (int)(cosf(a) * rr);
     py[i] = cy + (int)(sinf(a) * rr);
   }
-  for (int i = 0; i < 10; i++) gfx->fillTriangle(cx, cy, px[i], py[i], px[(i + 1) % 10], py[(i + 1) % 10], c);
+  for (int i = 0; i < 10; i++) gTri(cx, cy, px[i], py[i], px[(i + 1) % 10], py[(i + 1) % 10], c);
 }
 
 void drawCelebration() {
@@ -8065,7 +8065,7 @@ void drawThumb(const uint8_t *b, int x, int y, int s, bool sil) {
     forRuns(w, [&](int c) { return indexedKey(row[c], sil); },
             [&](int c0, int len, int k) {
               uint16_t col = sil ? INK_K : (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
-              gfx->fillRect(ox + c0 * s, oy + r * s, len * s, s, col);
+              gRect(ox + c0 * s, oy + r * s, len * s, s, col);
             });
   }
 }
@@ -8268,13 +8268,14 @@ void drawThumbFit(const uint8_t *b, int cx, int cy, int maxW, int maxH, int maxS
   int s = min(maxW / bw, maxH / bh);
   if (s > maxS) s = maxS;
   if (s < 1) s = 1;
+  if (s > 1) s &= ~1;  // (the pixel grid: 2, 4... even sizes, whole cells; 1 only for the labels' pictures, kept off screen)
   int ox = SNAP2(cx - bw * s / 2 - l * s), oy = SNAP2(cy - bh * s / 2 - t * s - min(lift, (maxH - bh * s) / 2));
   for (int y = t; y <= bt; y++) {
     const uint8_t *row = d + y * w;
     forRuns(w, [&](int c) { return indexedKey(row[c], sil); },
             [&](int c0, int len, int k) {
               uint16_t col = sil ? INK_K : (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
-              gfx->fillRect(ox + c0 * s, oy + y * s, len * s, s, col);
+              gRect(ox + c0 * s, oy + y * s, len * s, s, col);
             });
   }
   if (box) {
@@ -9059,7 +9060,7 @@ void drawFriendStatRow(int y, const char *label, uint16_t val, uint16_t color) {
     return;
   }
   drawCardStat(y, label, 0, 260, color);  // an older version that doesn't send them: unknown
-  gfx->fillRect(330, y, 60, 16, UI_BG_DAY);
+  gRect(330, y, 60, 16, UI_BG_DAY);
   gfx->setTextColor(UI_TRACK);
   setCur(330, y);
   printT("?");
@@ -10205,7 +10206,7 @@ void drawCeremony() {
     for (int i = 0; i < 46; i++) {
       int rx = (i * 47 + now / 3) % 466;
       int ry = (i * 91 + now / 2) % 470;
-      gfx->drawLine(rx, ry, rx - 3, ry + 12, C565(0x6a, 0x84, 0xb0));
+      gLine(rx, ry, rx - 3, ry + 12, C565(0x6a, 0x84, 0xb0));
     }
     bool fade = false;
     if (t < 0.30f) {                       // head down, trembling
@@ -10220,7 +10221,7 @@ void drawCeremony() {
     // tear falling from the pet
     if (t < 0.55f) {
       int ty = y - 150 + (int)((now / 6) % 40);
-      gfx->fillRect(x + 6, ty, 3, 6, C565(0x9a, 0xc4, 0xe8));
+      gRect(x + 6, ty, 3, 6, C565(0x9a, 0xc4, 0xe8));
     }
     return;
   }
@@ -10236,7 +10237,7 @@ void drawCeremony() {
     int py = 410 - (int)((now / 8 + i * 70) % 360);   // they rise and reappear at the bottom
     if (py < 30) continue;
     if (i % 4 == 0) drawMap(SPR_HEART, 32, px - 8, py - 8, 1, false);  // little heart
-    else gfx->fillRect(px, py, 4, 4, (i % 2) ? C565(0xff, 0xe7, 0x9f) : C565(0xff, 0x9a, 0xc0));
+    else gRect(px, py, 4, 4, (i % 2) ? C565(0xff, 0xe7, 0x9f) : C565(0xff, 0x9a, 0xc0));
   }
 
   if (t < 0.45f) {                         // bow / farewell pose
@@ -10426,8 +10427,8 @@ void drawBath() {
         drawMap(SPR_RAINDROP, 9, x - 13, BATH_RAIN_TOP + pos - 13, 3, false);
       } else {  // the splash: two white droplets hopping out to the sides (white shows on grass and sand)
         int k = (pos - span) / 4;
-        gfx->fillRect(SNAP2(x - 10 - 2 * k), SNAP2(BATH_RAIN_LAND - 6 - k), 6, 6, UI_WHITE);
-        gfx->fillRect(SNAP2(x + 4 + 2 * k), SNAP2(BATH_RAIN_LAND - 6 - k), 6, 6, UI_WHITE);
+        gRect(SNAP2(x - 10 - 2 * k), SNAP2(BATH_RAIN_LAND - 6 - k), 6, 6, UI_WHITE);
+        gRect(SNAP2(x + 4 + 2 * k), SNAP2(BATH_RAIN_LAND - 6 - k), 6, 6, UI_WHITE);
       }
     }
   } else {
@@ -10436,8 +10437,8 @@ void drawBath() {
       auto &b = bathDrops[i];
       int sx = (int)beh.x + b.x + (i % 3) * 6 - 6, sy = b.y - 18;
       uint16_t col = (i % 2) ? UI_BAR_WARN : UI_WHITE;
-      gfx->fillRect(sx - 6, sy - 1, 13, 3, col);
-      gfx->fillRect(sx - 1, sy - 6, 3, 13, col);
+      gRect(sx - 6, sy - 1, 13, 3, col);
+      gRect(sx - 1, sy - 6, 3, 13, col);
     }
   }
 }
@@ -10524,9 +10525,9 @@ uint8_t pmdFitScale(const PmdMon &m, uint8_t actId, int maxW, int maxH) {
 #define SPARKLE_GOLD C565(0xff, 0xcd, 0x28)
 void drawSparkle(int x, int y, int r) {
   if (r < 2) return;
-  gfx->fillRect(x - 1, y - r, 3, 2 * r + 1, SPARKLE_GOLD);
-  gfx->fillRect(x - r, y - 1, 2 * r + 1, 3, SPARKLE_GOLD);
-  gfx->fillRect(x - 1, y - 1, 3, 3, UI_WHITE);
+  gRect(x - 1, y - r, 3, 2 * r + 1, SPARKLE_GOLD);
+  gRect(x - r, y - 1, 2 * r + 1, 3, SPARKLE_GOLD);
+  gRect(x - 1, y - 1, 3, 3, UI_WHITE);
 }
 void drawSparkles(int left, int top, int right, int bottom, uint32_t now) {
   int w = right - left, h = bottom - top;
@@ -10591,7 +10592,7 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
     const uint8_t *row = fr + r * a.w;
     forRuns(a.w, [&](int c) { return indexedKey(row[c], sil); },
             [&](int c0, int len, int k) {
-              gfx->fillRect(x0 + c0 * s, y0 + r * s, len * s, s, sil ? INK_K : m.pal[k]);
+              gRect(x0 + c0 * s, y0 + r * s, len * s, s, sil ? INK_K : m.pal[k]);
               if (c0 < left) left = c0;
               if (c0 + len > right) right = c0 + len;
               if (top < 0) top = r;
@@ -10742,7 +10743,7 @@ void drawPetSD() {
   for (int r = 0; r < mon.h; r++) {
     const uint8_t *row = fr + r * mon.w;
     forRuns(mon.w, [&](int c) { return indexedKey(row[c], sil); },
-            [&](int c0, int len, int k) { gfx->fillRect(x + c0 * s, y + r * s, len * s, s, sil ? INK_K : mon.pal[k]); });
+            [&](int c0, int len, int k) { gRect(x + c0 * s, y + r * s, len * s, s, sil ? INK_K : mon.pal[k]); });
   }
 
   // emotes instead of expressions (imported sprites have no anchors)
@@ -10751,20 +10752,20 @@ void drawPetSD() {
 
 // closed eye: erases the 3x4 eye and draws the eyelid
 void overlayEye(const Species &sp, int x, int y, int s, int col) {
-  gfx->fillRect(x + col * s, y + sp.eyeRow * s, 3 * s, 4 * s, sp.bodyColor);
-  gfx->fillRect(x + col * s, y + (sp.eyeRow + 2) * s, 3 * s, s, INK_K);
+  gRect(x + col * s, y + sp.eyeRow * s, 3 * s, 4 * s, sp.bodyColor);
+  gRect(x + col * s, y + (sp.eyeRow + 2) * s, 3 * s, s, INK_K);
 }
 
 // erases the base smile and paints an open mouth (eating) or a frown (sad)
 void overlayMouth(const Species &sp, int x, int y, int s, bool open) {
   int mc = sp.mouthCol, mr = sp.mouthRow;
-  gfx->fillRect(x + (mc - 3) * s, y + mr * s, 7 * s, 2 * s, sp.bodyColor);
+  gRect(x + (mc - 3) * s, y + mr * s, 7 * s, 2 * s, sp.bodyColor);
   if (open) {
-    gfx->fillRect(x + (mc - 2) * s, y + mr * s, 5 * s, 2 * s, INK_K);
+    gRect(x + (mc - 2) * s, y + mr * s, 5 * s, 2 * s, INK_K);
   } else {
-    gfx->fillRect(x + (mc - 2) * s, y + mr * s, 5 * s, s, INK_K);
-    gfx->fillRect(x + (mc - 3) * s, y + (mr + 1) * s, s, s, INK_K);
-    gfx->fillRect(x + (mc + 3) * s, y + (mr + 1) * s, s, s, INK_K);
+    gRect(x + (mc - 2) * s, y + mr * s, 5 * s, s, INK_K);
+    gRect(x + (mc - 3) * s, y + (mr + 1) * s, s, s, INK_K);
+    gRect(x + (mc + 3) * s, y + (mr + 1) * s, s, s, INK_K);
   }
 }
 
@@ -10829,7 +10830,7 @@ void drawMap(const char *const *map, int n, int x, int y, int s, bool silhouette
   for (int r = 0; r < n; r++) {
     const char *row = map[r];
     forRuns(n, [&](int c) { return charKey(row[c], silhouette); },
-            [&](int c0, int len, int k) { gfx->fillRect(x + c0 * s, y + r * s, len * s, s, silhouette ? INK_K : spriteColor((char)k)); });
+            [&](int c0, int len, int k) { gRect(x + c0 * s, y + r * s, len * s, s, silhouette ? INK_K : spriteColor((char)k)); });
   }
 }
 
@@ -10856,7 +10857,7 @@ void drawMapTurnedStep(const char *const *map, int n, int s, float step, float d
         if (u >= 0 && v >= 0 && u < n && v < n) k = charKey(map[(int)v][(int)u], false);
       }
       if (k == runK) continue;
-      if (runK >= 0) gfx->fillRect((int)px + runC * s, (int)py + cy * s, (cx - runC) * s, s, spriteColor((char)runK));
+      if (runK >= 0) gRect((int)px + runC * s, (int)py + cy * s, (cx - runC) * s, s, spriteColor((char)runK));
       runC = cx;
       runK = k;
     }

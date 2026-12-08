@@ -105,11 +105,11 @@ static void v2Sign2(const char *a, const char *b, int y) {
   setSize(2);
   int wa = textW(a, 2), wb = textW(b, 2), w = (wa > wb ? wa : wb) + 28, x0 = CX - w / 2;
   const uint16_t dark = C565(0x3a, 0x24, 0x14);
-  gfx->fillRect(x0 - 3, y - 3, w + 7, 53, dark);
-  gfx->fillRect(x0, y, w + 1, 47, C565(0x8a, 0x5a, 0x30));
-  gfx->fillRect(x0, y, w + 1, 4, C565(0xb0, 0x7a, 0x45));
-  gfx->fillRect(x0 + 5, y + 21, 4, 4, dark);  // its nails
-  gfx->fillRect(x0 + w - 8, y + 21, 4, 4, dark);
+  gRect(x0 - 3, y - 3, w + 7, 53, dark);
+  gRect(x0, y, w + 1, 47, C565(0x8a, 0x5a, 0x30));
+  gRect(x0, y, w + 1, 4, C565(0xb0, 0x7a, 0x45));
+  gRect(x0 + 5, y + 21, 4, 4, dark);  // its nails
+  gRect(x0 + w - 8, y + 21, 4, 4, dark);
   gfx->setTextColor(C565(0xff, 0xf3, 0xdc));
   setCur(centerX(a, 2), y + 6);
   printT(a);

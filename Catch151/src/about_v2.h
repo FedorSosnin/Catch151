@@ -109,7 +109,7 @@ static void v2SettingsRows() {
 #endif
     printT(T(S_SET_AUTO));
   }
-  gfx->fillRect(V2_SET_ROW_X0 + 2, V2_SET_LINE_Y, V2_SET_ROW_X1 - V2_SET_ROW_X0 - 4, 2, C565(0xd8, 0xd2, 0xbd));
+  gRect(V2_SET_ROW_X0 + 2, V2_SET_LINE_Y, V2_SET_ROW_X1 - V2_SET_ROW_X0 - 4, 2, C565(0xd8, 0xd2, 0xbd));
   v2SetLabel(T(S_LANGUAGE), V2_LANG_Y);
   snprintf(b, sizeof(b), "%s >", V2_LANG_NAMES[gLang]);
   V2_HOVER(V2_LANG_BTN_X0, V2_LANG_Y, V2_LANG_BTN_X1 - V2_LANG_BTN_X0, V2_SET_ROW_H);
@@ -237,7 +237,7 @@ static void v2Coin(uint32_t now) {
   float c = cosf(theta), s = sinf(theta), k = fabsf(c), T = 5 * fabsf(s);
   int side = s * c >= 0 ? 1 : -1;  // which side its edge shows on
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
-  const int x0 = CX - N, y0 = V2_COIN_Y;  // the logo's top left on the screen (2x)
+  const int x0 = (CX - N) & ~1, y0 = V2_COIN_Y & ~1;  // the logo's top left on the screen (2x; even: the pixel grid)
   const uint16_t eD = sc565(0xB08630), eL = sc565(0xF2C858), eK = sc565(0x5A3E12);  // its edge: milled gold, outlined
   // the edge: the disc's outline squashed, T px deep to one side
   if (T >= 1)
@@ -305,7 +305,7 @@ static void v2BrandLogo(int cx, int y, int s) {
     for (int i = 0; i < BRAND_LOGO_W;) {
       int k = i + 1;
       while (k < BRAND_LOGO_W && r[k] == r[i]) k++;
-      if (r[i]) gfx->fillRect(x0 + i * s, y + j * s, (k - i) * s, s, BRAND_LOGO_PAL[r[i]]);
+      if (r[i]) gRect(x0 + i * s, y + j * s, (k - i) * s, s, BRAND_LOGO_PAL[r[i]]);
       i = k;
     }
   }
@@ -328,7 +328,7 @@ static void v2AboutQrDraw() {
   printT(title);
   for (int r = 0; r < n; r++)
     for (int c = 0; c < n; c++)
-      if (q[r][c] == '1') gfx->fillRect(x0 + c * s, y0 + r * s, s, s, C565(0x1b, 0x1b, 0x25));
+      if (q[r][c] == '1') gRect(x0 + c * s, y0 + r * s, s, s, C565(0x1b, 0x1b, 0x25));
   gfx->setTextColor(V2_INK_MUTED);
   setCur(centerX(T(S_SCAN_PHONE), 2), y0 + w + 26);
   printT(T(S_SCAN_PHONE));

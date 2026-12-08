@@ -70,7 +70,7 @@ static void v2DnBag(const uint8_t *bag, uint8_t n, int sel) {
     if (i < n) {
       V2_HOVER(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H);  // under the mouse: lifted (hover_v2.h)
       gFillRR(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x34, 0x38, 0x56));
-      gfx->fillRect(sx + 6, sy + 3, V2_DN_SLOT_W - 12, 3, C565(0x4a, 0x50, 0x74));  // lit along its top
+      gRect(sx + 6, sy + 3, V2_DN_SLOT_W - 12, 3, C565(0x4a, 0x50, 0x74));  // lit along its top
       v2DnFind(bag[i], sx + V2_DN_SLOT_W / 2, sy + V2_DN_SLOT_H / 2, 3);
     } else {
       gDrawRR(sx, sy, V2_DN_SLOT_W, V2_DN_SLOT_H, 8, C565(0x3a, 0x3f, 0x5c));
@@ -104,7 +104,7 @@ static void v2DnUnder(int px, int py, uint8_t repel) {
   const int n = 36, on = (int)(n * frac + 0.5f);
   for (int i = 0; i < n; i++) {
     const float a = -1.5708f + i * 6.2832f / n;
-    gfx->fillRect(px + (int)(cosf(a) * 30) - 2, py + 18 + (int)(sinf(a) * 9) - 2, 4, 4,
+    gRect(px + (int)(cosf(a) * 30) - 2, py + 18 + (int)(sinf(a) * 9) - 2, 4, 4,
                   i < on ? C565(0xc0, 0xa0, 0xff) : C565(0x4a, 0x42, 0x5c));
   }
 }
@@ -113,7 +113,7 @@ static void v2DnUnder(int px, int py, uint8_t repel) {
 static void v2DnOnYou(int px, int py, int faceX, uint8_t power, bool fast, uint8_t bagN) {
   if (fast) {
     const int x = faceX > 0 ? px - 52 : px + 34;
-    for (int k = 0; k < 3; k++) gfx->fillRect(x, py - 12 + k * 12, 18, 4, C565(0xff, 0xb8, 0xc8));
+    for (int k = 0; k < 3; k++) gRect(x, py - 12 + k * 12, 18, 4, C565(0xff, 0xb8, 0xc8));
   }
   for (int i = 0; i < power; i++) gFillCircle(px - (power - 1) * 7 + i * 14, py - 46, 4, C565(0xe8, 0x50, 0x5a));
   if (bagN) drawCountBadge(px + 28, py - 30, bagN);
@@ -137,7 +137,7 @@ static void v2DnArrow(float ax, float ay, float ux, float uy) {  // its head's b
     P(a0, b0, x0, y0);
     P(a1, b1, x1, y1);
     P(a2, b2, x2, y2);
-    gfx->fillTriangle(x0, y0, x1, y1, x2, y2, c);
+    gTri(x0, y0, x1, y1, x2, y2, c);
   };
   auto arrow = [&](float g, uint16_t c) {  // the head and the shaft behind it, g px fatter all round
     tri(22 + g * 1.6f, 0, -g, 19 + g, -g, -19 - g, c);

@@ -70,7 +70,7 @@ static void bmPiece(uint8_t p, int cx, int cy, float deg = 0, float step = 1, in
     if (y < clipY) continue;
     const char *row = spr[(int)((j + 0.5f) * st)];
     forRuns(n, [&](int c) { return charKey(row[(int)((c + 0.5f) * st)], false); },
-            [&](int c0, int len, int k) { gfx->fillRect(x0 + 2 * c0, y, 2 * len, 2, spriteColor((char)k)); });
+            [&](int c0, int len, int k) { gRect(x0 + 2 * c0, y, 2 * len, 2, spriteColor((char)k)); });
   }
 }
 
@@ -459,6 +459,6 @@ static void bmPaintLabel() {
   static const char *const *const SPR[BM_KINDS] = { SPR_HOME_FOOD, SPR_BERRY_ORAN, SPR_BERRY_PINAP, SPR_CANDY };
   for (int j = 0; j < 2; j++)
     for (int i = 0; i < 3; i++) drawMap(SPR[P[j][i] - 1], HOME_ICON_N, 2 + i * 19, 3 + j * 19, 1, false);
-  for (int k = 0; k < 3; k++) gfx->fillRect(8 + k * 19, 19, 2, 2, UI_WHITE);  // sparkles over them
+  for (int k = 0; k < 3; k++) gRect(8 + k * 19, 19, 2, 2, UI_WHITE);  // sparkles over them
   v2LblThumb(7, 69, 41, false);
 }

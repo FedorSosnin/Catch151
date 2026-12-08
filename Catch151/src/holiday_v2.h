@@ -91,7 +91,7 @@ static const char *const V2_HAT_L[15] = {
   "OwwwwwwwwwwwwwwO....",
   ".OOOOOOOOOOOOOO.....",
 };
-// a block of the frame in one colour, straight into the frame (clipped), as gfx->fillRect() would but without its
+// a block of the frame in one colour, straight into the frame (clipped), as gRect() would but without its
 // calls: the snow's flakes and the hats are many small blocks (the canvases are never turned, and draw nothing else
 // on a fillRect)
 static inline void v2FrameBlock(uint16_t *fb, int x, int y, int w, int h, uint16_t c) {

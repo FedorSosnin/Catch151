@@ -56,3 +56,63 @@ static void gFillCircle(int cx, int cy, int r, uint16_t c) {
 static void gDrawCircle(int cx, int cy, int r, uint16_t c) {
   gDiscCells(cx, cy, r, c, true);
 }
+
+// Plain rectangles, lines and triangles, the same way: each covers the whole 2 px cells it touches. (Not in the canvas's
+// top left corner, 80 x 44, outside the round screen: the cartridges' label pictures are painted there at 1 px and kept,
+// menus_v2.h v2LblKeep.)
+static inline bool gHidden(int x, int y, int w, int h) { return x >= 0 && y >= 0 && x + w <= 80 && y + h <= 44; }
+static void gRect(int x, int y, int w, int h, uint16_t c) {
+  if (w <= 0 || h <= 0) return;
+  if (gHidden(x, y, w, h)) return gfx->fillRect(x, y, w, h, c);
+  int x0 = x & ~1, y0 = y & ~1, x1 = (x + w + 1) & ~1, y1 = (y + h + 1) & ~1;
+  gfx->fillRect(x0, y0, x1 - x0, y1 - y0, c);
+}
+// a line a cell thick: the cells along it, stepped as the line goes (Bresenham over the cells)
+static void gLine(int xa, int ya, int xb, int yb, uint16_t c) {
+  if (gHidden(xa < xb ? xa : xb, ya < yb ? ya : yb, abs(xb - xa) + 1, abs(yb - ya) + 1)) return gfx->drawLine(xa, ya, xb, yb, c);
+  int x = xa >> 1, y = ya >> 1, x1 = xb >> 1, y1 = yb >> 1;
+  int dx = abs(x1 - x), sx = x < x1 ? 1 : -1, dy = -abs(y1 - y), sy = y < y1 ? 1 : -1, e = dx + dy;
+  for (;;) {
+    gfx->fillRect(x * 2, y * 2, 2, 2, c);
+    if (x == x1 && y == y1) break;
+    int e2 = 2 * e;
+    if (e2 >= dy) e += dy, x += sx;
+    if (e2 <= dx) e += dx, y += sy;
+  }
+}
+// a filled triangle: the cells whose middles are inside it
+static void gTri(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) {
+  int lx = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2), hx = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+  int ly = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2), hy = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+  if (gHidden(lx, ly, hx - lx + 1, hy - ly + 1)) return gfx->fillTriangle(x0, y0, x1, y1, x2, y2, c);
+  auto side = [](float ax, float ay, float bx, float by, float px, float py) { return (bx - ax) * (py - ay) - (by - ay) * (px - ax); };
+  for (int y = ly & ~1; y <= hy; y += 2) {
+    int run = -1;
+    for (int x = lx & ~1; x <= hx + 2; x += 2) {
+      float px = x + 1, py = y + 1, d0 = side(x0, y0, x1, y1, px, py), d1 = side(x1, y1, x2, y2, px, py), d2 = side(x2, y2, x0, y0, px, py);
+      bool in = x <= hx && ((d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0));
+      if (in && run < 0) run = x;
+      if (!in && run >= 0) gfx->fillRect(run, y, x - run, 2, c), run = -1;
+    }
+  }
+}
+
+// A picture kept at 1 px (a cartridge's label, the leaderboard's, Pic Snap's print) shown on the 2 px grid: every other
+// pixel each way, each a cell, its top left at (x, y) (made even). The same size on the screen, half the detail.
+static void gBitmapCells(int x, int y, const uint16_t *src, int stride, int w, int h) {
+  x &= ~1, y &= ~1;
+  for (int j = 0; j + 1 < h + 1; j += 2)
+    for (int i = 0; i + 1 < w + 1; i += 2) gfx->fillRect(x + i, y + j, 2, 2, src[j * stride + i]);
+}
+// the frame from row y0 to y1 made of 2 px cells, each the colour of its top left pixel (as Pic Snap's photo takes it)
+static void gCellify(int y0, int y1) {
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
+  if (!fb) return;
+  for (int y = y0 & ~1; y + 1 < y1 && y + 1 < 466; y += 2) {
+    uint16_t *a = fb + y * 466, *b = a + 466;
+    for (int x = 0; x + 1 < 466; x += 2) {
+      const uint16_t v = a[x];
+      a[x + 1] = v, b[x] = v, b[x + 1] = v;
+    }
+  }
+}

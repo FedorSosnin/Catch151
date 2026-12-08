@@ -35,7 +35,7 @@ static void lvTag(int x, int y, int s, const char *t, Rgb fill, Rgb lite, Rgb sh
   x = SNAP2(x);
   y = SNAP2(y);
   int n = (int)strlen(t), w = n * 4 + 3, h = 9;
-  auto px = [&](int c, int r, int cw, int ch, Rgb col) { gfx->fillRect(x + c * s, y + r * s, cw * s, ch * s, sc565(col)); };
+  auto px = [&](int c, int r, int cw, int ch, Rgb col) { gRect(x + c * s, y + r * s, cw * s, ch * s, sc565(col)); };
   px(1, 0, w - 2, 1, LV_INK);
   px(1, h - 1, w - 2, 1, LV_INK);
   px(0, 1, 1, h - 2, LV_INK);
@@ -115,14 +115,14 @@ static const char *lvFormName(int16_t dex, bool shiny) {
 static int lvGoldSign(const char *s, int y = V2_BOARD_Y) {
   setSize(2);
   int w = textW(s, 2) + 28, x0 = CX - w / 2;
-  gfx->fillRect(x0 - 3, y - 3, w + 7, 31, sc565(0x5A3208));
-  gfx->fillRect(x0, y, w + 1, 25, sc565(LV_GOLD));
+  gRect(x0 - 3, y - 3, w + 7, 31, sc565(0x5A3208));
+  gRect(x0, y, w + 1, 25, sc565(LV_GOLD));
   auto stripe = [&](int x, int wd, Rgb col) {  // a band 2 px a row, leaning right, inside the board
     for (int r = 4; r < 21; r += 2) {
       int a = x + (21 - r), b = a + wd;
       if (a < x0) a = x0;
       if (b > x0 + w + 1) b = x0 + w + 1;
-      if (b > a) gfx->fillRect(a, y + r, b - a, 2, sc565(col));
+      if (b > a) gRect(a, y + r, b - a, 2, sc565(col));
     }
   };
   stripe(x0 + w / 5, 8, 0xFFE9A6);
@@ -133,11 +133,11 @@ static int lvGoldSign(const char *s, int y = V2_BOARD_Y) {
     stripe(sx, 10, 0xFFFBEA);
     stripe(sx + 14, 4, 0xFFFBEA);
   }
-  gfx->fillRect(x0, y, w + 1, 4, sc565(LV_GOLD_L));
-  gfx->fillRect(x0, y + 21, w + 1, 4, sc565(LV_GOLD_D));
-  gfx->fillRect(x0 + 2, y + 2, 2, 2, sc565(0xFFFFFF));  // a glint
-  gfx->fillRect(x0 + 5, y + 10, 4, 4, sc565(LV_GOLD_D));  // its nails
-  gfx->fillRect(x0 + w - 8, y + 10, 4, 4, sc565(LV_GOLD_D));
+  gRect(x0, y, w + 1, 4, sc565(LV_GOLD_L));
+  gRect(x0, y + 21, w + 1, 4, sc565(LV_GOLD_D));
+  gRect(x0 + 2, y + 2, 2, 2, sc565(0xFFFFFF));  // a glint
+  gRect(x0 + 5, y + 10, 4, 4, sc565(LV_GOLD_D));  // its nails
+  gRect(x0 + w - 8, y + 10, 4, 4, sc565(LV_GOLD_D));
   gfx->setTextColor(sc565(0xFFF0B8));  // the light line under the words, then the words
   setCur(centerX(s, 2), y + 8);
   printT(s);
@@ -348,8 +348,8 @@ static void lvOpenFlash(int cx, int cy, uint32_t t) {
       float an = i * 6.28318f / 8;
       int x0 = cx + (int)(cosf(an) * st), y0 = cy + (int)(sinf(an) * st);
       int x1 = cx + (int)(cosf(an) * (st + len)), y1 = cy + (int)(sinf(an) * (st + len));
-      gfx->drawLine(x0, y0, x1, y1, UI_WHITE);
-      gfx->drawLine(x0 + 1, y0, x1 + 1, y1, UI_WHITE);
+      gLine(x0, y0, x1, y1, UI_WHITE);
+      gLine(x0 + 1, y0, x1 + 1, y1, UI_WHITE);
     }
   }
 }

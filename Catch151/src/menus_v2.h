@@ -123,11 +123,11 @@ static int v2SignIn(const char *s, int y, uint16_t wood, uint16_t lit) {
   setSize(2);
   int w = textW(s, 2) + 28, x0 = CX - w / 2;
   const uint16_t dark = C565(0x3a, 0x24, 0x14);
-  gfx->fillRect(x0 - 3, y - 3, w + 7, 31, dark);
-  gfx->fillRect(x0, y, w + 1, 25, wood);
-  gfx->fillRect(x0, y, w + 1, 4, lit);
-  gfx->fillRect(x0 + 5, y + 10, 4, 4, dark);  // its nails
-  gfx->fillRect(x0 + w - 8, y + 10, 4, 4, dark);
+  gRect(x0 - 3, y - 3, w + 7, 31, dark);
+  gRect(x0, y, w + 1, 25, wood);
+  gRect(x0, y, w + 1, 4, lit);
+  gRect(x0 + 5, y + 10, 4, 4, dark);  // its nails
+  gRect(x0 + w - 8, y + 10, 4, 4, dark);
   gfx->setTextColor(C565(0xff, 0xf3, 0xdc));
   setCur(centerX(s, 2), y + 6);
   printT(s);
@@ -175,7 +175,7 @@ static void v2RoundBtn(int cx, int cy, int mark, Rgb base, Rgb lite, Rgb dark) {
         }
       }
       if (on && (!have || c != runC)) {
-        gfx->fillRect(cx + 2 * runX, cy + 2 * j, 2 * (i - runX), 2, runC);
+        gRect(cx + 2 * runX, cy + 2 * j, 2 * (i - runX), 2, runC);
         on = false;
       }
       if (have && !on) on = true, runX = i, runC = c;
@@ -1035,9 +1035,9 @@ static void v2NamePlate(const TrPlate &p, int cx, int y, int w, int h, bool won)
   const uint16_t dark = C565(0x3a, 0x24, 0x14);
   y = SNAP2(y), w = (w + 1) & ~1, h = (h + 1) & ~1;  // (its edges on the 2 px grid too: sharp on the Knomi)
   int x0 = SNAP2(cx - w / 2), ty = y + (h - (p.b[0] ? 34 : 16)) / 2 + 1;
-  gfx->fillRect(x0 - 2, y - 2, w + 4, h + 4, dark);
-  gfx->fillRect(x0, y, w, h, won ? C565(0xc0, 0x84, 0x10) : C565(0x5a, 0x3a, 0x22));
-  gfx->fillRect(x0, y, w, 3, won ? C565(0xf0, 0xc0, 0x4a) : C565(0x7a, 0x5a, 0x3a));
+  gRect(x0 - 2, y - 2, w + 4, h + 4, dark);
+  gRect(x0, y, w, h, won ? C565(0xc0, 0x84, 0x10) : C565(0x5a, 0x3a, 0x22));
+  gRect(x0, y, w, 3, won ? C565(0xf0, 0xc0, 0x4a) : C565(0x7a, 0x5a, 0x3a));
   gfx->setTextColor(won ? C565(0xff, 0xf3, 0xdc) : C565(0xc8, 0xb0, 0x90));
   setCur(cx - p.wa / 2, ty);
   printT(p.a);
@@ -1219,8 +1219,8 @@ static void v2MedalCard(int m) {
     printT(T(S_MEDAL_GOT));
   } else if (prog) {
     if (cur > goal) cur = goal;
-    gfx->fillRect(126, y, 214, 12, C565(0xd8, 0xd2, 0xbd));
-    if (cur > 0) gfx->fillRect(128, y + 2, 210 * cur / goal, 8, C565(0x58, 0xb8, 0x68));
+    gRect(126, y, 214, 12, C565(0xd8, 0xd2, 0xbd));
+    if (cur > 0) gRect(128, y + 2, 210 * cur / goal, 8, C565(0x58, 0xb8, 0x68));
     char b[16];
     snprintf(b, sizeof(b), "%d / %d", cur, goal);
     gfx->setTextColor(V2_INK_MUTED);
@@ -1596,48 +1596,48 @@ static void v2ZoneBack(uint8_t zone) {
 static void v2PaintGb(int) {
   const uint16_t body = sc565(0xCDC9C2), bodyL = sc565(0xE2DED8), bodyD = sc565(0xA39E97), ink = sc565(0x1B1B25);
   gfx->fillScreen(body);
-  gfx->fillRect(0, 0, V2_W, 14, bodyL);  // its top edge, lit, and the ridge under it
-  gfx->fillRect(0, 14, V2_W, 4, bodyD);
+  gRect(0, 0, V2_W, 14, bodyL);  // its top edge, lit, and the ridge under it
+  gRect(0, 14, V2_W, 4, bodyD);
   // the bezel: dark, its bottom right corner rounder, as the Game Boy's is
   const int bx0 = 22, by0 = 62, bx1 = 444, by1 = 408;
   gFillRR(bx0 - 4, by0 - 4, bx1 - bx0 + 8, by1 - by0 + 8, 26, ink);
   gFillRR(bx0, by0, bx1 - bx0, by1 - by0, 22, sc565(0x5E5C74));
   gFillCircle(bx1 - 60, by1 - 60, 60, sc565(0x5E5C74));  // (the round corner's fill, then its rim)
-  gfx->fillRect(bx1 - 60, by0 + 22, 60, by1 - by0 - 82, sc565(0x5E5C74));
-  gfx->fillRect(bx0 + 22, by1 - 60, bx1 - bx0 - 82, 60, sc565(0x5E5C74));
+  gRect(bx1 - 60, by0 + 22, 60, by1 - by0 - 82, sc565(0x5E5C74));
+  gRect(bx0 + 22, by1 - 60, bx1 - bx0 - 82, 60, sc565(0x5E5C74));
   for (int dy = 0; dy < 4; dy++) {  // lit along its top, inside its round corners (Fedor: it ran out over them)
     float e = 22 - dy - 0.5f;
     int in = 22 - (int)sqrtf(22 * 22 - e * e);
-    gfx->fillRect(bx0 + in, by0 + dy, bx1 - bx0 - 2 * in, 1, sc565(0x7A7890));
+    gRect(bx0 + in, by0 + dy, bx1 - bx0 - 2 * in, 1, sc565(0x7A7890));
   }
   // the two lines across its top, a gap where the words would be
   for (int k = 0; k < 2; k++) {
     uint16_t c = k ? sc565(0x2A2A6E) : sc565(0xB83A78);
-    gfx->fillRect(60, 70 + k * 6, 110, 4, c);
-    gfx->fillRect(296, 70 + k * 6, 110, 4, c);
+    gRect(60, 70 + k * 6, 110, 4, c);
+    gRect(296, 70 + k * 6, 110, 4, c);
   }
   gFillCircle(V2_GB_LED_X, V2_GB_LED_Y, 5, ink);  // the power light's socket: the light itself is v2GbLight()
   // the screen: olive, its dot matrix faint, a shadow along its top and left
   const uint16_t lcd = sc565(0xA6BA3C), dot = sc565(0x9CB036), sh = sc565(0x869C2C);
-  gfx->fillRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, V2_GB_Y1 - V2_GB_Y0, lcd);
-  for (int y = V2_GB_Y0; y < V2_GB_Y1; y += 4) gfx->fillRect(V2_GB_X0, y + 2, V2_GB_X1 - V2_GB_X0, 2, dot);
-  for (int x = V2_GB_X0; x < V2_GB_X1; x += 4) gfx->fillRect(x + 2, V2_GB_Y0, 2, V2_GB_Y1 - V2_GB_Y0, dot);
-  gfx->fillRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, 4, sh);
-  gfx->fillRect(V2_GB_X0, V2_GB_Y0, 4, V2_GB_Y1 - V2_GB_Y0, sh);
+  gRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, V2_GB_Y1 - V2_GB_Y0, lcd);
+  for (int y = V2_GB_Y0; y < V2_GB_Y1; y += 4) gRect(V2_GB_X0, y + 2, V2_GB_X1 - V2_GB_X0, 2, dot);
+  for (int x = V2_GB_X0; x < V2_GB_X1; x += 4) gRect(x + 2, V2_GB_Y0, 2, V2_GB_Y1 - V2_GB_Y0, dot);
+  gRect(V2_GB_X0, V2_GB_Y0, V2_GB_X1 - V2_GB_X0, 4, sh);
+  gRect(V2_GB_X0, V2_GB_Y0, 4, V2_GB_Y1 - V2_GB_Y0, sh);
   // the D-pad, the A and B buttons, down at the rim either side of the X, the round screen's edge cutting them, so
   // they read as the Game Boy's and not as buttons to press (Fedor)
   const uint16_t pad = sc565(0x2C2C3A), padL = sc565(0x4A4A5C);
   gFillRR(126, 458, 48, 16, 3, pad);  // (further off: "I find them a bit distracting", Fedor; only the
   gFillRR(142, 442, 16, 48, 3, pad);  // D-pad's top shows)
-  gfx->fillRect(142, 442, 16, 4, padL);
-  gfx->fillRect(126, 458, 4, 16, padL);
+  gRect(142, 442, 16, 4, padL);
+  gRect(126, 458, 4, 16, padL);
   gFillCircle(150, 466, 4, padL);
   const uint16_t btn = sc565(0xB83A78), btnD = sc565(0x7E2452), btnL = sc565(0xE070A8);
   static const int16_t AB[2][2] = { { 314, 472 }, { 350, 454 } };
   for (auto &b : AB) {
     gFillCircle(b[0], b[1] + 2, 15, btnD);
     gFillCircle(b[0], b[1], 14, btn);
-    gfx->fillRect(b[0] - 6, b[1] - 10, 6, 4, btnL);
+    gRect(b[0] - 6, b[1] - 10, 6, 4, btnL);
   }
 }
 // a cartridge's title in capitals on up to three lines, each no wider than its label: broken at a line break
@@ -1704,7 +1704,7 @@ static bool v2CartFont(const char *title) {
 // a cartridge (cart_label()), its top left at (x, y): the grey shell in 5 px cells with its notched corner, the
 // grooves, a label well; the label in the game's colour with the title and the picture in a dark frame
 static void v2CartRun(int x, int y, int cy, int cx0, int cx1, uint16_t c) {
-  if (cx1 >= cx0) gfx->fillRect(x + cx0 * 5, y + cy * 5, (cx1 - cx0 + 1) * 5, 5, c);
+  if (cx1 >= cx0) gRect(x + cx0 * 5, y + cy * 5, (cx1 - cx0 + 1) * 5, 5, c);
 }
 // (21 x 26 cells: a cell narrower each side and one shorter than it was, so they stand apart; Fedor: "make the
 // cartirages just a bit smaller so they dont touch each other". The label keeps its 85 px, for the titles)
@@ -1741,7 +1741,7 @@ static void v2Cart(int x, int y, const uint16_t *pic, const char *title, Rgb she
   v2CartRun(x, y, 24, 9, 11, shade);  // the arrow
   v2CartRun(x, y, 25, 10, 10, shade);
   const int lx0 = x + 10, ly0 = y + 30;
-  gfx->fillRect(lx0, ly0, 85, 85, sc565(col));
+  gRect(lx0, ly0, 85, 85, sc565(col));
   char lines[3][32];
   bool cjk = v2CartFont(title);
   int n = v2CartLines(title, lines);
@@ -1754,8 +1754,8 @@ static void v2Cart(int x, int y, const uint16_t *pic, const char *title, Rgb she
   }
   classicFontEnd(cjk);
   int py = ly0 + (n == 3 ? 51 : 38), h = n == 3 ? 29 : V2_LBL_H;  // three lines leave room for less picture
-  gfx->fillRect(lx0 + 2, py - 1, V2_LBL_W + 2, h + 2, sc565(scMix(col, 0x1B1B25, .35)));
-  if (pic) gfx->draw16bitRGBBitmap(lx0 + 3, py, (uint16_t *)pic + (V2_LBL_H - h) * V2_LBL_W, V2_LBL_W, h);
+  gRect(lx0 + 2, py - 1, V2_LBL_W + 2, h + 2, sc565(scMix(col, 0x1B1B25, .35)));
+  if (pic) gBitmapCells(lx0 + 3, py, (uint16_t *)pic + (V2_LBL_H - h) * V2_LBL_W, V2_LBL_W, V2_LBL_W, h);  // (the pixel grid: in 2 px cells)
 }
 
 // ----- the labels' pictures: starters in the games' backgrounds (Fedor: "they can lean towards a starter on the
@@ -1800,7 +1800,7 @@ static void v2LblOval(int x0, int y0, int x1, int y1, Rgb col) {  // PIL's ellip
 // a label's backdrop, at its own size at the canvas's top left: a sky over the ground (ground 0: none), in 2 px steps
 static void v2LblSky(Rgb top, Rgb bot, int groundY, Rgb ground, Rgb groundD) {
   for (int y = 0; y < V2_LBL_H; y += 2)
-    gfx->fillRect(0, y, V2_LBL_W + 1, 2, sc565(y >= groundY && groundY ? (y < groundY + 4 ? ground : groundD) : scMix(top, bot, y / (float)V2_LBL_H)));
+    gRect(0, y, V2_LBL_W + 1, 2, sc565(y >= groundY && groundY ? (y < groundY + 4 ? ground : groundD) : scMix(top, bot, y / (float)V2_LBL_H)));
 }
 // rays from behind (Who's That?): a burst of lighter wedges
 static void v2LblBurst(Rgb base, Rgb ray) {
@@ -1845,41 +1845,41 @@ static void v2PaintGameLabels() {
   v2LblKeep(1);
   // Rock Hopper: the forest's edge, Charmander over a log, speed lines behind it
   v2LblSky(0x9FD6F0, 0xD8EEE8, 30, 0x8A6A44, 0x6E5034);
-  for (int x = 0; x < V2_LBL_W; x += 10) gfx->fillRect(x, 22 + (x / 10) % 2 * 2, 8, 8, sc565(0x3C8A4C));  // the pines' feet
-  gfx->fillRect(50, 26, 19, 6, sc565(0x8A5A34));
-  gfx->fillRect(50, 26, 19, 2, sc565(0xA87048));
+  for (int x = 0; x < V2_LBL_W; x += 10) gRect(x, 22 + (x / 10) % 2 * 2, 8, 8, sc565(0x3C8A4C));  // the pines' feet
+  gRect(50, 26, 19, 6, sc565(0x8A5A34));
+  gRect(50, 26, 19, 2, sc565(0xA87048));
   v2LblThumb(4, 32, 28, false);
-  for (int k = 0; k < 3; k++) gfx->fillRect(4 + k * 4, 12 + k * 4, 10, 2, UI_WHITE);
+  for (int k = 0; k < 3; k++) gRect(4 + k * 4, 12 + k * 4, 10, 2, UI_WHITE);
   v2LblKeep(2);
   // PikaSurf: the sea, Pikachu on his board, a wake behind
   v2LblSky(0x7FBDE6, 0xBFE6F5, 20, 0x4F93C4, 0x3A78A8);
-  for (int k = 0; k < 4; k++) gfx->fillRect(6 + k * 18, 28 + (k % 2) * 6, 10, 2, sc565(0x9FD6F0));
+  for (int k = 0; k < 4; k++) gRect(6 + k * 18, 28 + (k % 2) * 6, 10, 2, sc565(0x9FD6F0));
   v2LblOval(22, 33, 56, 40, 0xF5863D);  // the board
   v2LblOval(24, 33, 54, 36, 0xFFB070);
   v2LblThumb(25, 39, 36, false);
-  for (int k = 0; k < 4; k++) gfx->fillRect(6 + k * 3, 38 - k, 5, 2, UI_WHITE);
+  for (int k = 0; k < 4; k++) gRect(6 + k * 3, 38 - k, 5, 2, UI_WHITE);
   v2LblKeep(3);
   // Dungeon Crawler: a stone wall over flagstones, Squirtle by a berry
   v2LblSky(0x55516E, 0x55516E, 18, 0x9A94B0, 0x847E9C);
-  for (int x = 0; x < V2_LBL_W; x += 12) gfx->fillRect(x, 6 + (x / 12) % 2 * 6, 10, 4, sc565(0x6E6A84));  // the wall's stones
-  for (int x = 6; x < V2_LBL_W; x += 16) gfx->fillRect(x, 18, 2, 24, sc565(0x6E6A84));                  // the floor's joints
+  for (int x = 0; x < V2_LBL_W; x += 12) gRect(x, 6 + (x / 12) % 2 * 6, 10, 4, sc565(0x6E6A84));  // the wall's stones
+  for (int x = 6; x < V2_LBL_W; x += 16) gRect(x, 18, 2, 24, sc565(0x6E6A84));                  // the floor's joints
   v2LblThumb(7, 40, 40, false);
   drawMap(SPR_BERRY_ORAN, HOME_ICON_N, 60, 24, 1, false);
   v2LblKeep(4);
   // Reel Fishing: the sea, a float on it, a line from the corner, Magikarp leaping out
   v2LblSky(0x7FBDE6, 0xD8EEE8, 22, 0x4F93C4, 0x3A78A8);
-  for (int k = 0; k < 4; k++) gfx->fillRect(6 + k * 20, 26 + (k % 2) * 8, 10, 2, sc565(0x9FD6F0));
-  gfx->fillRect(14, 30, 4, 3, sc565(0xE8503A));  // the float
-  gfx->fillRect(14, 33, 4, 2, UI_WHITE);
-  for (int x = 16; x < 40; x += 2) gfx->fillRect(x, 6 + (x - 16) / 2, 1, 1, UI_WHITE);  // the line
+  for (int k = 0; k < 4; k++) gRect(6 + k * 20, 26 + (k % 2) * 8, 10, 2, sc565(0x9FD6F0));
+  gRect(14, 30, 4, 3, sc565(0xE8503A));  // the float
+  gRect(14, 33, 4, 2, UI_WHITE);
+  for (int x = 16; x < 40; x += 2) gRect(x, 6 + (x - 16) / 2, 1, 1, UI_WHITE);  // the line
   v2LblThumb(129, 54, 30, false);
-  for (int k = 0; k < 4; k++) gfx->fillRect(40 + k * 6, 34 - (k % 2) * 3, 2, 2, UI_WHITE);  // drops
+  for (int k = 0; k < 4; k++) gRect(40 + k * 6, 34 - (k % 2) * 3, 2, 2, UI_WHITE);  // drops
   v2LblKeep(8);
   // Pinball: a night-blue table seen from above, three bumpers, the two flippers at the bottom, and the ball (a
   // Poke Ball) flying up off the left one, Pikachu standing on the right one's rail
   v2LblSky(0x2A2A5E, 0x3C3C84, 0, 0, 0);
-  for (int y = 2; y < V2_LBL_H; y += 6) gfx->fillRect(4, y, 2, 2, sc565(0x5A5AA8));    // the lane's lights
-  for (int y = 4; y < V2_LBL_H; y += 6) gfx->fillRect(73, y, 2, 2, sc565(0x5A5AA8));
+  for (int y = 2; y < V2_LBL_H; y += 6) gRect(4, y, 2, 2, sc565(0x5A5AA8));    // the lane's lights
+  for (int y = 4; y < V2_LBL_H; y += 6) gRect(73, y, 2, 2, sc565(0x5A5AA8));
   static const int8_t BUMP[3][2] = { { 22, 10 }, { 44, 6 }, { 34, 20 } };
   static const Rgb BUMPC[3] = { 0xE8503A, 0xF2C230, 0x4FB0E8 };
   for (int k = 0; k < 3; k++) {
@@ -1888,14 +1888,14 @@ static void v2PaintGameLabels() {
     v2LblOval(BUMP[k][0] - 2, BUMP[k][1] - 3, BUMP[k][0] + 1, BUMP[k][1], 0xFFFFFF);
   }
   for (int k = 0; k < 12; k += 2) {  // the flippers, sloping in
-    gfx->fillRect(18 + k, 34 + k / 2, 3, 3, sc565(0xF4F4F8));
-    gfx->fillRect(58 - k, 34 + k / 2, 3, 3, sc565(0xF4F4F8));
+    gRect(18 + k, 34 + k / 2, 3, 3, sc565(0xF4F4F8));
+    gRect(58 - k, 34 + k / 2, 3, 3, sc565(0xF4F4F8));
   }
   v2LblOval(23, 23, 30, 30, 0x1B1B25);  // the ball: a Poke Ball
   v2LblOval(24, 24, 29, 26, 0xE8503A);
   v2LblOval(24, 27, 29, 29, 0xF4F4F8);
-  gfx->fillRect(25, 26, 4, 1, sc565(0x1B1B25));
-  for (int k = 0; k < 3; k++) gfx->fillRect(16 - k * 3, 30 + k * 2, 4, 1, UI_WHITE);  // its trail
+  gRect(25, 26, 4, 1, sc565(0x1B1B25));
+  for (int k = 0; k < 3; k++) gRect(16 - k * 3, 30 + k * 2, 4, 1, UI_WHITE);  // its trail
   v2LblThumb(25, 64, 30, false);
   v2LblKeep(9);
   // BerryMatch: a little board, three Oran Berries lined up, Squirtle watching (berrymatch_v2.h)
@@ -1914,7 +1914,7 @@ static void v2PaintPlayLabels() {
   v2LblKey[1] = thumbs.loaded ? 0 : -1;
   // Volley Ball: the court, the ball over Charmander
   v2LblSky(0x7FBDE6, 0xD8EEE8, 30, 0x79BD4F, 0x5A9A3A);
-  gfx->fillRect(38, 14, 2, 18, UI_WHITE);  // the net
+  gRect(38, 14, 2, 18, UI_WHITE);  // the net
   drawMap(SPR_HOME_BALL, HOME_ICON_N, 22, 4, 1, false);
   v2LblThumb(4, 60, 40, false);
   v2LblKeep(5);
@@ -1967,8 +1967,8 @@ static void v2GbLight(uint32_t now) {
   v2GbLightShown = on;
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   const uint16_t glow = sc565(0xFF3A2A);
-  for (int y = ly - R; y < ly + R; y += 2)
-    for (int x = lx - R; x < lx + R; x += 2) {
+  for (int y = (ly - R) & ~1; y < ly + R; y += 2)  // (the pixel grid: whole cells, from even pixels)
+    for (int x = (lx - R) & ~1; x < lx + R; x += 2) {
       if (x < bezel || x + 1 >= V2_GB_X0 || y < 0 || y > V2_W - 2) continue;
       float d = hypotf(x + 1 - lx, y + 1 - ly);
       if (d <= 5 || d >= R) continue;
@@ -1979,7 +1979,7 @@ static void v2GbLight(uint32_t now) {
     }
   gFillCircle(lx, ly, 4, sc565(scMix(0x8A2A22, 0xFF4632, on)));
   gFillCircle(lx, ly, 2, sc565(scMix(0xA8402E, 0xFF9C7A, on)));
-  if (on > 0.8f) gfx->fillRect(lx - 2, ly - 3, 2, 2, sc565(0xFFF0E2));
+  if (on > 0.8f) gRect(lx - 2, ly - 3, 2, 2, sc565(0xFFF0E2));
 }
 // The Games menu isn't drawn again until what it shows changes (Catch151.ino staticScreen()), but its light still
 // flickers: when its level has moved on, the light alone, over its box from the kept Game Boy (its glow's reach, nothing
@@ -2226,7 +2226,7 @@ static void v2Party(const int8_t *who, int n, int y0, int step) {
     int y = y0 + r * step;
     bool visitor = who[r] < 0;
     gFillRR(x0, y, 300, h, 8, C565(0xee, 0xf2, 0xf8));
-    gfx->fillRect(x0 + 6, y, 288, 4, UI_WHITE);
+    gRect(x0 + 6, y, 288, 4, UI_WHITE);
     v2LblThumb(visitor ? visitDex : bPeers[who[r]].dex, x0 + 30, y + h - 5, false);
     char l2[24];  // its level, or how long the visitor stays
     if (visitor) snprintf(l2, sizeof(l2), T(S_VISIT_MIN_FMT), (unsigned)(pet.visitMin ? pet.visitMin : 1));
@@ -2245,7 +2245,7 @@ static void v2Party(const int8_t *who, int n, int y0, int step) {
       setCur(x0 + 268 - textW(l2, 2), y + h / 2 - 7);
       printT(l2);
     }
-    gfx->fillTriangle(x0 + 278, y + h / 2 - 9, x0 + 288, y + h / 2, x0 + 278, y + h / 2 + 9, C565(0x3a, 0x4a, 0x5a));
+    gTri(x0 + 278, y + h / 2 - 9, x0 + 288, y + h / 2, x0 + 278, y + h / 2 + 9, C565(0x3a, 0x4a, 0x5a));
   }
   const uint16_t green = C565(0x3c, 0x8a, 0x4c);
   char v[24];
@@ -2375,8 +2375,8 @@ static void v2TradeReview(int16_t mine, bool mineShiny, uint8_t mineStars, uint1
   v2TradeSide(330, T(S_TRADE_GET), theirs, theirsShiny, theirsStars, theirsLevel);
   for (int k = 0; k < 2; k++) {  // the swap arrows
     int yy = 132 + k * 22, s = k ? -1 : 1, tip = s > 0 ? 262 : 204;
-    gfx->fillRect(206, yy - 2, 54, 5, UI_WHITE);
-    gfx->fillTriangle(tip + 8 * s, yy, tip - 2 * s, yy - 8, tip - 2 * s, yy + 8, UI_WHITE);
+    gRect(206, yy - 2, 54, 5, UI_WHITE);
+    gTri(tip + 8 * s, yy, tip - 2 * s, yy - 8, tip - 2 * s, yy + 8, UI_WHITE);
   }
   if (review && blocked) {  // (one of that form raised here: the TRADE button isn't there)
     v2Panel(CX - 150, 288, CX + 150, 336, 8);
@@ -2541,8 +2541,8 @@ static void v2Key(const V2Key &k, const char *lab, uint16_t col, uint16_t ink, i
   V2_HOVER(k.x0, k.y0, w, h);  // under the mouse: lifted (hover_v2.h)
   gFillRR(k.x0 - 2, k.y0 - 2, w + 4, h + 4, 6, C565(0x3a, 0x4a, 0x5a));
   gFillRR(k.x0, k.y0, w, h, 6, col);
-  gfx->fillRect(k.x0 + 4, k.y0 + 2, w - 8, 2, lerp565(col, UI_WHITE, 8, 16));
-  if (held) gfx->fillRect(k.x0 + 8, k.y1 - 8, w - 16, 2, UI_WHITE);
+  gRect(k.x0 + 4, k.y0 + 2, w - 8, 2, lerp565(col, UI_WHITE, 8, 16));
+  if (held) gRect(k.x0 + 8, k.y1 - 8, w - 16, 2, UI_WHITE);
   bool cjk = classicFontBegin();  // the keys' letters and arrows are the classic font's in every language
   gfx->setTextColor(ink);
   setSize(size);
@@ -2573,7 +2573,7 @@ static void v2TextAt(const char *s, int x, int y, float sc, uint16_t col) {
         int e = j;
         while (e < 8 && ((bits >> e) & 1)) e++;
         const int y0 = y + (int)lroundf(j * sc), y1 = y + (int)lroundf(e * sc);
-        gfx->fillRect(x0, y0, x1 - x0, y1 - y0, col);
+        gRect(x0, y0, x1 - x0, y1 - y0, col);
         j = e;
       }
     }
@@ -2610,7 +2610,7 @@ static void v2Keyboard(int L, const char *title, const char *typed, int hot, boo
         setCur(x + 14, 68);
         printT(c);
       } else if (i == (int)len) {
-        gfx->fillRect(x + 12, 92, bw - 24, 4, V2_INK_MUTED);
+        gRect(x + 12, 92, bw - 24, 4, V2_INK_MUTED);
       }
     }
   } else {
@@ -2991,8 +2991,8 @@ static void v2WifiList(int page, int n, const char *(*net)(int), const char *cur
     if (tick) {  // a tick, 3 px thick
       uint16_t tc = inUse ? UI_WHITE : C565(0x3c, 0x8a, 0x4c);
       for (int d = 0; d < 3; d++) {
-        gfx->drawLine(337, y + 19 + d, 343, y + 25 + d, tc);
-        gfx->drawLine(343, y + 25 + d, 355, y + 11 + d, tc);
+        gLine(337, y + 19 + d, 343, y + 25 + d, tc);
+        gLine(343, y + 25 + d, 355, y + 11 + d, tc);
       }
     }
   }
@@ -3158,11 +3158,11 @@ static void v2IntroCard(int cx, int cy, bool dim, const char *title, const char 
   v2Caps(title, b, sizeof(b));
   int w = textW(b, 2) + 28, bx = cx - w / 2, by = cy - 170;  // the board, moving with the card (v2Sign() stays put)
   const uint16_t dark = C565(0x3a, 0x24, 0x14);
-  gfx->fillRect(bx - 3, by - 3, w + 7, 31, dark);
-  gfx->fillRect(bx, by, w + 1, 25, C565(0x8a, 0x5a, 0x30));
-  gfx->fillRect(bx, by, w + 1, 4, C565(0xb0, 0x7a, 0x45));
-  gfx->fillRect(bx + 5, by + 10, 4, 4, dark);
-  gfx->fillRect(bx + w - 8, by + 10, 4, 4, dark);
+  gRect(bx - 3, by - 3, w + 7, 31, dark);
+  gRect(bx, by, w + 1, 25, C565(0x8a, 0x5a, 0x30));
+  gRect(bx, by, w + 1, 4, C565(0xb0, 0x7a, 0x45));
+  gRect(bx + 5, by + 10, 4, 4, dark);
+  gRect(bx + w - 8, by + 10, 4, 4, dark);
   gfx->setTextColor(C565(0xff, 0xf3, 0xdc));
   setCur(cx - textW(b, 2) / 2, by + 6);
   printT(b);
@@ -3218,8 +3218,8 @@ static void v2RoundClock(const char *round, int y, int secs) {
   int cx = x2 + 18, cy = y + 12;  // the clock: a ring and two hands
   gFillCircle(cx, cy, 8, ink);
   gFillCircle(cx, cy, 6, UI_WHITE);
-  gfx->fillRect(cx - 1, cy - 5, 2, 6, ink);
-  gfx->fillRect(cx - 1, cy - 1, 5, 2, ink);
+  gRect(cx - 1, cy - 5, 2, 6, ink);
+  gRect(cx - 1, cy - 1, 5, 2, ink);
   gfx->setTextColor(ink);
   setCur(x2 + 32, y + 5);
   printT(c);
@@ -3280,13 +3280,13 @@ static void v2Ribbon(const char *news) {
   const uint16_t fold = C565(0x88, 0x2c, 0x2c);
   for (int sx = -1; sx <= 1; sx += 2) {
     int ex = CX + sx * w / 2;
-    gfx->fillRect(sx < 0 ? ex - 20 : ex, 58, 21, 29, fold);
-    gfx->fillTriangle(ex + sx * 20, 58, ex + sx * 30, 58, ex + sx * 20, 72, fold);
-    gfx->fillTriangle(ex + sx * 20, 72, ex + sx * 30, 86, ex + sx * 20, 86, fold);
+    gRect(sx < 0 ? ex - 20 : ex, 58, 21, 29, fold);
+    gTri(ex + sx * 20, 58, ex + sx * 30, 58, ex + sx * 20, 72, fold);
+    gTri(ex + sx * 20, 72, ex + sx * 30, 86, ex + sx * 20, 86, fold);
   }
-  gfx->fillRect(CX - w / 2 - 3, 52, w + 6, 39, C565(0x3a, 0x24, 0x14));
-  gfx->fillRect(CX - w / 2, 55, w, 33, C565(0xc8, 0x50, 0x50));
-  gfx->fillRect(CX - w / 2, 55, w, 5, C565(0xe8, 0x70, 0x70));
+  gRect(CX - w / 2 - 3, 52, w + 6, 39, C565(0x3a, 0x24, 0x14));
+  gRect(CX - w / 2, 55, w, 33, C565(0xc8, 0x50, 0x50));
+  gRect(CX - w / 2, 55, w, 5, C565(0xe8, 0x70, 0x70));
   gfx->setTextColor(UI_WHITE);
   setCur(centerX(news, 2), 64);
   printT(news);
@@ -3636,9 +3636,9 @@ static void v2MedalBanner(const char *l1, const char *l2, bool medal, int dy) {
   for (int k = 0; k < 2; k++) {  // the ribbon
     int x0 = 205 + 28 * k, t = 104 + dy, b = 150 + dy;
     uint16_t c = k ? blue : red;
-    gfx->fillRect(x0, t, 29, b - t - 10, c);
-    gfx->fillTriangle(x0, b - 10, x0 + 14, b - 10, x0, b, c);
-    gfx->fillTriangle(x0 + 14, b - 10, x0 + 28, b - 10, x0 + 28, b, c);
+    gRect(x0, t, 29, b - t - 10, c);
+    gTri(x0, b - 10, x0 + 14, b - 10, x0, b, c);
+    gTri(x0 + 14, b - 10, x0 + 28, b - 10, x0 + 28, b, c);
   }
   scOval(scE(197, 126 + dy, 269, 198 + dy), 0xC08410);
   scOval(scE(203, 132 + dy, 263, 192 + dy), 0xF0C04A, 0xFFD95E);

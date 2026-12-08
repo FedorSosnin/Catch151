@@ -15,6 +15,7 @@ static bool pbDay = false;   // the meadow on a wooden rim (else the night-blue 
 
 static inline float pbRad(float deg) { return deg * 0.01745329f; }
 static inline void pbPx2(int x, int y, uint16_t c) {  // a Knomi pixel (2 x 2)
+  x &= ~1, y &= ~1;  // (the pixel grid: on its cells)
   if (x < 0 || y < 0 || x > V2_W - 2 || y > V2_W - 2) return;
   uint16_t *q = scFb + y * V2_W + x;
   q[0] = q[1] = q[V2_W] = q[V2_W + 1] = c;
@@ -63,15 +64,21 @@ static void pbBallSphere(int x, int y, int r, float dx, float dy, float roll, bo
   float kx = L > 0 ? -dy / L : 0, ky = L > 0 ? dx / L : 1;  // the axis it turns about: across its way
   float c = cosf(-roll), s = sinf(-roll);
   const float lx = -0.45f, ly = -0.55f, lz = 0.70f;  // the light
-  for (int j = -r - 1; j <= r + 1; j++)
-    for (int i = -r - 1; i <= r + 1; i++) {
-      float d2 = (float)(i * i + j * j);
+  // (the pixel grid: in 2 px cells, each worked out at its middle, on even pixels)
+  x &= ~1, y &= ~1;
+  auto cell = [&](int i, int j, uint16_t c) {
+    pbPx1(x + i, y + j, c), pbPx1(x + i + 1, y + j, c), pbPx1(x + i, y + j + 1, c), pbPx1(x + i + 1, y + j + 1, c);
+  };
+  for (int j = (-r - 2) & ~1; j <= r + 1; j += 2)
+    for (int i = (-r - 2) & ~1; i <= r + 1; i += 2) {
+      float fi = i + 1 - 0.5f, fj = j + 1 - 0.5f;  // (the cell's middle, from the ball's: x, y are its pixel's top left)
+      float d2 = fi * fi + fj * fj;
       if (d2 > (r + 1) * (r + 1)) continue;
-      if (d2 > (r - 0.5f) * (r - 0.5f)) {  // its dark edge
-        pbPx1(x + i, y + j, sc565(0x1B1B25));
+      if (d2 > (r - 1.0f) * (r - 1.0f)) {  // its dark edge
+        cell(i, j, sc565(0x1B1B25));
         continue;
       }
-      float px = i / (float)r, py = j / (float)r, pz = sqrtf(fmaxf(0, 1 - px * px - py * py));
+      float px = fi / (float)r, py = fj / (float)r, pz = sqrtf(fmaxf(0, 1 - px * px - py * py));
       // turned back by the roll (Rodrigues' formula, about k = (kx, ky, 0))
       float kp = kx * px + ky * py;
       float cx_ = ky * pz, cy_ = -kx * pz, cz_ = kx * py - ky * px;  // k x p
@@ -87,7 +94,7 @@ static void pbBallSphere(int x, int y, int r, float dx, float dy, float roll, bo
       col = scMix(col, 0x101020, (1 - lit) * 0.42f);
       if (lit > 0.93f) col = scMix(col, 0xFFFFFF, 0.55f);
       if (dark) col = scMix(col, 0x101030, .4);
-      pbPx1(x + i, y + j, sc565(col));
+      cell(i, j, sc565(col));
     }
 }
 // the ball on the table: its shadow, then it, rolled (no streak behind it: Fedor, "I dont like the trail the ball
@@ -227,10 +234,10 @@ static void pbSlings() {
     int ax = (int)PB_SLING[0][0], ay = (int)PB_SLING[0][1], by = (int)PB_SLING[1][1], cx = (int)PB_SLING[2][0], cy = (int)PB_SLING[2][1];
     if (m > 0) ax = 465 - ax, cx = 465 - cx;
     int o = m < 0 ? -4 : 4;  // its dark edge, out from the triangle
-    gfx->fillTriangle(ax + o + 2, ay - 4, ax + o + 2, by + 4, cx - o + 2, cy + 6, sc565(pbFloorDark()));
-    gfx->fillTriangle(ax + o, ay - 8, ax + o, by + 4, cx - o, cy + 6, sc565(0x1B1B25));
-    gfx->fillTriangle(ax, ay, ax, by, cx, cy, sc565(0xE8503A));
-    gfx->fillTriangle(ax, ay, ax, ay + 18, ax + (cx - ax) / 3, ay + 22, sc565(0xFF8A6A));  // its lit corner
+    gTri(ax + o + 2, ay - 4, ax + o + 2, by + 4, cx - o + 2, cy + 6, sc565(pbFloorDark()));
+    gTri(ax + o, ay - 8, ax + o, by + 4, cx - o, cy + 6, sc565(0x1B1B25));
+    gTri(ax, ay, ax, by, cx, cy, sc565(0xE8503A));
+    gTri(ax, ay, ax, ay + 18, ax + (cx - ax) / 3, ay + 22, sc565(0xFF8A6A));  // its lit corner
     pbCapsule(ax, ay, cx, cy, 3, 3, 0xF4F4F8);
   }
 }
@@ -248,14 +255,14 @@ static void pbBumper(int k, bool lit) {
   gFillCircle(cx, cy, 21, sc565(lit ? 0xFFF3B0 : 0xC8CCD8));  // its skirt
   gFillCircle(cx, cy - 1, 19, sc565(lit ? 0xFFFFFF : 0xE4E8F0));
   gFillCircle(cx, cy, 16, sc565(0x1B1B25));
-  for (int j = -14; j <= 14; j++)  // the cap: the ball's top half, its white half, the band
-    for (int i = -14; i <= 14; i++) {
+  for (int j = -14; j <= 14; j += 2)  // the cap: the ball's top half, its white half, the band (in 2 px cells)
+    for (int i = -14; i <= 14; i += 2) {
       if (i * i + j * j > 14 * 14) continue;
       Rgb c = abs(j) <= 1 ? 0x1B1B25 : j < 0 ? TOP[k] : 0xF4F4F8;
       if (j < 0 && k == 1 && (abs(i + 7) <= 2 || abs(i - 7) <= 2) && j > -11) c = 0xE8503A;  // the Great Ball's marks
       if (j < 0 && k == 2 && (abs(i + 7) <= 2 || abs(i - 7) <= 2) && j < -2) c = 0xF2C230;   // the Ultra Ball's
       if (lit) c = scMix(c, 0xFFFFFF, .3);
-      pbPx1(cx + i, cy + j, sc565(c));
+      for (int q = 0; q < 4; q++) pbPx1(((cx + i) & ~1) + (q & 1), ((cy + j) & ~1) + (q >> 1), sc565(c));
     }
   gFillCircle(cx, cy, 5, sc565(0x1B1B25));
   gFillCircle(cx, cy, 3, sc565(0xF4F4F8));
@@ -676,8 +683,8 @@ static int pbKey(int x, int y, int arrow, const char *word = nullptr) {
     printT(word);
   } else {
     int cx = x + w / 2, cy = y + (h - 2) / 2;
-    if (arrow < 0) gfx->fillTriangle(cx - 6, cy, cx + 5, cy - 7, cx + 5, cy + 7, sc565(0x1B1B25));
-    else gfx->fillTriangle(cx + 6, cy, cx - 5, cy - 7, cx - 5, cy + 7, sc565(0x1B1B25));
+    if (arrow < 0) gTri(cx - 6, cy, cx + 5, cy - 7, cx + 5, cy + 7, sc565(0x1B1B25));
+    else gTri(cx + 6, cy, cx - 5, cy - 7, cx - 5, cy + 7, sc565(0x1B1B25));
   }
   return w;
 }

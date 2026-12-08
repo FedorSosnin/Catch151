@@ -925,12 +925,12 @@ static int psPrepPct(uint8_t place) {
 static void psLoadBar(int pct) {
   const int x0 = SNAP2(CX - PS_BAR_W / 2), y0 = SNAP2(CX - PS_BAR_H / 2);
   const uint16_t cream = sc565(PS_CREAM);
-  gfx->fillRect(x0 + 2, y0, PS_BAR_W - 4, 2, cream);  // its outline, the corners a pixel in
-  gfx->fillRect(x0 + 2, y0 + PS_BAR_H - 2, PS_BAR_W - 4, 2, cream);
-  gfx->fillRect(x0, y0 + 2, 2, PS_BAR_H - 4, cream);
-  gfx->fillRect(x0 + PS_BAR_W - 2, y0 + 2, 2, PS_BAR_H - 4, cream);
+  gRect(x0 + 2, y0, PS_BAR_W - 4, 2, cream);  // its outline, the corners a pixel in
+  gRect(x0 + 2, y0 + PS_BAR_H - 2, PS_BAR_W - 4, 2, cream);
+  gRect(x0, y0 + 2, 2, PS_BAR_H - 4, cream);
+  gRect(x0 + PS_BAR_W - 2, y0 + 2, 2, PS_BAR_H - 4, cream);
   int w = SNAP2((PS_BAR_W - 8) * pct / 100);
-  if (w > 0) gfx->fillRect(x0 + 4, y0 + 4, w, PS_BAR_H - 8, cream);
+  if (w > 0) gRect(x0 + 4, y0 + 4, w, PS_BAR_H - 8, cream);
 }
 
 // ----- a frame through the camera -----
@@ -1086,6 +1086,7 @@ static void psDrawMon(int fx, int fy, int mx, int my, int clipY, int r, float al
 
 // the viewfinder's marks: a corner at each side, the focus point in the middle, the roll's count and score
 static void psMark(int x, int y, int dx, int dy, int len, Rgb col) {  // a corner, its 4 x 4 corner at (x, y), arms toward dx, dy
+  x &= ~1, y &= ~1;  // (the pixel grid: on even pixels; the screen's middle is odd)
   int xa = dx > 0 ? x : x - len + 4, ya = dy > 0 ? y : y - len + 4;
   fsBlend(xa - 2, y - 2, xa + len + 1, y + 5, 0x1B1B25, 140);  // a dark edge, see-through
   fsBlend(x - 2, ya - 2, x + 5, ya + len + 1, 0x1B1B25, 140);
@@ -1141,7 +1142,8 @@ static void psPrint(int x, int y) {
   const int b = 8;
   fsBlend(x - b + 6, y - b + 8, x + PS_K + b + 5, y + PS_K + b + 7, 0x0D0B20, 110);  // its shadow
   scRect(x - b, y - b, x + PS_K + b - 1, y + PS_K + b - 1, PS_CREAM);
-  for (int r = 0; r < PS_K; r++) memcpy(fb + (y + r) * V2_W + x, psPhoto + r * PS_K, PS_K * 2);
+  (void)fb;
+  gBitmapCells(x, y, psPhoto, PS_K, PS_K, PS_K);  // (the pixel grid: in 2 px cells, every other photo pixel)
 }
 // a score's meter: its word, a bar of pts out of max, the number
 static void psMeter(const char *word, int y, uint8_t pts, uint8_t max) {
@@ -1355,6 +1357,7 @@ static void psDrawPlace(PsState &s, uint32_t now, bool mon = true) {
   }
   psDrawMon(fx, fy, fx + SNAP2((int)lroundf(s.ox)), fy + sink + SNAP2((int)lroundf(s.oy)), pop ? fy + 2 : -1,
             psMonBlur(psFocusErr(s)), !mon ? 0 : d.how == PSH_FADE ? s.vis : 1, now, act, at, loop);
+  gCellify(0, V2_W);  // (the pixel grid: the place and the Pokemon in 2 px cells, each its top left's, as the photo is)
   PSP(4);
 }
 static void psDraw(PsState &s, uint32_t now, bool capture, bool keys) {

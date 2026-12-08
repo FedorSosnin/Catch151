@@ -92,7 +92,7 @@ static void v2BallSprTurned(const char *const *spr, uint16_t (*ink)(char), int s
         if (u >= 0 && v >= 0 && u < n && v < n && spr[(int)v][(int)u] != '.') k = spr[(int)v][(int)u];
       }
       if (k == runK) continue;
-      if (runK >= 0) gfx->fillRect((int)px + runC * s, (int)py + cy * s, (cx - runC) * s, s, ink((char)runK));
+      if (runK >= 0) gRect((int)px + runC * s, (int)py + cy * s, (cx - runC) * s, s, ink((char)runK));
       runC = cx;
       runK = k;
     }

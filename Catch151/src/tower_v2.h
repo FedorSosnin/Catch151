@@ -100,9 +100,9 @@ static void twBall(bool master, int x, int y, int s) {
 static void twPlaque(int x, int y, const char *s, bool won) {
   setSize(2);
   int w = textW(s, 2) + 10;
-  gfx->fillRect(x - 2, y - 2, w + 4, 22, sc565(TW_INK));
-  gfx->fillRect(x, y, w, 18, sc565(won ? 0x5A3A22 : 0x3A2A1E));
-  gfx->fillRect(x, y, w, 2, sc565(won ? 0x8A5A30 : 0x4A3626));
+  gRect(x - 2, y - 2, w + 4, 22, sc565(TW_INK));
+  gRect(x, y, w, 18, sc565(won ? 0x5A3A22 : 0x3A2A1E));
+  gRect(x, y, w, 2, sc565(won ? 0x8A5A30 : 0x4A3626));
   gfx->setTextColor(sc565(won ? 0xFFF3DC : 0xA08A70));
   setCur(x + 5, y + 3);
   printT(s);
@@ -289,7 +289,7 @@ static void twThumb(const uint8_t *b, int cx, int feet, int s, Rgb sil = SC_NONE
       if (k == 0xFF) continue;
       uint16_t c = sil != SC_NONE ? sc : (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8));
       if (grey) c = v2Blend(c, sc565(0xAAB0BC), 170);
-      gfx->fillRect(x0 + x * s, y0 + y * s, s, s, c);
+      gRect(x0 + x * s, y0 + y * s, s, s, c);
     }
 }
 
@@ -699,9 +699,9 @@ static void twPaintTowerScene(int arg) {
   const char *lg = T(S_LEGEND);
   int w = textW(lg, 2) + 16, lx = cx - w / 2, ly = y - 22;
   twRoofY = ly - 3;
-  gfx->fillRect(lx - 3, ly - 3, w + 6, 27, sc565(TW_INK));
-  gfx->fillRect(lx, ly, w, 21, sc565(0x5A3A98));
-  gfx->fillRect(lx, ly, w, 3, sc565(0x9A6AD8));
+  gRect(lx - 3, ly - 3, w + 6, 27, sc565(TW_INK));
+  gRect(lx, ly, w, 21, sc565(0x5A3A98));
+  gRect(lx, ly, w, 3, sc565(0x9A6AD8));
   gfx->setTextColor(sc565(0xFFE27A));
   setCur(lx + 8, ly + 5);
   printT(lg);
@@ -918,9 +918,9 @@ static void twPaintMaster(int) {
   setSize(2);
   const char *hf = T(S_HALL_OF_FAME);
   int w = textW(hf, 2) + 24, lx = CX - w / 2, ly = TW_PY1 - 14;
-  gfx->fillRect(lx - 3, ly - 3, w + 6, 30, sc565(TW_INK));
-  gfx->fillRect(lx, ly, w, 24, sc565(0x5A3A98));
-  gfx->fillRect(lx, ly, w, 3, sc565(0x9A6AD8));
+  gRect(lx - 3, ly - 3, w + 6, 30, sc565(TW_INK));
+  gRect(lx, ly, w, 24, sc565(0x5A3A98));
+  gRect(lx, ly, w, 3, sc565(0x9A6AD8));
   gfx->setTextColor(sc565(0xFFE27A));
   setCur(CX - textW(hf, 2) / 2, ly + 5);
   printT(hf);
@@ -1001,7 +1001,7 @@ static void twViewTower() {
     static const char *const HEART[6] = { ".xx.xx.", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x..." };
     for (int y = 0; y < 6; y++)
       for (int x = 0; x < 7; x++)
-        if (HEART[y][x] == 'x') gfx->fillRect(dx - 7 + x * 2, dy - 30 + y * 2, 2, 2, sc565(0xFF6A7A));
+        if (HEART[y][x] == 'x') gRect(dx - 7 + x * 2, dy - 30 + y * 2, 2, 2, sc565(0xFF6A7A));
     snprintf(b, sizeof(b), "+%d%%", TOWER_CHEER_PCT * pet.towerCheer);
     twRimText(b, dx, dy - 14, UI_WHITE);
     twRimText("HP", dx, dy + 6, sc565(0xFFE27A));
@@ -1027,8 +1027,8 @@ static void twViewTired() {
   gfx->setTextColor(UI_INK);
   v2Wrapped(T(S_TWR_TIRED), 226, 250, 20, 2);
   gFillRR(132, 276, 202, 16, 5, V2_RIM);
-  gfx->fillRect(135, 279, (int)(196L * pet.energy / 100), 10, C565(0xf0, 0xc0, 0x4a));
-  gfx->fillRect(135 + 196 * TOWER_ENERGY_MIN / 100, 277, 2, 14, UI_WHITE);  // where a climb can start
+  gRect(135, 279, (int)(196L * pet.energy / 100), 10, C565(0xf0, 0xc0, 0x4a));
+  gRect(135 + 196 * TOWER_ENERGY_MIN / 100, 277, 2, 14, UI_WHITE);  // where a climb can start
   twCheerChip(306);  // what's waiting: the friends' cheer
   v2CloseX();
 }
@@ -1130,7 +1130,7 @@ static void twFoeStand(uint8_t fl, uint16_t hp) {
   int pct = twFoe.maxHp ? hp * 100 / twFoe.maxHp : 0;
   gFillRR(173, 201, 120, 10, 4, sc565(TW_INK));
   gFillRR(175, 203, 116, 6, 3, sc565(0xD8D2BD));
-  gfx->fillRect(175, 203, 116 * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
+  gRect(175, 203, 116 * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
 }
 void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool loop, bool sil, uint8_t maxS);
 #define TW_LEAD_Y0 236  // the lead screen's team: where each one can be picked
@@ -1180,7 +1180,7 @@ static void twCards(int crossed) {
     gFillRR(cx0 + 12, 341, w - 24, 6, 3, sc565(0x4A4458));
     if (!out) {
       int pct = m.f.hp * 100 / m.f.maxHp;
-      gfx->fillRect(cx0 + 12, 341, (w - 24) * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
+      gRect(cx0 + 12, 341, (w - 24) * pct / 100, 6, pct >= 50 ? UI_BAR_OK : pct >= 25 ? C565(0xf0, 0xc0, 0x4a) : UI_BAR_BAD);
     }
     const char *h = out ? T(S_FAINTED) : hint > 0 ? T(S_STRONG) : hint < 0 ? T(S_WEAK) : "";
     uint16_t hc = out ? sc565(0x9A96A8) : hint > 0 ? sc565(0x9AE07A) : sc565(0xFF8A7A);
@@ -1189,11 +1189,11 @@ static void twCards(int crossed) {
       if (hint && !out) {
         for (int r = 0; r < 3; r++) {  // a little triangle: up for Strong, down for Weak
           int half = hint > 0 ? r : 2 - r;
-          gfx->fillRect(tx + 4 - half * 2 - 2, 359 + r * 2 - 2, 2 + half * 4 + 4, 6, sc565(TW_INK));
+          gRect(tx + 4 - half * 2 - 2, 359 + r * 2 - 2, 2 + half * 4 + 4, 6, sc565(TW_INK));
         }
         for (int r = 0; r < 3; r++) {
           int half = hint > 0 ? r : 2 - r;
-          gfx->fillRect(tx + 4 - half * 2, 359 + r * 2, 2 + half * 4, 2, hc);
+          gRect(tx + 4 - half * 2, 359 + r * 2, 2 + half * 4, 2, hc);
         }
       }
       twRimText(h, mx + (hint && !out ? 8 : 0), 355, hc);
@@ -1372,8 +1372,8 @@ static void twViewMaster() {
     int p = (int)((t + k * 530) % 1800);
     if (p >= 600) continue;
     int arm = p < 150 || p >= 450 ? 2 : p < 300 ? 4 : 6, x = TWK[k][0], y = TWK[k][1];
-    gfx->fillRect(x - arm, y, arm * 2 + 2, 2, UI_WHITE);
-    gfx->fillRect(x, y - arm, 2, arm * 2 + 2, UI_WHITE);
+    gRect(x - arm, y, arm * 2 + 2, 2, UI_WHITE);
+    gRect(x, y - arm, 2, arm * 2 + 2, UI_WHITE);
   }
   // confetti in the eight floors' colours and gold, falling through the picture and turning as it goes
   for (int i = 0; i < 18; i++) {
@@ -1385,7 +1385,7 @@ static void twViewMaster() {
     x &= ~1, y &= ~1;
     if (y < TW_PIY0 || y + h > TW_PIY1 + 1) continue;
     Rgb c = i % 9 == 8 ? (Rgb)0xF0C04A : TW_COL[1 + i % 9][i % 2];
-    gfx->fillRect(x, y, w, h, sc565(c));
+    gRect(x, y, w, h, sc565(c));
   }
   // a glint across the gold every few seconds
   int g = (int)(t % 4200);

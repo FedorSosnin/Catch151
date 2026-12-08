@@ -508,8 +508,8 @@ static void rdSpecialBtn(uint8_t at, float fill, uint8_t ty, const char *name, b
     rdBtnName(name, b, UI_WHITE);
     if (kept < RD_CHARGES && fill > 0) {  // toward the next one
       int w = (int)((b.w - 16) * (fill > 1 ? 1 : fill));
-      gfx->fillRect(b.x + 8, b.y + b.h - 7, b.w - 16, 3, v2Blend(col, V2_RIM, 110));
-      if (w > 0) gfx->fillRect(b.x + 8, b.y + b.h - 7, w, 3, v2Blend(col, UI_WHITE, 170));
+      gRect(b.x + 8, b.y + b.h - 7, b.w - 16, 3, v2Blend(col, V2_RIM, 110));
+      if (w > 0) gRect(b.x + 8, b.y + b.h - 7, w, 3, v2Blend(col, UI_WHITE, 170));
     }
     if (kept >= 2) {  // how many kept: a gold tag on its top edge
       char t[4];
@@ -562,8 +562,8 @@ static void rdHud(const RdState &s) {
 static void rdBanner(int x, int y, int w, int h, uint16_t col) {  // a move button's look (v2Button's), big
   gFillRR(x - 3, y - 3, w + 6, h + 6, 12, V2_RIM);
   gFillRR(x, y, w, h, 10, col);
-  gfx->fillRect(x + 8, y + 4, w - 16, 5, v2Blend(col, UI_WHITE, 90));
-  gfx->fillRect(x + 8, y + h - 7, w - 16, 3, v2Blend(col, V2_RIM, 60));
+  gRect(x + 8, y + 4, w - 16, 5, v2Blend(col, UI_WHITE, 90));
+  gRect(x + 8, y + h - 7, w - 16, 3, v2Blend(col, V2_RIM, 60));
 }
 static void rdReadyFx(const RdState &s, const char *spName, const char *sub, uint8_t btnAt) {
   const float t = s.readyT;
@@ -647,8 +647,8 @@ static void rdSpecialFx(const RdState &s, uint32_t now) {
       int x = (int)e.x, y = 70;
       while (y < mid - 10) {
         int nx = (int)e.x + ((y / 22) % 2 ? 10 : -10), ny = y + 22;
-        for (int o = -2; o <= 2; o++) gfx->drawLine(x + o, y, nx + o, ny, sc565(o == 2 || o == -2 ? 0xF4A030 : 0xFFE27A));
-        gfx->drawLine(x, y, nx, ny, UI_WHITE);
+        for (int o = -2; o <= 2; o++) gLine(x + o, y, nx + o, ny, sc565(o == 2 || o == -2 ? 0xF4A030 : 0xFFE27A));
+        gLine(x, y, nx, ny, UI_WHITE);
         x = nx, y = ny;
       }
     }
@@ -789,7 +789,7 @@ static void rdDraw(const RdState &s, const PmdMon &me, uint32_t now, const char 
 // ----- the cartridge's label (menus_v2.h v2PaintGameLabels(), at the canvas's top left, its own size): the tall grass,
 // the hill, the lake and the lip, two coming down, yours' attack's dots up to one -----
 static void rdPaintLabel() {
-  auto R = [](int x, int y, int w, int h, Rgb c) { gfx->fillRect(x, y, w, h, sc565(c)); };
+  auto R = [](int x, int y, int w, int h, Rgb c) { gRect(x, y, w, h, sc565(c)); };
   R(0, 0, V2_LBL_W + 1, V2_LBL_H, 0x79BD4F);
   R(0, 0, V2_LBL_W + 1, 9, 0x3F8A4C);
   for (int x = 1; x < V2_LBL_W; x += 4) R(x, 6 + (x / 4) % 2 * 2, 2, 3, 0x58B868);

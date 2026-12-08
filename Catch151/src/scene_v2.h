@@ -522,7 +522,7 @@ static void v2GbIcon(int x, int y, int s) {
       if (row[i] == '.') continue;
       int n = 1;
       while (row[i + n] == row[i]) n++;
-      gfx->fillRect(x + i * s, y + j * s, n * s, s, v2GbCol(row[i]));
+      gRect(x + i * s, y + j * s, n * s, s, v2GbCol(row[i]));
       i += n - 1;
     }
   }
@@ -564,7 +564,7 @@ static void v2IconTrim(const char *const *map, int x, int y, int mode, uint16_t 
         if (ch != '.') col = mode == 1 ? flat : mode == 2 ? v2GbCol(ch) : spriteColor(ch);
       }
       if (col == runCol) continue;
-      if (runCol >= 0) gfx->fillRect(x + run * V2_ICON_S, y + r * V2_ICON_S, (c - run) * V2_ICON_S, V2_ICON_S, (uint16_t)runCol);
+      if (runCol >= 0) gRect(x + run * V2_ICON_S, y + r * V2_ICON_S, (c - run) * V2_ICON_S, V2_ICON_S, (uint16_t)runCol);
       run = c;
       runCol = col;
     }
@@ -625,19 +625,19 @@ static void v2Battery(int pct, bool charging, int y) {
   int x = SNAP2(CX - (V2_BAT_W + 4 + 6 + textW(t, 2)) / 2);
   uint16_t ink = inkColor();
   uint16_t col = charging ? UI_BAR_OK : pct >= 40 ? ink : pct >= 15 ? UI_BAR_WARN : UI_BAR_BAD;
-  gfx->fillRect(x + 2, y, V2_BAT_W - 4, 2, col);  // the outline, 2 px, its corners cut
-  gfx->fillRect(x + 2, y + V2_BAT_H - 2, V2_BAT_W - 4, 2, col);
-  gfx->fillRect(x, y + 2, 2, V2_BAT_H - 4, col);
-  gfx->fillRect(x + V2_BAT_W - 2, y + 2, 2, V2_BAT_H - 4, col);
-  gfx->fillRect(x + V2_BAT_W, y + 4, 4, V2_BAT_H - 8, col);  // the tip
+  gRect(x + 2, y, V2_BAT_W - 4, 2, col);  // the outline, 2 px, its corners cut
+  gRect(x + 2, y + V2_BAT_H - 2, V2_BAT_W - 4, 2, col);
+  gRect(x, y + 2, 2, V2_BAT_H - 4, col);
+  gRect(x + V2_BAT_W - 2, y + 2, 2, V2_BAT_H - 4, col);
+  gRect(x + V2_BAT_W, y + 4, 4, V2_BAT_H - 8, col);  // the tip
   if (charging) {  // a bolt in 2 px cells across the inside, which is 12 cells by 5
     static const uint8_t BOLT[5][2] = { { 6, 7 }, { 5, 6 }, { 4, 7 }, { 5, 6 }, { 4, 5 } };  // each row's first and last cell
     for (int r = 0; r < 5; r++)
-      gfx->fillRect(x + 2 + BOLT[r][0] * 2, y + 2 + r * 2, (BOLT[r][1] - BOLT[r][0] + 1) * 2, 2, C565(0xff, 0xd9, 0x4a));
+      gRect(x + 2 + BOLT[r][0] * 2, y + 2 + r * 2, (BOLT[r][1] - BOLT[r][0] + 1) * 2, 2, C565(0xff, 0xd9, 0x4a));
   } else {  // the level: 20 by 6, 2 px in from the outline
     int fw = SNAP2((V2_BAT_W - 8) * pct / 100);
     if (pct > 0 && fw < 2) fw = 2;
-    if (fw) gfx->fillRect(x + 4, y + 4, fw, V2_BAT_H - 8, col);
+    if (fw) gRect(x + 4, y + 4, fw, V2_BAT_H - 8, col);
   }
   gfx->setTextColor(ink);
   setCur(x + V2_BAT_W + 4 + 6, y);
@@ -1044,6 +1044,9 @@ static void scRect(int x0, int y0, int x1, int y1, Rgb c) {
   if (x1 > scW - 1) x1 = scW - 1;
   if (y1 > scH - 1) y1 = scH - 1;
   if (x0 > x1 || y0 > y1) return;
+  x0 &= ~1, y0 &= ~1, x1 |= 1, y1 |= 1;  // (the pixel grid: the whole 2 px cells it touches)
+  if (x1 > scW - 1) x1 = scW - 1;
+  if (y1 > scH - 1) y1 = scH - 1;
   uint16_t v = sc565(scGrade(c));
   if (scKeyed && v == V2_STRIP_KEY) v ^= 0x20;
   for (int y = y0; y <= y1; y++) {
@@ -2000,7 +2003,8 @@ static int v2PadBob(uint32_t now, float phase) {
   return SNAP4((int)lroundf(4.0f * sinf(now * (6.2831853f / V2_PAD_BOB_MS) + phase)) + 2);  // (whole cells of the world)
 }
 static void v2PadBlit(uint16_t *fb, const uint16_t *s, const uint16_t *b, int cx, int cy, int hw, int up, int down, int dy) {
-  int x0 = cx - hw - 8, x1 = cx + hw + 8, y0 = cy - up - 8, y1 = cy + down + 64;  // the base and the earth under it
+  int x0 = (cx - hw - 8) & ~1, x1 = (cx + hw + 8) | 1, y0 = (cy - up - 8) & ~1, y1 = (cy + down + 64) | 1;  // the base and the
+                                                                                                            // earth under it (whole cells)
   if (x0 < 0) x0 = 0;
   if (x1 > V2_W - 1) x1 = V2_W - 1;
   if (y0 < 0) y0 = 0;
@@ -2128,10 +2132,10 @@ static void v2DnHud(uint8_t floor, int hp, int maxHp) {
   setCur(hx, 26);
   printT("HP");
   int bx = hx + 28, bw = 318 - bx;  // the bar, to the panel's right
-  gfx->fillRect(bx, 28, bw, 12, C565(0x0d, 0x0b, 0x20));
+  gRect(bx, 28, bw, 12, C565(0x0d, 0x0b, 0x20));
   float pct = maxHp ? (float)hp / maxHp : 0;
   int w = (int)((bw - 4) * pct);
-  if (w > 0) gfx->fillRect(bx + 2, 30, w, 8, pct > 0.5f ? UI_BAR_OK : (pct > 0.2f ? UI_BAR_WARN : UI_BAR_BAD));
+  if (w > 0) gRect(bx + 2, 30, w, 8, pct > 0.5f ? UI_BAR_OK : (pct > 0.2f ? UI_BAR_WARN : UI_BAR_BAD));
   snprintf(b, sizeof(b), "%d/%d", hp, maxHp);
   gfx->setTextColor(C565(0xd8, 0xdc, 0xf0));
   setCur(bx + bw / 2 - textW(b, 2) / 2, 48);
@@ -2143,7 +2147,7 @@ static void v2Button(int x, int y, int w, int h, uint16_t col) {
   V2_HOVER(x, y, w, h);  // under the mouse: lifted, with what's drawn on it after (hover_v2.h)
   gFillRR(x - 3, y - 3, w + 6, h + 6, 10, V2_RIM);
   gFillRR(x, y, w, h, 8, col);
-  gfx->fillRect(x + 6, y + 3, w - 12, 4, v2Blend(col, UI_WHITE, 90));  // 35% lighter
+  gRect(x + 6, y + 3, w - 12, 4, v2Blend(col, UI_WHITE, 90));  // 35% lighter
 }
 
 // Berry Drop's lives: a small heart on the 2 px grid (18 x 16, centred on cx, cy), red while the life is
@@ -2162,7 +2166,7 @@ static void v2LifeHeart(int cx, int cy, bool full, uint16_t fill = UI_BAR_BAD, u
                      : ch == 'w' ? UI_WHITE
                      : ch == 'R' ? shade
                                  : fill;
-      gfx->fillRect(x0 + c * 2, y0 + r * 2, 2, 2, col);
+      gRect(x0 + c * 2, y0 + r * 2, 2, 2, col);
     }
 }
 

@@ -30,9 +30,10 @@
 #define SU_H 50
 #define SU_ICON_X 28
 #define SU_TEXT_Y 35
-#define SU_S 3                                         // screen pixels a logo pixel
-#define SU_X0 SNAP2((LCD_WIDTH - SU_W * SU_S) / 2)     // 104
-#define SU_Y SNAP2((LCD_HEIGHT - SU_H * SU_S) / 2)     // 158: where it lands
+#define SU_S 2                                         // screen pixels a logo pixel (the pixel grid: 2, a Knomi pixel;
+                                                       // 3 fell across the Knomi's pixels, 4 is too big)
+#define SU_X0 SNAP2((LCD_WIDTH - SU_W * SU_S) / 2)     // 146
+#define SU_Y SNAP2((LCD_HEIGHT - SU_H * SU_S) / 2)     // 182: where it lands
 #define SU_TW_X 83                                     // the twinkle: just off the last 1's top right corner
 #define SU_TW_Y 34
 
@@ -141,7 +142,7 @@ static void suLogo(int y, uint32_t t) {
         if (d != c) break;
         k++;
       }
-      gfx->fillRect(SU_X0 + i * SU_S, sy, (k - i) * SU_S, SU_S, c);
+      gRect(SU_X0 + i * SU_S, sy, (k - i) * SU_S, SU_S, c);
       i = k;
     }
   }
@@ -155,7 +156,7 @@ static void suTwinkle(int y, uint32_t t) {
   const int L = sizes[f > 4 ? 4 : f];
   const int cx = SU_X0 + SU_TW_X * SU_S, cy = y + SU_TW_Y * SU_S;
   const uint16_t tip = 0xFF96;  // #fff3b8
-  auto px = [&](int i, int j, uint16_t c) { gfx->fillRect(cx + i * SU_S, cy + j * SU_S, SU_S, SU_S, c); };
+  auto px = [&](int i, int j, uint16_t c) { gRect(cx + i * SU_S, cy + j * SU_S, SU_S, SU_S, c); };
   for (int k = 1; k <= L; k++) {
     const uint16_t c = k == L ? tip : 0xFFFF;
     px(k, 0, c);
@@ -185,7 +186,7 @@ static void v2StartupDraw() {
     sfxPlay(SFX_BOOT);
 #endif
   }
-  gfx->fillRect(0, 0, LCD_WIDTH, LCD_HEIGHT, 0x0000);
+  gRect(0, 0, LCD_WIDTH, LCD_HEIGHT, 0x0000);
   int y;
   if (!suLogoY(t, &y)) return;
   suLogo(y, t);
@@ -206,12 +207,12 @@ static bool v2StartupOverlay() {
   if (!fb) return true;
   const int cx = LCD_WIDTH / 2, cy = LCD_HEIGHT / 2;
   for (int y = 0; y < LCD_HEIGHT; y++) {
-    const int dy = y - cy, h2 = r * r - dy * dy;
+    const int dy = (y | 1) - cy, h2 = r * r - dy * dy;  // (the pixel grid: rows in pairs)
     int a = LCD_WIDTH, b = LCD_WIDTH;  // the game's stretch of the row, [a, b)
     if (h2 > 0) {
       const int half = (int)sqrtf((float)h2);
-      a = cx - half;
-      b = cx + half;
+      a = (cx - half) & ~1;  // (on even pixels: the circle's edge in 2 px cells)
+      b = (cx + half + 1) & ~1;
       if (a < 0) a = 0;
       if (b > LCD_WIDTH) b = LCD_WIDTH;
     }

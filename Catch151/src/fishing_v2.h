@@ -26,6 +26,7 @@ static int fsSandY(int x) { return x < 140 ? 356 + x / 10 : 370 + (x - 140) * 62
 // a cell (or any box) pulled a256/256 toward col
 static void fsBlend(int x0, int y0, int x1, int y1, Rgb col, int a256) {
   uint16_t c = sc565(col);
+  x0 &= ~1, y0 &= ~1, x1 |= 1, y1 |= 1;  // (the pixel grid: the whole 2 px cells it touches)
   if (x0 < 0) x0 = 0;
   if (y0 < 0) y0 = 0;
   if (x1 > V2_W - 1) x1 = V2_W - 1;
@@ -144,7 +145,7 @@ static void fsThumb(const uint8_t *b, int cx, int feet, int s, bool flip = false
         if (ex * ex + ey * ey > 4 * fsClipC[2] * fsClipC[2]) continue;
       }
       if (sil != SC_NONE) fsBlend(px, py, px + s - 1, py + s - 1, sil, silA);
-      else gfx->fillRect(px, py, s, s, (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8)));
+      else gRect(px, py, s, s, (uint16_t)(pal[k * 2] | (pal[k * 2 + 1] << 8)));
     }
 }
 // the thumbnail's height at s (for placing what's over its head)
@@ -272,10 +273,10 @@ static void fsCircle(int cx, int cy, int r, Rgb col, int w = 2) {
 // the "!" over the float: a white bubble with a red mark, as a Pokemon trainer's when they spot you
 static void fsBang(int cx, int cy) {
   const uint16_t ink = sc565(0x1B1B25);
-  gfx->fillTriangle(cx - 10, cy + 14, cx + 6, cy + 16, cx - 14, cy + 36, ink);
+  gTri(cx - 10, cy + 14, cx + 6, cy + 16, cx - 14, cy + 36, ink);
   gFillCircle(cx, cy, 25, ink);
   gFillCircle(cx, cy, 21, UI_WHITE);
-  gfx->fillTriangle(cx - 8, cy + 14, cx + 3, cy + 15, cx - 11, cy + 30, UI_WHITE);
+  gTri(cx - 8, cy + 14, cx + 3, cy + 15, cx - 11, cy + 30, UI_WHITE);
   scRect(cx - 4, cy - 15, cx + 3, cy + 5, 0xE8503A);
   scRect(cx - 4, cy + 9, cx + 3, cy + 16, 0xE8503A);
 }
@@ -418,6 +419,7 @@ static void fsAngler(int tx, int ty, int bx = 0, int by = 0) {
 
 // a word over the water with a dark edge (twRimText), at size 2 or bigger
 static void fsSay(const char *t, int cx, int y, Rgb col, int size = 2) {
+  if (size & 1) size++;  // (the pixel grid: even sizes, whole Knomi pixels; 3 was asked for, as BerryMatch's score)
   setSize(size);
   int x = cx - textW(t, size) / 2;
   gfx->setTextColor(sc565(0x1B1B25));
@@ -466,12 +468,12 @@ static uint16_t fsLbl[V2_LBL_W * V2_LBL_H];
 static void fsMockGames() {
   v2PaintGameLabels();
   v2LblSky(0x7FBDE6, 0xD8EEE8, 22, 0x4F93C4, 0x3A78A8);
-  for (int k = 0; k < 4; k++) gfx->fillRect(6 + k * 20, 26 + (k % 2) * 8, 10, 2, sc565(0x9FD6F0));
-  gfx->fillRect(14, 30, 4, 3, sc565(0xE8503A));  // the float
-  gfx->fillRect(14, 33, 4, 2, UI_WHITE);
-  for (int x = 16; x < 40; x += 2) gfx->fillRect(x, 6 + (x - 16) / 2, 1, 1, UI_WHITE);  // the line
+  for (int k = 0; k < 4; k++) gRect(6 + k * 20, 26 + (k % 2) * 8, 10, 2, sc565(0x9FD6F0));
+  gRect(14, 30, 4, 3, sc565(0xE8503A));  // the float
+  gRect(14, 33, 4, 2, UI_WHITE);
+  for (int x = 16; x < 40; x += 2) gRect(x, 6 + (x - 16) / 2, 1, 1, UI_WHITE);  // the line
   v2LblThumb(129, 54, 30, false);
-  for (int k = 0; k < 4; k++) gfx->fillRect(40 + k * 6, 34 - (k % 2) * 3, 2, 2, UI_WHITE);  // drops
+  for (int k = 0; k < 4; k++) gRect(40 + k * 6, 34 - (k % 2) * 3, 2, 2, UI_WHITE);  // drops
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   for (int j = 0; j < V2_LBL_H; j++) memcpy(fsLbl + j * V2_LBL_W, fb + j * V2_W, V2_LBL_W * sizeof(uint16_t));
   v2GbBack(T(S_GAMES));
@@ -695,7 +697,7 @@ static void fsScale(int cx, int top, int kg10, const uint8_t *who) {
   const uint16_t ink = sc565(0x1B1B25);
   gFillRR(cx - 58, top + 8, 116, 70, 10, ink);  // the body
   gFillRR(cx - 55, top + 11, 110, 64, 8, sc565(0xE8503A));
-  gfx->fillRect(cx - 49, top + 13, 98, 4, sc565(0xF58C78));
+  gRect(cx - 49, top + 13, 98, 4, sc565(0xF58C78));
   int dy = top + 46;
   gFillCircle(cx, dy, 25, ink);  // the dial
   gFillCircle(cx, dy, 22, UI_WHITE);
@@ -708,7 +710,7 @@ static void fsScale(int cx, int top, int kg10, const uint8_t *who) {
   gFillCircle(cx, dy, 4, ink);
   gFillRR(cx - 80, top - 4, 160, 16, 5, ink);  // the platform it sits on
   gFillRR(cx - 77, top - 1, 154, 10, 4, sc565(0xAAB0BC));
-  gfx->fillRect(cx - 73, top - 1, 146, 3, sc565(0xE4E6EC));
+  gRect(cx - 73, top - 1, 146, 3, sc565(0xE4E6EC));
   fsThumb(who, cx, top, 3);
 }
 
@@ -868,7 +870,7 @@ static void fsMockResult() {
     bool got = total >= gk[k] * 10;
     gFillCircle(mx, by + 4, 9, sc565(0x1B1B25));
     gFillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
-    if (got) gfx->fillRect(mx - 3, by + 1, 3, 3, UI_WHITE);
+    if (got) gRect(mx - 3, by + 1, 3, 3, UI_WHITE);
   }
   setSize(2);
   gfx->setTextColor(C565(0xc0, 0x84, 0x10));
@@ -1200,7 +1202,7 @@ static void fsResultLive() {
     bool got = fish.total >= gk[k];
     gFillCircle(mx, by + 4, 9, sc565(0x1B1B25));
     gFillCircle(mx, by + 4, 7, sc565(got ? gc[k] : 0xE4E6EC));
-    if (got) gfx->fillRect(mx - 3, by + 1, 3, 3, UI_WHITE);
+    if (got) gRect(mx - 3, by + 1, 3, 3, UI_WHITE);
   }
   // under it: the goal reached and the record, as much of the two as fits on the line
   uint8_t g = fishGoal(fish.total);

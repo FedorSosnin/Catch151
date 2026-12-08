@@ -77,25 +77,25 @@ static void lbGreenPic(int lbl, int x, int y) {
         q[0] = q[1] = q[LB_PIC_W] = q[LB_PIC_W + 1] = c;
       }
   }
-  gfx->draw16bitRGBBitmap(x, y, lbPic, LB_PIC_W, LB_PIC_H);
+  gBitmapCells(x, y, lbPic, LB_PIC_W, LB_PIC_W, LB_PIC_H);  // (the pixel grid: in 2 px cells)
 }
 // a box as Pokemon Red and Blue drew theirs: a dark line, a light one, a dark one, then the screen
 static void lbFrame(int x, int y, int w, int h) {
-  gfx->fillRect(x, y, w, h, lbG(3));
-  gfx->fillRect(x + 2, y + 2, w - 4, h - 4, lbG(0));
-  gfx->fillRect(x + 4, y + 4, w - 8, h - 8, lbG(3));
-  gfx->fillRect(x + 6, y + 6, w - 12, h - 12, lbG(0));
+  gRect(x, y, w, h, lbG(3));
+  gRect(x + 2, y + 2, w - 4, h - 4, lbG(0));
+  gRect(x + 4, y + 4, w - 8, h - 8, lbG(3));
+  gRect(x + 6, y + 6, w - 12, h - 12, lbG(0));
 }
 // a row of dots, 2 x 2 every 6 px
 static void lbDots(int x0, int x1, int y, int shade) {
-  for (int x = x0; x < x1; x += 6) gfx->fillRect(x, y, 2, 2, lbG(shade));
+  for (int x = x0; x < x1; x += 6) gRect(x, y, 2, 2, lbG(shade));
 }
 // the menus' pointer: a solid triangle, h px tall, pointing right (dir 1) or left (-1) from x
 static void lbPointer(int x, int y, int h, int shade, int dir = 1) {
   for (int j = 0; j < h / 2; j += 2) {
     int w = 2 + j, x0 = dir > 0 ? x : x - w;
-    gfx->fillRect(x0, y + j, w, 2, lbG(shade));
-    gfx->fillRect(x0, y + h - 2 - j, w, 2, lbG(shade));
+    gRect(x0, y + j, w, 2, lbG(shade));
+    gRect(x0, y + h - 2 - j, w, 2, lbG(shade));
   }
 }
 // the first's crown, in 2 px cells (# the darkest, o the screen showing through): 22 x 14, as tall as the letters
@@ -112,13 +112,13 @@ static const char *const LB_CROWN[7] = {
 static void lbCrown(int x, int y) {
   for (int j = 0; j < 7; j++)
     for (int i = 0; LB_CROWN[j][i]; i++)
-      if (LB_CROWN[j][i] != '.') gfx->fillRect(x + i * 2, y + j * 2, 2, 2, lbG(LB_CROWN[j][i] == '#' ? 3 : 0));
+      if (LB_CROWN[j][i] != '.') gRect(x + i * 2, y + j * 2, 2, 2, lbG(LB_CROWN[j][i] == '#' ? 3 : 0));
 }
 // your tag (the gamer tag you have now) lit: dark, with the screen's colour in it
 static bool lbMine(const char *tag) { return tag[0] && pet.gamerTag[0] && !strcmp(tag, pet.gamerTag); }
 static void lbTag(const char *tag, int x, int y, int shade) {
   if (lbMine(tag)) {
-    gfx->fillRect(x - 4, y - 2, textW(tag, 2) + 8, 18, lbG(3));
+    gRect(x - 4, y - 2, textW(tag, 2) + 8, 18, lbG(3));
     lbText(tag, x, y, 2, 0);
   } else {
     lbText(tag, x, y, 2, shade);
@@ -176,14 +176,14 @@ static void lbPlayButton() {
   lbPlayBox(x0, w);
   const int y0 = LB_PLAY_Y, h = LB_PLAY_H;
   V2_HOVER(x0 - 2, y0 - 2, w + 6, h + 6);  // under the mouse: lifted (hover_v2.h)
-  gfx->fillRect(x0 + 4, y0 + h, w - 4, 2, lbG(1));  // its shadow, below and to the right
-  gfx->fillRect(x0 + w, y0 + 4, 2, h - 2, lbG(1));
-  gfx->fillRect(x0 + 2, y0, w - 4, h, lbG(3));  // the button, its corners a pixel in
-  gfx->fillRect(x0, y0 + 2, w, h - 4, lbG(3));
-  gfx->fillRect(x0 + 4, y0 + 4, w - 8, 2, lbG(1));  // a line round inside it, as a Game Boy box has
-  gfx->fillRect(x0 + 4, y0 + h - 6, w - 8, 2, lbG(1));
-  gfx->fillRect(x0 + 4, y0 + 6, 2, h - 12, lbG(1));
-  gfx->fillRect(x0 + w - 6, y0 + 6, 2, h - 12, lbG(1));
+  gRect(x0 + 4, y0 + h, w - 4, 2, lbG(1));  // its shadow, below and to the right
+  gRect(x0 + w, y0 + 4, 2, h - 2, lbG(1));
+  gRect(x0 + 2, y0, w - 4, h, lbG(3));  // the button, its corners a pixel in
+  gRect(x0, y0 + 2, w, h - 4, lbG(3));
+  gRect(x0 + 4, y0 + 4, w - 8, 2, lbG(1));  // a line round inside it, as a Game Boy box has
+  gRect(x0 + 4, y0 + h - 6, w - 8, 2, lbG(1));
+  gRect(x0 + 4, y0 + 6, 2, h - 12, lbG(1));
+  gRect(x0 + w - 6, y0 + 6, 2, h - 12, lbG(1));
   char b[48];
   const char *words = lbPlayWords(b, sizeof(b));
   setSize(2);
