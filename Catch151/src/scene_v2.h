@@ -560,7 +560,7 @@ static void v2Bar(uint16_t *fb, const V2Bar &b, uint8_t val, const char *lab, bo
 static void v2DrawBars() {
   uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   bool dim = pet.sleeping;
-  if (gGrid >= 12 && gGrid <= 14) {  // today's bars on the rim, sharp (grid_v2.h; 14: the tallest Pokemon at 2)
+  if (gGrid >= 12 && gGrid <= 15) {  // today's bars on the rim, sharp (grid_v2.h; 14: the tallest at 2; 15: lower)
     gRimBar(0, pet.fullness, T(S_BAR_FOOD), dim);
     gRimBar(1, pet.joy, T(S_BAR_JOY), dim);
     gRimBar(2, pet.energy, T(S_BAR_ENE), dim);

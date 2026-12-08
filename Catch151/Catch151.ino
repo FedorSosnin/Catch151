@@ -186,6 +186,7 @@ uint8_t dexArtCount = 0;
 bool screenOff = false;       // short press of the PWR button
 bool cardOpen = false;        // pet card (vertical swipe)
 bool kbOpen = false;          // keyboard for renaming the pet
+int16_t gPmdCeil = -1;       // GRID 15: how high a Pokemon may reach here; a taller one stands lower (drawPmdActM)
 uint32_t gAskAllUntil = 0;  // GRID 10: the Pokemon tapped, all four bubbles up till then (grid_v2.h)
 uint8_t gGrid = 0;          // the pixel grid (grid_v2.h), a mockup: GRID 1 the 4 px grid, GRID 2 to 5 the 2 px one, 6 to 13 sharp
 #include "src/gridsnap.h"  // the pixel grid, sharp: boxes and discs in 2 px cells
@@ -4987,7 +4988,9 @@ void drawBattleFighter(PmdMon &m, bool mine, int cx, int ground, uint8_t maxS) {
     uint8_t b = act == PMD_ATTACK ? PMD_ATTACKUR : act == PMD_HURT ? PMD_HURTUR : PMD_IDLEUR;
     if (m.has(b)) act = b;
   }
+  gPmdCeil = mine ? 134 : 24;  // (GRID 15: yours under the wild one's panel, the wild one inside the screen)
   drawPmdActM(m, act, x, y, now - bPhaseT, true, false, maxS);
+  gPmdCeil = -1;
 }
 
 void battleCenterLine(const char *s, int y) {
@@ -8991,7 +8994,9 @@ void drawBuddyPet(uint32_t now) {
     int bx = partyX(n, k), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
     v2PetShadow(bx, gy - 4 + v2Bob, 30);
     V2_HOVER_RISE(bx - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n));  // under the mouse: it rises off its shadow (hover_v2.h)
+    gPmdCeil = 112;
     drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyOthersScale(n));
+    gPmdCeil = -1;
   }
   if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, 286, PET_GROUND - 150, 1, false);  // they get along
 }
@@ -10552,6 +10557,12 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
   // with different padding (Hurt, Eat...) all end up at the same ground height
   int x0 = SNAP2(cx - a.w * s / 2), y0 = SNAP2(groundY - pmdFrameRise(a, fi, s));  // V2: each frame on its own feet
   if (G_W4) x0 = SNAP4(cx - a.w * s / 2 + 2), y0 = SNAP4(groundY - pmdFrameRise(a, fi, s) + 2);  // (on the cells)
+  if (gGrid == 15 && gPmdCeil >= 0) {  // GRID 15: every one at 4; one too tall for where it stands goes lower, its head
+                                       // under the ceiling, its lower part behind what's drawn over it (Fedor: "I actually
+                                       // like they big. I think we can maybe place them differntly")
+    int topc = y0 + (a.base > a.top ? a.top : 0) * s;
+    if (topc < gPmdCeil) y0 += SNAP4(gPmdCeil - topc + 3);
+  }
   int left = a.w, right = -1, top = -1;  // what it fills, for the sparkles
   if (G_FINE) {  // the 2 px grid: Scale2x, each of its pixels four in 2 px cells
     gScale2x(a.w, a.h, [&](int c, int r) -> int32_t { return c < 0 || r < 0 || c >= a.w || r >= a.h ? -1 : indexedKey(fr[r * a.w + c], sil); },
@@ -10687,8 +10698,10 @@ void drawPetPMD() {
   }
   v2PetShadow(px, PET_GROUND - 4 + v2Bob, shRx);
   bool walkD = act == PMD_WALKD;  // walking toward you: in step with the world (walk_v2.h)
+  gPmdCeil = 112;  // (GRID 15: under the mood line)
   drawPmdAct(act, px, PET_GROUND + v2Bob - v2FeedHop(), walkD ? v2WalkT() : now - beh.t0, loop || act == PMD_IDLE || walkD, false,
              partyScale(n, true));
+  gPmdCeil = -1;
   gPmdForceScale = 0;
   if (gGrid == 9 && pmd.acts[PMD_IDLE].frames) {  // the pixel grid's thought bubble when a need runs low (grid_v2.h)
     const PmdAct &ia = pmd.acts[PMD_IDLE];

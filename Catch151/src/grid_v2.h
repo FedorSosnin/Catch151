@@ -275,7 +275,8 @@ static const char *const *gSmallOf(const char *const *rows, int &nr, int s, int 
 #define G_FINE (gGrid >= 2 && gGrid <= 5)  // the world Scale2x'd into 2 px cells
 #define G_SHARP (gGrid >= 6)  // 6 thin rings, 7 the pictures alone, 8 bars on the buttons, 9 a thought bubble when low,
                               // 10 up to four bubbles, 11 four upright bars over the bag, 12 today's bars on the rim
-                              // sharp, 13 those and the bubbles, 14 as 12 with the 13 tallest Pokemon at 2
+                              // sharp, 13 those and the bubbles, 14 as 12 with the 13 tallest Pokemon at 2, 15 as 12
+                              // with a tall one standing lower (gPmdCeil)
 #define G_W4 (gGrid == 1 || gGrid >= 6)  // the world on the 4 px grid, plainly doubled
 #define G_HUD2 (gGrid >= 2)              // the header and the needs on the 2 px grid
 static inline int gStep() { return G_FINE ? 2 : 4; }
