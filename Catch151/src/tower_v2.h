@@ -84,16 +84,18 @@ static void twShield(int cx, int top, int s, uint8_t floor, bool won) {
                                         "..xLcccccdx..", "...xLcccdx...", "....xxdxx....", ".....xxx....." };
   Rgb col = won ? TW_COL[floor][0] : 0x3A3046, lit = won ? TW_COL[floor][1] : 0x4A4058, dk = won ? TW_COL[floor][2] : 0x2A2236;
   const ScKey k[4] = { { 'x', TW_INK }, { 'L', lit }, { 'c', col }, { 'd', dk } };
-  scSprite(ROWS, 14, cx - 13 * s / 2, top, s, k, 4);
+  s = s >= 6 ? 8 : s >= 4 ? 4 : 2;  // (the pixel grid: a row of them at 2, the badge won at 8, laid out by that size)
+  scSpriteAt(ROWS, 14, cx - 13 * s / 2, top, s, k, 4);
   const ScKey m[2] = { { 'x', won ? (Rgb)0xFFFFFF : (Rgb)0x5A5068 }, { 'o', won ? lit : (Rgb)0x4A4058 } };
-  scSprite(TW_MARK[floor], 7, cx - 7 * s / 2, top + 3 * s, s, m, 2);
+  scSpriteAt(TW_MARK[floor], 7, cx - 7 * s / 2, top + 3 * s, s, m, 2);
 }
 
 // the game's own Ultra and Master Balls (master_v2.h), s px a cell
 static void twBall(bool master, int x, int y, int s) {
   const ScKey u[7] = { { 'q', 0x3A3A48 }, { 'Q', 0x262630 }, { 'y', 0xF8D040 }, { 'w', 0xFFFFFF }, { 's', 0xAAB0BC }, { 'S', 0x787E8C }, { 'k', TW_INK } };
   const ScKey mk[7] = { { 'q', 0x7848B8 }, { 'Q', 0x4E2C80 }, { 'm', 0xE85AA8 }, { 'w', 0xFFFFFF }, { 's', 0xAAB0BC }, { 'S', 0x787E8C }, { 'k', TW_INK } };
-  scSprite(master ? SPR_V2_MASTER_BALL : SPR_V2_ULTRA_BALL, 18, x, y, s, master ? mk : u, 7);
+  scSpriteAt(master ? SPR_V2_MASTER_BALL : SPR_V2_ULTRA_BALL, 18, x, y, s <= 2 ? 2 : 4, master ? mk : u, 7);  // (at its
+                                                                                   // size: at 4 it covered its panel's text)
 }
 
 // a small wooden plaque with a label ("3F"), lit when won
@@ -637,15 +639,19 @@ static void twPaintTowerScene(int arg) {
     if (n == 1) {  // the door
       static const char *const DOOR[7] = { "..xxxx..", ".xwwwwx.", "xwwbwwwx", "xwwbwwwx", "xbbbbbbx", "xwwbwwwx", "xwwbwwwx" };
       const ScKey dk[3] = { { 'x', TW_INK }, { 'w', 0x6A4428 }, { 'b', 0x3A2414 } };
-      scSprite(DOOR, 7, cx - 12, top - 4, 3, dk, 3);
-    } else {  // an arched window: lit in its type's light with its mark, or dark
-      int s = H >= 21 ? 3 : 2, ms = s == 3 ? 2 : 1, wy = top + (H - 7 * s) / 2;
-      static const char *const WIN[7] = { "..xxxx..", ".xggggx.", "xggggggx", "xggggggx", "xggggggx", "xggggggx", "xxxxxxxx" };
-      if (lit) twGlow(cx, wy + 3 * s, 8 * s + 2, TW_COL[n][1], 115);
-      const ScKey wk[2] = { { 'x', TW_INK }, { 'g', lit ? scMix(TW_COL[n][1], 0xFFFFFF, .35) : (Rgb)0x2A2236 } };
-      scSprite(WIN, 7, cx - 4 * s, wy, s, wk, 2);
-      const ScKey mk[2] = { { 'x', lit ? TW_COL[n][0] : (Rgb)0x4A4058 }, { 'o', lit ? TW_COL[n][2] : (Rgb)0x3A3046 } };
-      scSprite(TW_MARK[n], 7, cx - 7 * ms / 2, wy + 2 * s, ms, mk, 2);
+      scSpriteAt(DOOR, 7, cx - 8, y - 19, 2, dk, 3);  // (on the 2 px grid; at the world's 4 it filled the storey)
+    } else {  // its type's mark lit in its light, or a dark arched window (on the 2 px grid: a mark inside a window
+              // would need 1 px; the world's 4 made them blocks across the stairs)
+      int wy = top + (H - 14) / 2;
+      if (lit) {
+        twGlow(cx, wy + 7, 18, TW_COL[n][1], 115);
+        const ScKey mk[2] = { { 'x', TW_COL[n][0] }, { 'o', TW_COL[n][2] } };
+        scSpriteAt(TW_MARK[n], 7, cx - 7, wy, 2, mk, 2);
+      } else {
+        static const char *const WIN[7] = { "..xxxx..", ".xggggx.", "xggggggx", "xggggggx", "xggggggx", "xggggggx", "xxxxxxxx" };
+        const ScKey wk[2] = { { 'x', TW_INK }, { 'g', (Rgb)0x2A2236 } };
+        scSpriteAt(WIN, 7, cx - 8, wy, 2, wk, 2);
+      }
     }
     char lab[6];
     snprintf(lab, sizeof(lab), "%dF", n);

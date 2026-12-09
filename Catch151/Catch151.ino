@@ -4340,7 +4340,9 @@ void renderQuiz() {
   else strlcpy(b, T(S_WHO_Q), sizeof(b));
   v2QuizHead(b, quizRound + 1, QUIZ_ROUNDS, reveal ? -1 : (int)((QUIZ_ASK_MS - t + 999) / 1000), reveal ? quizGot : -1);  // V2: the question (or the answer) on a board, the round and the countdown in panels
   gPmdForceScale = pmdFitScale(quizPmd, PMD_IDLE, 300, 166);
+  gPmdCeil = 104;  // (at 8 a tall one covered the round and the clock: it stands lower, its feet behind the answers)
   drawPmdActM(quizPmd, PMD_IDLE, CX, 262, reveal ? millis() : 0, true, !reveal, 8);
+  gPmdCeil = -1;
   gPmdForceScale = 0;
   for (int i = 0; i < 3; i++) {
     int y = QUIZ_OPT_Y + i * (QUIZ_OPT_H + QUIZ_OPT_GAP);
@@ -10263,7 +10265,9 @@ void renderShowdown() {
     v2SmallPanel(b, 76);  // V2: who got it in a small panel
   }
   gPmdForceScale = pmdFitScale(quizPmd, PMD_IDLE, 300, 166);
+  gPmdCeil = 104;  // (at 8 a tall one covered the round and the clock: it stands lower, its feet behind the answers)
   drawPmdActM(quizPmd, PMD_IDLE, CX, 262, reveal ? millis() : 0, true, !reveal, 8);
+  gPmdCeil = -1;
   gPmdForceScale = 0;
   bool locked = sdMyPick >= 0 && !reveal;
   for (int i = 0; i < 3; i++) {

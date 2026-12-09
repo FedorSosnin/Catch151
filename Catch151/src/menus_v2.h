@@ -438,6 +438,11 @@ static void v2StreakFlame(int x, int y, int cell, bool small) {
   static const char *const SMALL[10] = { "..k.....", ".kok....", ".koRk.k.", "kooRkkok", "koyoRoRk",
                                          "koyyoRRk", "koywyoRk", "koywyoRk", ".koyoRk.", "..kkkk.." };
   const ScKey k[5] = { { 'k', 0x1B1B25 }, { 'o', 0xF5863D }, { 'R', 0xC85F22 }, { 'y', 0xF8D038 }, { 'w', 0xFFF8C8 } };
+  if (small && cell <= 2) {  // on the card's line, the UI's 2 px grid as the text is (scSprite draws the world's 4,
+                             // which made it twice its size over the S of STREAK)
+    scSpriteAt(SMALL, 10, x, y, 2, k, 5);
+    return;
+  }
   if (small) scSprite(SMALL, 10, x, y, cell, k, 5);
   else scSprite(BIG, 13, x, y, cell, k, 5);
 }

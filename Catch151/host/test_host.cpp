@@ -665,6 +665,9 @@ static void testGame() {
     runTicks(300);
     CHECK(!pet.awaitingStarter() && !pet.isEgg() && pet.speciesId == 1);
     CHECK(hostFrameDirty());
+    // the daily visitor comes by the real clock (from 9 to 18 a day): kept away, as the steps below have no one else
+    // at home (since 2.4.0 it comes with four buddies here too, so a run after its hour failed in the Pokedex)
+    pet.visitorDay = pet.dayNumber();
   }
 
   // the arrow keys are a ramp, with the sign playerTilt() expects

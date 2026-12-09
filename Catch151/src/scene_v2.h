@@ -1072,6 +1072,20 @@ static void scSprite(const char *const *rows, int nr, int x, int y, int s, const
         }
 }
 
+// a drawing at exactly s px a pixel, s even (on the 2 px grid), its top left snapped to it: for small pictures in the UI
+// and the tower's badges, where scSprite's world size (4) would break what's laid out round them
+static void scSpriteAt(const char *const *rows, int nr, int x, int y, int s, const ScKey *keys, int nk) {
+  x = SNAP2(x);
+  y = SNAP2(y);
+  for (int j = 0; j < nr; j++)
+    for (int i = 0; rows[j][i]; i++)
+      for (int k = 0; k < nk; k++)
+        if (keys[k].ch == rows[j][i]) {
+          scRect(x + i * s, y + j * s, x + i * s + s - 1, y + j * s + s - 1, keys[k].c);
+          break;
+        }
+}
+
 // a scene's colours (the mockups' PX entries)
 struct ScPal { Rgb top, bot, far, mid, near, dark, trunk, cloud, cloudSh, sun, halo; double lit; Rgb fl[3]; };
 static const ScPal SC_DAY = { 0x7FBDE6, 0xD8EEE8, 0xA7D7B0, 0x86C58E, 0x6DB673, 0x3F7E52, 0x7E5530,
