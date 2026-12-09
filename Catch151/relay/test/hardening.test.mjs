@@ -10,7 +10,7 @@ globalThis.WebSocketRequestResponsePair ??= class {};
 const BM_FISH = 17, BM_HELLO = 1;
 
 // a 65-byte buddy message as the game builds it (src/buddy.h)
-function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, hp = 0, nick = '', key = null } = {}) {
+function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, level = 0, hp = 0, nick = '', key = null } = {}) {
   const b = new ArrayBuffer(65), v = new DataView(b);
   'PKG1'.split('').forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
   v.setUint8(5, type);
@@ -19,6 +19,7 @@ function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, hp = 0, nick =
   v.setUint8(18, kind);
   v.setUint8(20, SEASON);
   v.setInt16(22, dex, true);
+  v.setUint8(24, level);
   v.setUint16(26, hp, true);
   [...nick].forEach((c, i) => v.setUint8(34 + i, c.charCodeAt(0)));
   if (key) key.forEach((x, i) => v.setUint8(46 + i, x));  // (the device's key, 2.2.23: buddy.h BUDDY_KEY_LEN)
@@ -132,6 +133,14 @@ test('the board: an address makes 200 changes a day at most; another address isn
   lobby.lim = { day: '2000-01-01', claims: {}, changes: {} };
   await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 78, kind: 0, session: 99, nick: 'NEWB' }));
   assert.deepEqual(named(store.get('scores' + SEASON)[0]).map((e) => e.tag), ['NEWB', 'ZOE']);
+});
+
+test('Berry Defend: a score keeps the Pokemon it was made with and its wave (the relay dropped the Pokemon before)', async () => {
+  const { ctx, lobby } = newLobby();
+  const a = await connect(lobby, ctx, ['4:81.2.69.161']);
+  await lobby.webSocketMessage(a, msg(BM_SCORE, { from: 4, kind: 9, session: 55160, dex: 25, level: 31, nick: 'KLTZ' }));
+  const e = named(ctx.store.get('scores' + SEASON)[9])[0];
+  assert.deepEqual([e.tag, e.score, e.dex, e.wave], ['KLTZ', 55160, 25, 31]);
 });
 
 test('a device sending its bests again changes nothing and costs nothing', async () => {

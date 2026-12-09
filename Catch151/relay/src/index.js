@@ -121,7 +121,8 @@ export function boardPublic(scores, fishTop, fishKinds = {}) {
     games: Object.keys(GAMES).map((g) => ({
       game: +g, name: GAMES[g].name,
       top: named(scores[g] || []).map((e) => ({ tag: tagShown(e.tag), score: e.score, shown: GAMES[g].show(e.score), day: e.day,
-        ...(GAMES[g].with && e.dex ? { dex: e.dex, mon: MON[e.dex] } : {}) })),  // (Rush Defend: the Pokemon it was made with)
+        ...(GAMES[g].with && e.dex ? { dex: e.dex, mon: MON[e.dex] } : {}),  // (Berry Defend: the Pokemon it was made with,
+        ...(GAMES[g].with && e.wave ? { wave: e.wave } : {}) })),              //  and the wave it reached)
     })),
     fish: named(fishTop).map((e) => ({ tag: tagShown(e.tag), lb: lb(e.score), kind: FISH[e.dex][0], shiny: e.shiny, day: e.day })),
     kinds: Object.keys(FISH).map((d) => {
@@ -465,7 +466,8 @@ export class Lobby {
       if (blocked.includes(s.id)) return;  // taken off by hand (admin()): not taken again
       if (!(await this.keyOk(s.id, data, addr, now))) return;  // not with its device's key
       const list = (scores[s.game] || []).map((o) => ({ ...o }));
-      if (boardAdd(list, { id: s.id, tag: s.tag, score: s.score, day: utcDay(now) }) && (await this.allow(addr, now, 2))) {
+      const made = { ...(s.dex ? { dex: s.dex } : {}), ...(s.wave ? { wave: s.wave } : {}) };  // (Berry Defend's Pokemon and wave)
+      if (boardAdd(list, { id: s.id, tag: s.tag, score: s.score, day: utcDay(now), ...made }) && (await this.allow(addr, now, 2))) {
         scores[s.game] = list;
         await this.ctx.storage.put('scores' + SEASON, scores);
         await this.ctx.storage.put('limits', this.lim);

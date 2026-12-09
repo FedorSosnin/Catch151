@@ -2088,11 +2088,15 @@ TEST(save, state_survives_a_reboot) {
   memset(r.boardHi, 0, sizeof(r.boardHi));
   r.boardMatch = r.boardSnap = r.boardRush = 0;
   CHECK(!r.hasScore());
-  r.rushResult(2905, 4);
-  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4);
+  r.rushResult(2905, 4, 12);
+  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4 && r.boardRushWave == 12);
   CHECK(r.hasScore());
-  r.rushResult(1200, 25);
-  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4);
+  r.rushResult(1200, 25, 30);
+  CHECK(r.rushHi == 2905 && r.boardRush == 2905 && r.boardRushDex == 4 && r.boardRushWave == 12);
+  r.flushSave();  // ...and the wave is saved with it (lbrw)
+  Pet r2;
+  r2.begin();
+  CHECK(r2.boardRush == 2905 && r2.boardRushDex == 4 && r2.boardRushWave == 12);
   CHECK_STREQ(b.nick, "SPARKY");
   CHECK(b.isRegistered(25));
   CHECK(!b.awaitingStarter());

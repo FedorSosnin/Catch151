@@ -186,6 +186,8 @@ enum StrId : STRID_BASE {
   // Rush Defend (rushdefend.h): its name and how-to cards; in play, the wave's number, a big one out, one got past (its
   // name: Fedor, "Ratata got past!"), a wave cleared, the special ready, and how to let it go (touch, keys)
   S_GAME_RUSH, S_HOW_RUSH, S_HOW_RUSH_KEYS, S_RD_WAVE_FMT, S_RD_BIG, S_RD_PAST_FMT, S_RD_CLEAR_FMT, S_RD_READY, S_RD_USE, S_RD_USE_KEYS,
+  // round ten: the yard behind the balloons, its sign
+  S_PLAYING_TOGETHER,
   STR_COUNT
 };
 

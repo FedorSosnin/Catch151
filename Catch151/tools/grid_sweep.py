@@ -42,8 +42,14 @@ S = {
  'gamertag': 'SER GAMERTAG\nWAIT 2000\nSHOT a.ppm\n',
  'cloud': 'SER CLOUD\nWAIT 2500\nSHOT a.ppm\n',
  'board': 'SER BOARDTEST\nWAIT 3000\nSHOT a.ppm\n',
+ 'board_rush': 'SER BOARDTEST\nWAIT 500\nSER LBPAGE 9\nWAIT 2500\nSHOT a.ppm\n',  # (Berry Defend's: each one's wave)
  'startup': 'SER STARTUP\nWAIT 1500\nSHOT a.ppm\nWAIT 3000\nSHOT b.ppm\nWAIT 4000\nSHOT c.ppm\n',
- 'party_boost': 'SER FAKEBUDDY 133 28 EEVEE\nWAIT 6000\nSER PARTY\nWAIT 2000\nSHOT a.ppm\n',
+ 'party_boost': 'SER FAKEBUDDY 133 28 EEVEE\nWAIT 6000\nSER PARTY\nWAIT 2000\nSHOT a.ppm\n',  # (the yard behind the balloons)
+ 'yard_five': 'SER FAKEBUDDY 133 28 EEVEE\nSER FAKEBUDDY 7 24\nSER FAKEBUDDY 1 20\nSER FAKEBUDDY 4 20\nSER VISIT 62\nWAIT 9000\nSHOT a.ppm\nTAP 352 206\nWAIT 2500\nSHOT b.ppm\nWAIT 3000\nSHOT c.ppm\n',
+ 'yard_beach': ('SER FAKEBUDDY 143 30 SNOR\nWAIT 6000\nSER PARTY\nWAIT 4000\nSHOT a.ppm\n', dict(spec=130)),
+ 'yard_cave': ('SER FAKEBUDDY 143 30 SNOR\nWAIT 6000\nSER PARTY\nWAIT 4000\nSHOT a.ppm\n', dict(spec=95)),
+ 'yard_mansion': ('SER FAKEBUDDY 143 30 SNOR\nWAIT 6000\nSER PARTY\nWAIT 4000\nSHOT a.ppm\n', dict(spec=150)),
+ 'yard_field': ('SER FAKEBUDDY 143 30 SNOR\nWAIT 6000\nSER PARTY\nWAIT 4000\nSHOT a.ppm\n', dict(spec=6)),
  'trade': 'SER FAKEBUDDY 133 28 EEVEE\nWAIT 6000\nSER TRADETEST\nWAIT 2500\nSHOT a.ppm\n',
  'buddy': 'SER FAKEBUDDY 133 28 EEVEE\nWAIT 6000\nTAP 98 210\nWAIT 1500\nSHOT a.ppm\n' + NEXT + 'SHOT b.ppm\n',
  'visit': 'SER VISIT\nWAIT 5000\nSHOT a.ppm\n',

@@ -9,7 +9,7 @@ import { boardPublic, fishReport, FISH, liveSince, Lobby } from '../src/index.js
 const HERE = new URL('.', import.meta.url).pathname;
 
 // a 65-byte buddy message as the game builds it (src/buddy.h)
-function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, shiny = 0, hp = 0, nick = '', season = SEASON } = {}) {
+function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, level = 0, shiny = 0, hp = 0, nick = '', season = SEASON } = {}) {
   const b = new ArrayBuffer(65), v = new DataView(b);
   'PKG1'.split('').forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
   v.setUint8(5, type);
@@ -18,6 +18,7 @@ function msg(type, { from = 1234, session = 0, kind = 0, dex = 0, shiny = 0, hp 
   v.setUint8(18, kind);
   v.setUint8(20, season);  // the board's mark (src/buddy.h BOARD_SEASON)
   v.setInt16(22, dex, true);
+  v.setUint8(24, level);
   v.setUint8(25, shiny);
   v.setUint16(26, hp, true);
   [...nick].forEach((c, i) => v.setUint8(34 + i, c.charCodeAt(0)));
@@ -59,7 +60,9 @@ test('a score message is read, and one past what a game can score is ignored', (
   assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 8, session: 830, nick: 'ZOE' })), { game: 8, score: 830, tag: 'ZOE', id: idHash(1234) });  // Pic Snap
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 8, session: 1001 })), null);     // past a roll of ten perfect photos
   assert.deepEqual(scoreReport(msg(BM_SCORE, { kind: 9, session: 2905, nick: 'ZOE', dex: 4 })),  // Rush Defend, with its Pokemon
-    { game: 9, score: 2905, tag: 'ZOE', id: idHash(1234), dex: 4 });
+    { game: 9, score: 2905, tag: 'ZOE', id: idHash(1234), dex: 4, wave: 0 });
+  assert.equal(scoreReport(msg(BM_SCORE, { kind: 9, session: 2905, nick: 'ZOE', dex: 4, level: 17 })).wave, 17);  // and its wave
+  assert.equal(scoreReport(msg(BM_SCORE, { kind: 6, session: 2905, nick: 'ZOE', level: 17 })).wave, undefined);  // (only Berry Defend's)
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 9, session: 2905, nick: 'ZOE', dex: 200 })).dex, 0);  // one that can't be: none
   assert.equal(scoreReport(msg(BM_SCORE, { kind: 10, session: 50 })), null);      // no such game
 });
@@ -327,4 +330,23 @@ test('the relay answers a device\'s ask with each game\'s best three, to it alon
   sent.length = 0;
   await lobby.webSocketMessage(ws, msg(BM_BOARD, { from: 7, kind: 6 }));
   assert.deepEqual(sent.map(readBoard).map((r) => r.game), [6]);  // one game asked: that one
+});
+
+test('Berry Defend: each entry keeps its Pokemon and its wave, sends them to the devices and shows them', () => {
+  const list = [{ id: 'a', tag: 'KLTZ', score: 55160, day: '2026-12-08' }];  // kept before the relay kept either
+  assert.ok(boardAdd(list, { id: 'a', tag: 'KLTZ', score: 55160, day: '2026-12-09', dex: 25, wave: 31 }));  // the same best again: filled in
+  assert.deepEqual([list[0].dex, list[0].wave, list[0].day], [25, 31, '2026-12-08']);
+  assert.ok(!boardAdd(list, { id: 'a', tag: 'KLTZ', score: 55160, day: '2026-12-09', dex: 25, wave: 31 }));  // nothing new
+  assert.ok(!boardAdd(list, { id: 'a', tag: 'KLTZ', score: 100, day: '2026-12-09', dex: 6, wave: 2 }));  // a lower one changes nothing
+  assert.equal(list[0].dex, 25);
+  assert.ok(boardAdd(list, { id: 'a', tag: 'KLTZ', score: 60000, day: '2026-12-09', dex: 6 }));  // a better one, from a copy without waves
+  assert.deepEqual([list[0].score, list[0].dex, list[0].wave], [60000, 6, undefined]);
+  assert.ok(boardAdd(list, { id: 'b', tag: 'TESS', score: 22575, day: '2026-12-07', dex: 133, wave: 18 }));
+  const v = new DataView(boardReply(42, 9, list));
+  assert.deepEqual([v.getUint8(56), v.getUint8(57), v.getUint8(59), v.getUint8(60)], [6, 133, 0, 18]);  // reg[10..11], reg[13..14]
+  const top = boardPublic({ 9: list }, [], {}).games.find((o) => o.game === 9).top;
+  assert.deepEqual([top[1].mon, top[1].wave, top[0].wave], ['Eevee', 18, undefined]);
+  const svg = (e) => boardSvg(boardPublic({ 9: [{ id: 'b', tag: 'TESS', score: 22575, day: '2026-12-07', ...e }] }, [], {}));
+  assert.notEqual(svg({ dex: 133, wave: 18 }), svg({ dex: 133 }));  // the picture's line under it: WITH EEVEE, WAVE 18
+  assert.notEqual(svg({ wave: 18 }), svg({}));
 });

@@ -631,6 +631,7 @@ void v2HoverOverlay();
 #endif
 static int v2RadialAt(int16_t x, int16_t y);
 void v2GamesToCarts();  // (menus_v2.h: from a game's page back to the cartridges)
+void v2GamesToBoard(int g);  // (menus_v2.h: to game g's leaderboard page)
 #if HAS_MUSIC
 static void v2SoundPage();  // (sound_v2.h)
 static void v2SoundTap(int16_t x, int16_t y);
@@ -690,16 +691,8 @@ void screenReshow() {
 
 int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn now; a taller one stands lower (drawPmdActM)
 bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
-uint8_t gPartyLook = 0;      // MOCKUP (round ten, visitors at home): 0 today, 1 never taller than yours, 2 yours the only
-                             // big one, 3 a back row, 4 two at a time (console PARTYLOOK n)
-bool gVisit5 = false;        // MOCKUP: the visitor stays with four buddies (console PARTY5 1)
-// (look 5: one at full size on the left of yours, the rest behind the balloons, which open them playing together)
-int partyOthers();           // (MOCKUP: the balloons' count, menus_v2.h)
-uint8_t gYardZone = 255;     // MOCKUP: the yard's place (console YARDZONE n: 0 Forest, 1 Beach, 2 Cave, 3 Mansion, 4 Field;
-                             // 255 yours' own)
-// (looks 5 and 6: the balloons down on the hill, right of yours; 6: behind them, the yard from above)
-#define V2_PB_MX (gPartyLook >= 5 ? 352 : V2_PB_X)
-#define V2_PB_MY (gPartyLook >= 5 ? 206 : V2_PB_Y)
+int partyOthers();           // (the balloons' count, menus_v2.h)
+int partyAtHome();           // (who stands at home with yours, starter_v2.h)
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -1820,6 +1813,10 @@ void handleSerial() {
     setLang((Lang)(atoi(line.c_str() + 5) % LANG_COUNT));
     applyLangFont();
     Serial.println("DONE");
+  } else if (line.startsWith("LBPAGE ")) {  // V2: the Games menu at game n's leaderboard page (testing)
+    v2GamesToBoard(atoi(line.c_str() + 7));
+    openGamesMenu();
+    Serial.println("DONE");
   } else if (line == "BOARDTEST") {  // V2: the leaderboard as the relay sent it on 2026-11-19, through the same messages (testing)
     boardTest();
     Serial.println("DONE");
@@ -1885,15 +1882,6 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line == "HATCH") {
     pet.eggTap(); pet.eggTap(); pet.eggTap();
-    Serial.println("DONE");
-  } else if (line.startsWith("PARTYLOOK ")) {  // MOCKUP: round ten's visitor looks
-    gPartyLook = (uint8_t)atoi(line.c_str() + 10);
-    Serial.println("DONE");
-  } else if (line.startsWith("YARDZONE ")) {  // MOCKUP: the yard from above, somewhere else
-    gYardZone = (uint8_t)atoi(line.c_str() + 9);
-    Serial.println("DONE");
-  } else if (line.startsWith("PARTY5 ")) {  // MOCKUP: four buddies and the visitor at once
-    gVisit5 = atoi(line.c_str() + 7) != 0;
     Serial.println("DONE");
   } else if (line.startsWith("SPEC ")) {
     int n = line.substring(5).toInt();
@@ -2035,7 +2023,7 @@ void handleSerial() {
 // ---------- touch input ----------
 
 bool inPetZone(int16_t x, int16_t y) {
-  int n = partyOthers();
+  int n = partyAtHome();
   if (n)  // with others around, yours stands in the middle
     return abs(x - PARTY_MINE_X) < (n <= 2 ? 72 : 56) && y > PET_GROUND - (n <= 2 ? 150 : 115) && y < HOME_PANEL_Y;
   return x > 110 && x < 356 && y > 95 && y < PET_GROUND + 12;  // V2: down to its feet (it stands higher)
@@ -4368,8 +4356,8 @@ void renderQuiz() {
 
 // ---------- daily visit ----------
 // Once a day a wild Pokemon comes over for an hour (VISIT_MINUTES, counted by the pet so a restart
-// keeps it). It joins the party at the end of the row, with any buddies, and gives the Party Boost.
-// It steps out while yours sleeps (or when four buddies fill the row) and comes back later that day.
+// keeps it). It joins the party and gives the Party Boost: beside yours when it's the only one there, else in the yard
+// behind the balloons with the buddies (renderYard).
 #define VISIT_ANNOUNCE_MS 3500UL
 #define VISIT_ENTER_MS 2500UL
 #define VISIT_MINUTE_MS 60000UL
@@ -4377,7 +4365,7 @@ void renderQuiz() {
 
 // resume: one that stepped out, back without the announcement and without starting a new day's visit
 void startVisitWith(int16_t dex, bool resume) {
-  if (visitPhase != VP_NONE || (buddyCount(bPeers) >= BUDDY_MAX && !gVisit5) || pet.isEgg() || pet.sleeping || pet.ceremony) return;
+  if (visitPhase != VP_NONE || pet.isEgg() || pet.sleeping || pet.ceremony) return;
   if (dex < 1 || dex > DEX_COUNT) dex = pet.pickWildSpecies(btlCapLevel(pet.level()));
   visitPmd.load(dex, false);
   if (!visitPmd.loaded) return;
@@ -4413,8 +4401,9 @@ void visitTick(uint32_t now) {
     return;
   }
   // once here it stays its hour, its minutes running, even if yours goes to sleep (it only arrives when
-  // yours is awake); a goodbye or a full party (four buddies) still sends it out, its minutes waiting
-  if (pet.ceremony || (buddyCount(bPeers) >= BUDDY_MAX && !gVisit5)) {
+  // yours is awake); a goodbye still sends it out, its minutes waiting. With four buddies it stays too (round ten:
+  // only one other stands at home now, the rest are in the yard)
+  if (pet.ceremony) {
     endVisit();
     return;
   }
@@ -4458,27 +4447,27 @@ void drawVisitor(uint32_t now) {
     return;
   }
   uint32_t t = now - visitT;
-  int n = partyOthers(), home = partyLookX(n, partyBuddies() + 1), x = home;
+  int n = partyOthers(), x = PARTY_ONE_X;  // it walks in from the left, to the left of yours (and out the same way)
   uint8_t act = PMD_IDLE;
   if (visitPhase == VP_ENTER) {
-    x = 540 - (int)((540 - home) * (float)t / VISIT_ENTER_MS);
-    if (visitPmd.has(PMD_WALKL)) act = PMD_WALKL;
-  } else if (visitPhase == VP_LEAVE) {
-    x = home + (int)((540 - home) * (float)t / VISIT_LEAVE_MS);
+    x = -80 + (int)((PARTY_ONE_X + 80) * (float)t / VISIT_ENTER_MS);
     if (visitPmd.has(PMD_WALKR)) act = PMD_WALKR;
+  } else if (visitPhase == VP_LEAVE) {
+    x = PARTY_ONE_X - (int)((PARTY_ONE_X + 80) * (float)t / VISIT_LEAVE_MS);
+    if (visitPmd.has(PMD_WALKL)) act = PMD_WALKL;
   } else if ((t / 6000) % 2 && visitPmd.has(PMD_HOP)) {
     act = PMD_HOP;
   }
   bool walk = visitPhase == VP_HANG && v2Walking && visitPmd.has(PMD_WALKD);  // V2: it walks beside yours
   if (walk) act = PMD_WALKD;
-  int gy = v2GroundAt(x) - partyLookUp();  // on the hill's curve (scene_v2.h)
-  if (partyLookShown(n, partyBuddies() + 1)) {  // MOCKUP
-  v2PetShadow(x, gy - 4 + v2Bob, gPartyLook >= 2 && gPartyLook <= 3 ? 18 : 30);
-  gPmdCeil = 112;  // (as the buddies)
-  drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, partyGridOf(visitPmd, n));
+  if (!partyBuddies()) {  // the one at home with yours only if no buddy is (else it's in the yard)
+    int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
+    v2PetShadow(x, gy - 4 + v2Bob, 30);
+    gPmdCeil = 112;  // (as the buddies)
+    drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, 4);
+    gPmdCeil = -1;
   }
-  gPmdCeil = -1;
-  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook >= 5 ? 152 : 286, PET_GROUND - 150, 1, false);
+  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
     snprintf(b, sizeof(b), T(S_VISIT_BYE_FMT), dexName(visitDex));
@@ -6103,7 +6092,7 @@ void scoreReport(uint8_t g) {
   BuddyMsg m;
   buddyInit(m, BM_SCORE, buddyNetId(), 0, v);  // (the session field carries the score)
   m.kind = g;
-  if (g == GAME_RUSH) m.dex = pet.boardRushDex;  // (Rush Defend's: the Pokemon it was made with, on the board with it)
+  if (g == GAME_RUSH) m.dex = pet.boardRushDex, m.level = pet.boardRushWave;  // (Rush Defend's: the Pokemon it was made with, and the wave it reached, on the board with it)
   m.turn = BOARD_SEASON;  // the mark the relay takes it by (buddy.h)
   strncpy(m.nick, pet.gamerTag, sizeof(m.nick) - 1);
   buddyNetKey(m.reg);  // (this device's key: only it can change its entries, buddy.h)
@@ -6123,7 +6112,7 @@ void boardAsk(bool force) {
 // the console's BOARDTEST: the board as the relay sent it on 2026-11-19, built as relay/src/board.js boardReply()
 // builds its messages and taken through buddyParse() and buddyHandle(), as the relay's are
 void boardTest() {
-  struct E { const char *tag; uint32_t score; uint8_t mon, day; };
+  struct E { const char *tag; uint32_t score; uint8_t mon, day, dex, wave; };
   struct G { uint8_t game; uint8_t n; E e[3]; int16_t dex; uint8_t shiny; };
   static const G B[] = {
     { 0, 3, { { "BCUT", 50, 11, 19 }, { "TESS", 49, 11, 19 }, { "3DPS", 1, 11, 19 } }, 0, 0 },
@@ -6134,6 +6123,7 @@ void boardTest() {
     { 5, 2, { { "3DPS", 2485, 11, 17 }, { "KLTZ", 1446, 11, 17 } }, 131, 1 },
     { 6, 2, { { "PIKA", 43825, 11, 17 }, { "TESS", 8075, 11, 20 } }, 0, 0 },
     { 7, 2, { { "PIKA", 4150, 11, 20 }, { "TESS", 3170, 11, 20 } }, 0, 0 },
+    { 9, 3, { { "KLTZ", 55160, 12, 8, 25, 31 }, { "3DPS", 22810, 12, 7, 6, 19 }, { "TESS", 22575, 12, 7, 133, 18 } }, 0, 0 },  // (Berry Defend: the relay's on 2026-12-08, its Pokemon and waves made up)
   };
   for (const G &b : B) {
     BuddyMsg m;
@@ -6148,6 +6138,7 @@ void boardTest() {
       memcpy(raw + TAG_AT[i], t, 4);
       raw[50 + 2 * i] = b.e[i].mon;
       raw[51 + 2 * i] = b.e[i].day;
+      if (b.game == 9) raw[56 + i] = b.e[i].dex, raw[59 + i] = b.e[i].wave;  // (Berry Defend's Pokemon and waves)
     }
     BuddyMsg in;
     if (buddyParse(raw, sizeof(m), in)) buddyHandle(in, millis());
@@ -6942,7 +6933,7 @@ void rdEvents(uint32_t ev) {
   } else if (ev & RDE_HIT) sfxPlay(ev & RDE_SUPER ? SFX_FISH_HOOK : SFX_TAP);
   if (ev & RDE_END) {
     rdNewHi = rd.score > pet.rushHi;
-    pet.rushResult(rd.score, rd.meDex);  // the reward, the record and the board's best only at the end
+    pet.rushResult(rd.score, rd.meDex, rd.wave);  // the reward, the record and the board's best only at the end
     scoreReport(GAME_RUSH);  // V2: the leaderboard
     sfxPlay(rdNewHi ? SFX_MEDAL : SFX_BYE);
     rdOverT = now | 1;
@@ -8504,9 +8495,6 @@ void eggPickTap(int16_t x, int16_t y) {
 #define BUDDY_PILL_H 32
 
 // ---------- Party Boost: with a buddy or a visitor around, yours gets a small boost ----------
-#define PARTY_TOP 84        // the screen's list of who is here, then the boost: centred between
-#define PARTY_BOTTOM 396    // the title and the close button
-#define PARTY_ROW_W 300
 
 const char *buddyNameOf(int i) {
   const BuddyPeer &p = bPeers[i];
@@ -8988,12 +8976,22 @@ int partyBuddies() {
   return shown ? buddyCount(bPeers) : 0;
 }
 
-// others on the main screen (buddies, then the daily visitor at the end of the row): then yours
-// stands in the middle, bigger (partyBuddyX / partyScale in buddy.h)
+// others at home (the buddies, then the daily visitor): the balloons' count. With any, yours stands in the middle
+// (partyAtHome, partyScale in buddy.h)
 int partyOthers() {
   int n = partyBuddies();
   if (visitPhase == VP_ENTER || visitPhase == VP_HANG || visitPhase == VP_LEAVE) n++;
   return n;
+}
+// Round ten (Fedor: "showing one in full size on the left of your character and if there are more, we can make the
+// balloons a button"): one other at most stands at home with yours, the first buddy (or the visitor, with none), at
+// full size on its left (PARTY_ONE_X); with more around the balloons show how many, and open the yard where they all
+// are (renderYard). Yours stands as it does with one other
+int partyAtHome() { return partyOthers() ? 1 : 0; }
+int partyHomeBuddy() {  // the buddy at home, -1 none
+  for (int i = 0; i < BUDDY_MAX; i++)
+    if (bPeers[i].on) return i;
+  return -1;
 }
 
 // the buddy the menu, battles and trades are about; direct messages go to it
@@ -9003,24 +9001,20 @@ void buddySelect(int i) {
 }
 
 void drawBuddyPet(uint32_t now) {
-  int n = partyOthers(), k = 0;
+  int n = partyOthers();
   if (!partyBuddies()) return;  // not standing on the main screen right now (no Pokemon yet, a farewell)
-  for (int i = 0; i < BUDDY_MAX; i++) {
-    if (!bPeers[i].on) continue;
-    k++;  // party slot: in arrival-slot order, after yours
-    if (!buddyPmd[i].loaded) continue;
-    uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
-    bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: buddies walk beside yours, a little out of step
-    if (walk) act = PMD_WALKD;
-    if (!partyLookShown(n, k)) continue;  // MOCKUP
-    int bx = partyLookX(n, k), gy = v2GroundAt(bx) - partyLookUp();  // on the hill's curve (scene_v2.h)
-    v2PetShadow(bx, gy - 4 + v2Bob, gPartyLook >= 2 && gPartyLook <= 3 ? 18 : 30);
-    V2_HOVER_RISE(bx - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n));  // under the mouse: it rises off its shadow (hover_v2.h)
-    gPmdCeil = 112;
-    drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, partyGridOf(buddyPmd[i], n));
-    gPmdCeil = -1;
-  }
-  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, gPartyLook >= 5 ? 152 : 286, PET_GROUND - 150, 1, false);  // they get along
+  int i = partyHomeBuddy();  // the first: at full size on the left of yours (the rest are in the yard: the balloons)
+  if (i < 0 || !buddyPmd[i].loaded) return;
+  uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
+  bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: it walks beside yours, a little out of step
+  if (walk) act = PMD_WALKD;
+  int bx = PARTY_ONE_X, gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
+  v2PetShadow(bx, gy - 4 + v2Bob, 30);
+  V2_HOVER_RISE(bx - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1));  // under the mouse: it rises off its shadow (hover_v2.h)
+  gPmdCeil = 112;
+  drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, 4);
+  gPmdCeil = -1;
+  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);  // they get along
 }
 
 // Party Boost in wild battles and the dungeon (not between buddies: both sides would have it)
@@ -9049,22 +9043,15 @@ void drawBuddyTop() {
 // the buddy under a touch on the main screen (its notice counts too), -1 if none
 // the visitor under a tap at home, once it has arrived and stands with the others
 bool visitorAt(int16_t x, int16_t y) {
-  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony) return false;
-  int n = partyOthers(), vx = partyBuddyX(n, partyBuddies() + 1);
-  int gy = v2GroundAt(vx);  // V2: standing on the hill's curve
-  return abs(x - vx) < partyHalf(n) && y > gy - partyTall(n) && y < gy;
+  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony || partyBuddies()) return false;
+  int gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
+  return abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy;
 }
 
 int buddyAt(int16_t x, int16_t y) {
-  int n = partyOthers(), k = 0;
   if (!partyBuddies() || !buddyVisible()) return -1;  // asleep: they are there, but not for playing
-  for (int i = 0; i < BUDDY_MAX; i++) {
-    if (!bPeers[i].on) continue;
-    k++;
-    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
-    if (abs(x - partyBuddyX(n, k)) < partyHalf(n) && y > gy - partyTall(n) && y < gy) return i;
-  }
-  return -1;
+  int i = partyHomeBuddy(), gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
+  return i >= 0 && abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy ? i : -1;
 }
 
 // the buddy menu's rows: Battle, Trade, Play (the close button under them)
@@ -9168,7 +9155,7 @@ void drawCountBadge(int cx, int cy, int n) {
   v2BadgeNum(cx, cy, b);  // V2: centred on the disc (scene_v2.h)
 }
 
-// closing the buddy view: back to Party Boost if it came from there
+// closing the buddy view: back to the yard if it came from there
 void buddyMenuClose() {
   buddyMenuOpen = false;
   if (buddyFromParty && partyBoostOn()) partyOpen = true;
@@ -9178,34 +9165,13 @@ void buddyMenuClose() {
 bool visitorHere() { return visitPhase == VP_ENTER || visitPhase == VP_HANG; }
 bool partyBoostOn() { return (buddyCount(bPeers) > 0 || visitorHere()) && !pet.sleeping && !pet.isEgg(); }
 
-// who the Party Boost screen lists: the buddies by slot, then the visitor (-1)
+// who is at home besides yours, as the yard has them: the buddies by slot, then the visitor (-1)
 int partyFriends(int8_t *who) {
   int n = 0;
   for (int i = 0; i < BUDDY_MAX; i++)
     if (bPeers[i].on) who[n++] = i;
   if (visitorHere()) who[n++] = -1;
   return n;
-}
-int partyRowStep() {
-  int8_t who[BUDDY_MAX + 1];
-  return partyFriends(who) > 3 ? 50 : 64;  // tall enough for the icons; a full party still fits
-}
-#define PARTY_BOOST_H 58  // under the list: the two boost rows
-int partyRowY() {         // where the list starts
-  int8_t who[BUDDY_MAX + 1];
-  int h = partyFriends(who) * partyRowStep() + PARTY_BOOST_H;
-  return (PARTY_TOP + PARTY_BOTTOM - h) / 2;
-}
-int partyRowAt(int16_t x, int16_t y) {  // the row under a touch, -1 if none
-  int8_t who[BUDDY_MAX + 1];
-  int n = partyFriends(who), y0 = partyRowY(), r = (y - y0) / partyRowStep();
-  if (partyVisitor || abs(x - CX) > PARTY_ROW_W / 2 || y < y0 || r >= n) return -1;
-  return r;
-}
-const char *partyRowName(int r) {
-  int8_t who[BUDDY_MAX + 1];
-  partyFriends(who);
-  return who[r] >= 0 ? buddyNameOf(who[r]) : dexName(visitDex);
 }
 
 // the green button at the top of the main screen, while there is a boost and no note over it
@@ -9214,12 +9180,17 @@ bool partyPillShown() {  // not over a note, nor the visitor's hello and goodbye
 }
 bool partyPillAt(int16_t x, int16_t y) {
   // V2: the round button, and a little round it (V2_PB_*)
-  int dx = x - V2_PB_MX, dy = y - V2_PB_MY;
+  int dx = x - V2_PB_X, dy = y - V2_PB_Y;
   return partyPillShown() && dx * dx + dy * dy <= (V2_PB_R + 8) * (V2_PB_R + 8);
 }
 
-// MOCKUP (round ten, Fedor: "if there are more, we can make the balloons a button and have a visitors screen where all
-// of them are playing together"): the balloons open everyone at home out in the meadow, tossing a beach ball round
+// ---------- the yard: behind the balloons, everyone at home ----------
+// Round ten (Fedor: "if there are more, we can make the balloons a button and have a visitors screen where all of them
+// are playing together", then "overhead with them casually walking around"): the balloons open the home's yard from
+// above, on the world's 4 px cells, in the place yours lives; everyone strolls about it, and now and then they pass
+// that place's ball round (Fedor: "The cave can have a soccer ball, house can have a basketball, field can have a
+// volleyball, forest can have a soccer ball too"). It took the place of the Party Boost list (the boost now sits
+// under the sign); tapping one opens its page, as the list's rows did
 static const char *const SPR_TG_BALL[12] = {  // a beach ball: red, blue and yellow panels round a white top, the
   "....kkkk....",                             // lower right in shade
   "..kkffwwkk..",
@@ -9274,60 +9245,7 @@ static const char *const SPR_TG_VOLLEY[11] = {  // a volleyball in the Field: ye
   ".kkwvvvvkk.",
   "...kkkkk...",
 };
-void renderTogether() {
-  uint32_t now = millis();
-  int8_t who[BUDDY_MAX + 1];
-  int n = partyFriends(who), m = n + 1 > 6 ? 6 : n + 1;
-  static const int16_t SLOT[5][6][2] = {  // feet, yours first (front and centre), then round the ring
-    { { 300, 356 }, { 166, 356 } },
-    { { 233, 362 }, { 100, 292 }, { 366, 292 } },
-    { { 233, 362 }, { 90, 300 }, { 233, 214 }, { 376, 300 } },
-    { { 233, 362 }, { 110, 362 }, { 170, 250 }, { 296, 250 }, { 356, 362 } },  // (two rows: a big one in front
-    { { 233, 362 }, { 110, 362 }, { 110, 250 }, { 233, 250 }, { 356, 250 }, { 356, 362 } },  //  still clears the back)
-  };
-  const int16_t (*sl)[2] = SLOT[m - 2];
-  PmdMon *mon[6];
-  mon[0] = &pmd;
-  for (int r = 0; r < m - 1; r++) mon[r + 1] = who[r] < 0 ? &visitPmd : &buddyPmd[who[r]];
-  v2DrawScene(Z_MEADOW, v2HourTod());  // out in the meadow (no house)
-  // the ball: thrown round the ring every P ms (five: a star), the catcher hopping as it lands
-  const uint32_t P = 1500;
-  const int step = m == 5 ? 2 : 1;
-  uint32_t j = now / P;
-  float f = (now % P) / (float)P;
-  int a = (int)((j * step) % m), b = (int)(((j + 1) * step) % m);
-  int hand[6];
-  for (int i = 0; i < m; i++) {
-    int tall = mon[i]->loaded ? pmdTall4(*mon[i]) : 80;
-    if (tall > 150) tall = 150;
-    hand[i] = sl[i][1] - tall * 6 / 10;
-  }
-  int order[6];
-  for (int i = 0; i < m; i++) order[i] = i;
-  for (int i = 1; i < m; i++)
-    for (int k = i; k > 0 && sl[order[k - 1]][1] > sl[order[k]][1]; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
-  float bx = sl[a][0] + (sl[b][0] - sl[a][0]) * f, by = hand[a] + (hand[b] - hand[a]) * f - 90 * 4 * f * (1 - f);
-  float gy = sl[a][1] + (sl[b][1] - sl[a][1]) * f;
-  for (int q = 0; q < m; q++) {
-    int i = order[q];
-    PmdMon &pm = *mon[i];
-    if (!pm.loaded) continue;
-    v2PetShadow(sl[i][0], sl[i][1] - 4, 30);
-    uint8_t act = PMD_IDLE;
-    if (((i == b && f > 0.7f) || (i == a && f < 0.2f)) && pm.has(PMD_HOP)) act = PMD_HOP;
-    gPmdCeil = 72;  // (under the sign)
-    drawPmdActM(pm, act, sl[i][0], sl[i][1], act == PMD_HOP ? now % P : now + i * 700, true, false, 4);
-    gPmdCeil = -1;
-  }
-  v2PetShadow(SNAP4((int)bx + 2), (int)gy - 4, 12);
-  drawMap(SPR_TG_BALL, 12, SNAP4((int)bx - 24 + 2), SNAP4((int)by - 24 + 2), 4, false);
-  v2Sign("PLAYING TOGETHER");
-  v2CloseX();
-}
-
-// MOCKUP (round ten, Fedor: "lets mock up a version with a different view. Maybe overhead with them casually walking
-// around another view of the environment"): the home's yard from above, on the world's 4 px cells: the house's roof,
-// the fence, a path from the door, two trees, a pond, flowers and the beach ball; everyone strolls about it
+// the yard's painters, one a place (scYardTop), on whole 4 px cells
 static void tgCells(int cx, int cy, int rx, int ry, uint32_t col) {  // (uint32_t: an Rgb, before its typedef in the prototypes)  // an ellipse of whole 4 px cells
   for (int y = (cy - ry) / 4 * 4; y <= cy + ry; y += 4)
     for (int x = (cx - rx) / 4 * 4; x <= cx + rx; x += 4) {
@@ -9805,7 +9723,7 @@ void renderYard() {
   PmdMon *mon[6];
   mon[0] = &pmd;
   for (int r = 0; r < m - 1; r++) mon[r + 1] = who[r] < 0 ? &visitPmd : &buddyPmd[who[r]];
-  uint8_t zone = gYardZone < ZONE_COUNT ? gYardZone : v2HomeZone();
+  uint8_t zone = v2HomeZone();
   if (zone >= ZONE_COUNT) zone = Z_FIELD;  // (the Meadow, with no Pokemon yet: there's no party then)
   if (tgN != m || tgZone != zone) {  // a new crowd, or somewhere else: everyone somewhere free
     tgN = m;
@@ -9936,21 +9854,49 @@ void renderYard() {
     drawPmdActM(*mon[i], act, x, y, t, true, false, 4);
     gPmdCeil = -1;
   }
-  v2Sign("PLAYING TOGETHER");
+  // the sign, and hung under it the Party Boost, its two lines taking turns
+  char b[48];
+  int r = v2Sign(T(S_PLAYING_TOGETHER));
+  if ((now / 3000) % 2) snprintf(b, sizeof(b), "%s -%d%%", T(S_BOOST_ENERGY), PARTY_ENERGY_SAVE_PCT);
+  else snprintf(b, sizeof(b), "%s %s %s +%d", T(S_STAT_ATK), T(S_STAT_DEF), T(S_STAT_SPE), PARTY_STAT_BONUS);
+  setSize(2);
+  int w = textW(b, 2) + 28, top = V2_BOARD_Y + 38;
+  const uint16_t rope = C565(0x3a, 0x24, 0x14);
+  int half = r - 3 - CX < w / 2 ? r - 3 - CX : w / 2;  // the ropes, inside the narrower of the two
+  gRect(SNAP2(CX - half + 14), V2_BOARD_Y + 28, 2, 10, rope);
+  gRect(SNAP2(CX + half - 16), V2_BOARD_Y + 28, 2, 10, rope);
+  v2SignIn(b, top, C565(0x3c, 0x8a, 0x4c), C565(0x58, 0xb8, 0x68));  // (green: the boost's colour on the list it replaced)
   v2CloseX();
 }
+// who is under a touch in the yard: 0 yours, 1.. the friends as partyFriends() lists them, -1 nobody; the front one
+// wins. box (if given): its box, x y w h
+int yardAt(int16_t x, int16_t y, int *box) {
+  int8_t who[BUDDY_MAX + 1];
+  int n = partyFriends(who), m = n + 1 > 6 ? 6 : n + 1, best = -1;
+  if (tgN != m) return -1;  // (not drawn yet)
+  for (int i = 0; i < m; i++) {
+    PmdMon &mon = i == 0 ? pmd : who[i - 1] < 0 ? visitPmd : buddyPmd[who[i - 1]];
+    if (!mon.loaded) continue;
+    const PmdAct &a = mon.acts[PMD_IDLE];
+    int half = a.w * 2, tall = (a.base > a.top ? a.base - a.top : a.h) * 4;
+    if (half > 64) half = 64;
+    if (half < 32) half = 32;
+    if (tall > 150) tall = 150;
+    int fx = (int)tgW[i].x, fy = (int)tgW[i].y;
+    if (abs(x - fx) >= half || y <= fy - tall || y >= fy + 8) continue;
+    if (best < 0 || tgW[i].y > tgW[best].y) {
+      best = i;
+      if (box) box[0] = fx - half, box[1] = fy - tall, box[2] = 2 * half, box[3] = tall + 8;
+    }
+  }
+  return best;
+}
+int yardAt(int16_t x, int16_t y) { return yardAt(x, y, nullptr); }
 
 void renderParty() {
   int8_t who[BUDDY_MAX + 1];
   int n = partyFriends(who);
   if (!n) { partyOpen = false; return; }  // everyone left
-  if (gPartyLook >= 5 && !partyVisitor) {  // MOCKUP
-    if (gPartyLook == 6) renderYard();
-    else renderTogether();
-    gfx->flush();
-    return;
-  }
-  gfx->fillScreen(UI_BG_DAY);  // to the edge: no black ring
   if (partyVisitor && !visitorHere()) {  // it left meanwhile
     partyVisitor = false;
     if (partyVisitorOnly) {
@@ -9967,9 +9913,8 @@ void renderParty() {
     gfx->flush();
     return;
   }
-  v2Party(who, n, partyRowY(), partyRowStep());  // V2: the rows in a panel on the dimmed bedroom
+  renderYard();
   gfx->flush();
-  return;
 }
 
 void partyTap(int16_t x, int16_t y) {
@@ -9981,8 +9926,13 @@ void partyTap(int16_t x, int16_t y) {
     }
     return;
   }
-  int r = partyRowAt(x, y);
-  if (r >= 0) {  // a friend: its stats first (a buddy's, then a swipe to Battle/Trade/Play)
+  if (closeHit(x, y)) {
+    sfxPlay(SFX_TAP);
+    partyOpen = false;
+    return;
+  }
+  int r = yardAt(x, y) - 1;
+  if (r >= 0) {  // a friend: its stats first (a buddy's, then a swipe to Battle/Trade/Play); yours: nothing
     int8_t who[BUDDY_MAX + 1];
     partyFriends(who);
     sfxPlay(SFX_TAP);
@@ -9995,11 +9945,6 @@ void partyTap(int16_t x, int16_t y) {
     buddyPage = 0;
     buddyFromParty = true;
     buddyMenuOpen = true;
-    return;
-  }
-  if (closeHit(x, y)) {
-    sfxPlay(SFX_TAP);
-    partyOpen = false;
   }
 }
 
@@ -11372,41 +11317,6 @@ uint8_t partyMineScale(int n) {
   uint8_t cap = partyScale(n, true);
   return s > cap ? cap : s;
 }
-// the pixel grid: the others as big as yours (4) while one or two stand with it, 2 in a crowd (pmdGridScale())
-uint8_t partyOthersGrid(int n) { return n <= 2 ? 4 : 2; }
-// MOCKUP (round ten): how tall a Pokemon stands at 4 (its idle frame's)
-int pmdTall4(PmdMon &m) {
-  const PmdAct &a = m.acts[PMD_IDLE];
-  return (a.base > a.top ? a.base - a.top : a.h) * 4;
-}
-// MOCKUP: a visitor's grid by the look: 1 and 4 at 4 unless it would stand taller than yours (then 2); 2 and 3 always 2
-uint8_t partyGridOf(PmdMon &m, int n) {
-  if (gPartyLook >= 5) return 4;  // full size
-  if (gPartyLook == 1 || gPartyLook == 4) {
-    if (gPartyLook == 1 && n > 2) return 2;
-    return pmdTall4(m) > pmdTall4(pmd) + 8 ? 2 : 4;
-  }
-  if (gPartyLook == 2 || gPartyLook == 3) return 2;
-  return partyOthersGrid(n);
-}
-// MOCKUP: where the k-th of n others stands, and how far up the hill (3: a row behind yours)
-int partyLookX(int n, int k) {
-  if (gPartyLook >= 5) return 110;  // the one shown, left of yours
-  if (gPartyLook == 3) {
-    static const int16_t B1[] = { 330 }, B2[] = { 128, 338 }, B3[] = { 96, 166, 338 }, B4[] = { 88, 156, 310, 378 },
-                         B5[] = { 70, 132, 194, 334, 396 };
-    const int16_t *xs = n <= 1 ? B1 : n == 2 ? B2 : n == 3 ? B3 : n == 4 ? B4 : B5;
-    return xs[(k < 1 ? 1 : k > 5 ? 5 : k > n ? n : k) - 1];
-  }
-  if (gPartyLook == 4) return partyBuddyX(n < 2 ? n : 2, k);  // two at a time: where two stand
-  if (n >= 5) {  // MOCKUP (VISIT5): five others, three on the left and two on the right
-    static const int16_t F5[] = { 50, 110, 168, 318, 398 };
-    return F5[(k < 1 ? 1 : k > 5 ? 5 : k) - 1];
-  }
-  return partyBuddyX(n, k);
-}
-int partyLookUp() { return gPartyLook == 3 ? 44 : 0; }
-bool partyLookShown(int n, int k) { return gPartyLook >= 5 ? k == 1 : gPartyLook != 4 || k <= 2; }  // 5: the first  // 4: the first two (they'd take turns)
 uint8_t partyOthersScale(int n) {
   uint8_t s = partyScale(n, false), mine = partyMineScale(n);
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
@@ -11485,8 +11395,7 @@ void drawPetPMD() {
     if (!pmd.has(act)) act = PMD_IDLE;
   }
 
-  int n = partyOthers();
-  if (gPartyLook >= 5 && n > 1) n = 1;  // MOCKUP: yours as with one beside it
+  int n = partyAtHome();  // (with more around, yours stands as with one beside it: partyAtHome)
   int px = n ? PARTY_MINE_X : (int)beh.x;
   if (n) gPmdForceScale = partyMineScale(n);
   int shRx = n ? 30 : 42;  // V2: a soft shadow on the grass under it...
@@ -11495,7 +11404,6 @@ void drawPetPMD() {
     int fw = pmd.acts[PMD_IDLE].footW * ss / 2 + 6;
     if (fw > shRx) shRx = fw;
   }
-  if (gPartyLook == 3) drawVisitor(now);  // MOCKUP: the back row behind yours
   v2PetShadow(px, PET_GROUND - 4 + v2Bob, shRx);
   bool walkD = act == PMD_WALKD;  // walking toward you: in step with the world (walk_v2.h)
   gPmdCeil = 112;  // (under the mood line)
@@ -11505,18 +11413,7 @@ void drawPetPMD() {
   gPmdForceScale = 0;
 
   if (pet.showHeart()) drawMap(SPR_HEART, 32, px + (n > 2 ? 20 : 50), PET_GROUND - (n > 2 ? 140 : 190), n > 2 ? 1 : 2, false);
-  if (gPartyLook != 3) drawVisitor(now);
-  if (gPartyLook == 4 && n > 2) {  // MOCKUP: how many more are waiting their turn
-    char b[8];
-    snprintf(b, sizeof(b), "+%d", n - 2);
-    setSize(2);
-    int w = textW(b, 2) + 12;
-    const int bx = 416, by = PET_GROUND - 70;  // (right of the right one, at its shoulder)
-    gFillRR(SNAP2(bx - w / 2), by, w, 22, 6, UI_INK);
-    gfx->setTextColor(UI_WHITE);
-    setCur(SNAP2(bx - w / 2) + 6, by + 4);
-    printT(b);
-  }
+  drawVisitor(now);
 }
 
 // animated sprite from the SD: integer zoom per pixel, frames at their own pace
@@ -11813,9 +11710,15 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   }
   if (partyOpen) {
     if (partyVisitor) return closeHit(x, y) && pressSet(t, CX - CLOSE_R, CLOSE_Y - CLOSE_R, 2 * CLOSE_R, 2 * CLOSE_R, "X");
-    int r = partyRowAt(x, y);
-    if (r >= 0) return pressSet(t, CX - PARTY_ROW_W / 2, partyRowY() + r * partyRowStep(), PARTY_ROW_W, partyRowStep() - 6, partyRowName(r));
     if (closeHit(x, y)) return pressSet(t, CX - CLOSE_R, CLOSE_Y - CLOSE_R, 2 * CLOSE_R, 2 * CLOSE_R, "X");
+    int b[4], r = yardAt(x, y, b) - 1;  // a friend in the yard: its box and its name
+    if (r >= 0) {
+      int8_t who[BUDDY_MAX + 1];
+      partyFriends(who);
+      pressSet(t, b[0], b[1], b[2], b[3], who[r] >= 0 ? buddyNameOf(who[r]) : dexName(visitDex));
+      t.soft = true;  // (they walk about: a swipe there is a swipe)
+      return true;
+    }
     return false;
   }
   if (buddyMenuOpen) {
@@ -11968,17 +11871,15 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   }
   if (partyPillAt(x, y)) {
     // V2: the round button's square, outlined round (pressOverlay); the copy by the finger has its words
-    pressSet(t, V2_PB_MX - V2_PB_R, V2_PB_MY - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
+    pressSet(t, V2_PB_X - V2_PB_R, V2_PB_Y - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
     t.soft = true;  // it lies where swipes down start
     return true;
   }
   int bt = buddyAt(x, y);
   if (bt >= 0) {
-    int n = partyOthers(), k = 0;
-    for (int i = 0; i <= bt; i++) k += bPeers[i].on;
     const char *nm = buddyNameOf(bt);
-    int gy = v2GroundAt(partyBuddyX(n, k));  // V2: standing on the hill's curve
-    pressSet(t, partyBuddyX(n, k) - partyHalf(n), gy - partyTall(n), 2 * partyHalf(n), partyTall(n), nm);
+    int gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
+    pressSet(t, PARTY_ONE_X - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1), nm);
     t.soft = true;  // buddies sit where swipes start: they give way to them
     return true;
   }

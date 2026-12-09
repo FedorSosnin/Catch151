@@ -2093,6 +2093,10 @@ void v2GamesShow(int g) {
   for (int c = 0; c < V2_CARTS; c++)
     if (V2_CART_GAME[c] == g) v2GamesPage = v2GamesPage < 0 ? -1 - c : c / V2_CARTS_PAGE;
 }
+void v2GamesToBoard(int g) {  // its leaderboard page (the console's LBPAGE)
+  v2GamesPage = -1;
+  v2GamesShow(g);
+}
 static void v2PlayTv() {
   v2GbBack(T(S_PLAY_TOGETHER));
   char w[48];
@@ -2204,57 +2208,6 @@ static void v2BuddyActions(bool tradeOk) {
 }
 // Party Boost (party_boost()): who's here, each a row that opens its stats, then what the boost gives. The rows
 // are V1's, where its taps are (300 wide, as tall as V1 makes them for the party's size)
-static void v2Party(const int8_t *who, int n, int y0, int step) {
-  v2MenuBackdrop();
-  char b[40];
-  v2Sign(v2Caps(T(S_PARTY_BOOST), b, sizeof(b)));
-  const int x0 = CX - 150, h = step - 6, by = y0 + n * step + 14;
-  v2Panel(x0 - 12, y0 - 12, x0 + 312, by + 54, 10);
-  setSize(2);
-  for (int r = 0; r < n; r++) {
-    int y = y0 + r * step;
-    bool visitor = who[r] < 0;
-    gFillRR(x0, y, 300, h, 8, C565(0xee, 0xf2, 0xf8));
-    gRect(x0 + 6, y, 288, 4, UI_WHITE);
-    v2LblThumb(visitor ? visitDex : bPeers[who[r]].dex, x0 + 30, y + h - 5, false);
-    char l2[24];  // its level, or how long the visitor stays
-    if (visitor) snprintf(l2, sizeof(l2), T(S_VISIT_MIN_FMT), (unsigned)(pet.visitMin ? pet.visitMin : 1));
-    else snprintf(l2, sizeof(l2), T(S_LVL_FMT), bPeers[who[r]].level);
-    gfx->setTextColor(UI_INK);
-    if (h >= 50) {  // two lines
-      setCur(x0 + 58, y + 9);
-      printT(partyRowName(r));
-      gfx->setTextColor(V2_INK_MUTED);
-      setCur(x0 + 58, y + 29);
-      printT(l2);
-    } else {  // a full party's shorter rows: the second on the right
-      setCur(x0 + 58, y + h / 2 - 7);
-      printT(partyRowName(r));
-      gfx->setTextColor(V2_INK_MUTED);
-      setCur(x0 + 268 - textW(l2, 2), y + h / 2 - 7);
-      printT(l2);
-    }
-    gTri(x0 + 278, y + h / 2 - 9, x0 + 288, y + h / 2, x0 + 278, y + h / 2 + 9, C565(0x3a, 0x4a, 0x5a));
-  }
-  const uint16_t green = C565(0x3c, 0x8a, 0x4c);
-  char v[24];
-  gfx->setTextColor(UI_INK);
-  setCur(x0 + 12, by);
-  printT(T(S_BOOST_ENERGY));
-  snprintf(v, sizeof(v), "-%d%%", PARTY_ENERGY_SAVE_PCT);
-  gfx->setTextColor(green);
-  setCur(x0 + 288 - textW(v, 2), by);
-  printT(v);
-  snprintf(b, sizeof(b), "%s %s %s", T(S_STAT_ATK), T(S_STAT_DEF), T(S_STAT_SPE));
-  gfx->setTextColor(UI_INK);
-  setCur(x0 + 12, by + 28);
-  printT(b);
-  snprintf(v, sizeof(v), "+%d", PARTY_STAT_BONUS);
-  gfx->setTextColor(green);
-  setCur(x0 + 288 - textW(v, 2), by + 28);
-  printT(v);
-  v2CloseX();
-}
 // the visitor's stats: a wild one of its level; the last line, the candy it brought and how long it stays
 static void v2VisitorStats(uint8_t lvl, uint16_t hp, uint16_t atk, uint16_t def, uint16_t spe) {
   v2FriendStats(visitPmd, dexName(visitDex), visitPmd.shiny, lvl, hp, atk, def, spe);
@@ -3574,7 +3527,7 @@ static const char *const SPR_V2_PB_BALLOONS[13] = {  // (the pixel grid: 13 x 13
   "......S......",
 };
 static void v2PartyBadge() {
-  const int x = V2_PB_MX, y = V2_PB_MY, r = V2_PB_R;  // (MOCKUP: looks 5 and 6 move it)
+  const int x = V2_PB_X, y = V2_PB_Y, r = V2_PB_R;
   V2_HOVER(x - r, y - r, 2 * r, 2 * r);  // under the mouse: lifted, with what's on it (hover_v2.h)
   uint16_t ink;
   int ra, ta;
@@ -3602,7 +3555,7 @@ static void v2PartyBadge() {
   gfx->setTextColor(UI_WHITE);
   setCur(tx + 7, ty + 4);
   printT(b);
-  if (gPartyLook >= 5 && partyOthers() > 1) v2CountBadge(x + 24, y - 24, partyOthers());  // MOCKUP: how many are here
+  if (partyOthers() > 1) v2CountBadge(x + 24, y - 24, partyOthers());  // how many are here (one stands at home)
 }
 
 // the release question's EVOLVE, while it can (V2_HEVO_*): the home's button, breathing as it does, in a white box

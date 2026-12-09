@@ -129,6 +129,25 @@ static void lbTag(const char *tag, int x, int y, int shade) {
 // letters so they don't run together. Right-aligned to xr as lbTextR() puts the plain ones (the last letter's ink ends
 // 2 px before it)
 #define LB_BOLD_ADV 14
+// Berry Defend's wave reached (Fedor: "add the wave the player reached on the Berry Defend high score chart"), on each
+// of the three rows between its tag and its score: a little wave (its two crests, 2 px cells) and the number, lighter.
+// The word (WAVE, OLEADA, ONDATA...) has no room there in most languages. Returns its right edge
+static int lbWave(uint8_t wave, int x, int y) {
+  static const char *const W[2] = { ".XX..XX.", "X..XX..X" };
+  const uint16_t c = lbG(2);
+  for (int r = 0; r < 2; r++)
+    for (int k = 0; k < 8; k++)
+      if (W[r][k] == 'X') gRect(x + 2 * k, y + 5 + 2 * r, 2, 2, c);
+  if (!wave) return x + 16;  // (the mark alone: the key over the rows)
+  char n[6];
+  snprintf(n, sizeof(n), "%u", wave);
+  bool cjk = classicFontBegin();
+  lbText(n, x + 20, y, 2, 2);
+  setSize(2);
+  int r = x + 20 + textW(n, 2);
+  classicFontEnd(cjk);
+  return r;
+}
 static int lbBoldW(const char *s) { return gCjkFont ? textW(s, 2) + 2 : (int)strlen(s) * LB_BOLD_ADV; }
 static void lbBoldR(const char *s, int xr, int y, int shade) {
   setSize(2);
@@ -156,6 +175,7 @@ static void lbBoldR(const char *s, int xr, int y, int shade) {
 #define LB_RANK_X 112  // the second's and third's number (the crown's middle on it)
 #define LB_TAG_X 142
 #define LB_SCORE_XR 354
+#define LB_WAVE_X 202  // Berry Defend's wave (lbWave)
 
 // TAP TO PLAY: a button as wide as the rows (wider if its words need it), dark, its words the screen's colour; its box
 // for a tap a finger's width round it (Fedor, 2026-11-25: the scores in a row each "give us more space for a bigger
@@ -230,7 +250,21 @@ static void v2LbPage() {
     lbCapsC(T(S_LB_NO_SCORES), 282, 2, 2);
   } else {
     const BoardTop &b = gBoard[g];
-    lbCapsC(T(lbWhat(g)), LB_WHAT_Y, 2, 2);
+    if (g == 9) {  // Berry Defend: HI-SCORE, then what the little wave on the rows is (the word from WAVE %u)
+      char what[40], word[24];
+      v2Caps(T(lbWhat(g)), what, sizeof(what));
+      v2Caps(T(S_RD_WAVE_FMT), word, sizeof(word));
+      char *pc = strchr(word, '%');
+      if (pc) *pc = 0;
+      for (int k = (int)strlen(word) - 1; k >= 0 && word[k] == ' '; k--) word[k] = 0;
+      setSize(2);
+      int w1 = textW(what, 2), w2 = textW(word, 2), x = SNAP2(CX - (w1 + 20 + 16 + 4 + w2) / 2);
+      lbText(what, x, LB_WHAT_Y, 2, 2);
+      lbWave(0, x + w1 + 20, LB_WHAT_Y);
+      lbText(word, x + w1 + 20 + 20, LB_WHAT_Y, 2, 2);
+    } else {
+      lbCapsC(T(lbWhat(g)), LB_WHAT_Y, 2, 2);
+    }
     char rec[40], line[48];
     if (!gBoardHave) {  // nothing from the relay yet: on its way, or no connection
       if (buddyNetUp()) {
@@ -259,6 +293,7 @@ static void v2LbPage() {
         int tagEnd = LB_TAG_X + textW(i < b.n ? b.tag[i] : "----", 2) + 4;
         if (i >= b.n) lbTextR("-----", LB_SCORE_XR, y, 2, 1);
         classicFontEnd(cjk);
+        if (g == 9 && i < b.n && b.wave[i]) tagEnd = lbWave(b.wave[i], LB_WAVE_X, y) + 4;  // (the score clears it too)
         if (i < b.n) {
           lbScoreText(g, b.score[i], rec, sizeof(rec), gLang);
           v2Caps(rec, line, sizeof(line));

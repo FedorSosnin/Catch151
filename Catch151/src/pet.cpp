@@ -905,11 +905,11 @@ void Pet::snapResult(uint16_t score) {
 
 // Rush Defend: the record, the board's best with the Pokemon that made it, and exercise as the other games give it (a
 // point for every 150: a good game, overrun at about two minutes, scores 2,500 to 3,500)
-void Pet::rushResult(uint32_t score, int16_t dex) {
+void Pet::rushResult(uint32_t score, int16_t dex, uint8_t wave) {
   speGain = 0;  // until exerciseReward() says otherwise
   if (ceremony != CER_NONE || isEgg()) return;
   if (score > rushHi) rushHi = score;
-  if (score > boardRush) boardRush = score, boardRushDex = dex;
+  if (score > boardRush) boardRush = score, boardRushDex = dex, boardRushWave = wave;
   exerciseReward(score / 150 > 255 ? 255 : score / 150);
   save();
 }
@@ -1399,6 +1399,7 @@ void Pet::saveTo(S &p) {
   p.putUInt("rdhi", rushHi);
   p.putUInt("lbrd", boardRush);
   p.putShort("lbrx", boardRushDex);
+  p.putUChar("lbrw", boardRushWave);
   p.putShort("lbfd", boardFishDex);
   p.putBool("lbfs", boardFishShiny);
   p.putBytes("lbkd", boardKinds, sizeof(boardKinds));
@@ -1548,6 +1549,7 @@ void Pet::loadFrom(S &p) {
   rushHi = p.getUInt("rdhi", 0);
   boardRush = p.getUInt("lbrd", 0);
   boardRushDex = p.getShort("lbrx", 0);
+  boardRushWave = p.getUChar("lbrw", 0);
   boardFishDex = p.getShort("lbfd", 0);
   boardFishShiny = p.getBool("lbfs", false);
   if (p.getBytes("lbkd", boardKinds, sizeof(boardKinds)) != sizeof(boardKinds)) {

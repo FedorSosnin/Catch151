@@ -389,6 +389,19 @@ TEST(buddy, rush_defends_board_carries_who_made_each_score) {
   CHECK(boardFrom(m, b) && b.monDex[0] == 0);
 }
 
+// ...and the wave each reached (reg[13..15]; Fedor: "add the wave the player reached on the Berry Defend high score
+// chart"): 0 when the relay doesn't know it (a best from before, or a relay from before)
+TEST(buddy, berry_defends_board_carries_each_wave) {
+  BoardTop b;
+  BuddyMsg m = boardMsg(9, 3);
+  m.reg[10] = 25, m.reg[13] = 31, m.reg[14] = 19, m.reg[15] = 0;
+  CHECK(boardFrom(m, b));
+  CHECK(b.wave[0] == 31 && b.wave[1] == 19 && b.wave[2] == 0 && b.monDex[0] == 25);
+  m = boardMsg(6, 3);  // (another game's: none)
+  m.reg[13] = 31;
+  CHECK(boardFrom(m, b) && b.wave[0] == 0);
+}
+
 TEST(buddy, the_board_refuses_what_cant_be) {
   BoardTop b, keep;
   memset(&keep, 0, sizeof(keep));

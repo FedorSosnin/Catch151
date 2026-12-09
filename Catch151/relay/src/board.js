@@ -27,7 +27,7 @@ export const GAMES = {
   6: { name: 'Pinball', max: 9999999, show: (v) => num(v) },
   7: { name: 'BerryMatch', max: 999999, show: (v) => num(v) },
   8: { name: 'Pic Snap', max: 1000, show: (v) => num(v) },
-  9: { name: 'Berry Defend', max: 999999, show: (v) => num(v), with: true },  // its entries carry the Pokemon (dex)
+  9: { name: 'Berry Defend', max: 999999, show: (v) => num(v), with: true },  // its entries carry the Pokemon (dex) and the wave reached
 };
 // the 151 by dex, as src/dex.h names them: Rush Defend's board says which Pokemon each score was made with (Fedor:
 // "Maybe we would have to add which pokemon the score is with so people would know?")
@@ -105,9 +105,10 @@ export function scoreReport(data, MSG_SIZE = 65) {
   const game = v.getUint8(18), score = v.getUint32(14, true), g = GAMES[game];
   if (!g || score < 1 || score > g.max) return null;
   const e = { game, score, tag: tagOf(new Uint8Array(data, 34, 12)), id: idHash(v.getUint32(6, true)) };
-  if (g.with) {  // the Pokemon it was made with, at the dex's place (offset 22); one that can't be is none
-    const dex = v.getInt16(22, true);
-    e.dex = dex >= 1 && dex <= 151 ? dex : 0;
+  if (g.with) {  // the Pokemon it was made with, at the dex's place (offset 22); one that can't be is none. And the wave
+    const dex = v.getInt16(22, true), wave = v.getUint8(24);  // it reached, at the level's (24; Fedor: "add the wave the
+    e.dex = dex >= 1 && dex <= 151 ? dex : 0;                  // player reached on the Berry Defend high score chart"; 0:
+    e.wave = wave <= 250 ? wave : 0;                           // a copy before it, or a best kept from before)
   }
   return e;
 }
@@ -184,12 +185,17 @@ export function boardReply(to, game, top) {
     v.setInt16(22, list[0].dex, true);
     v.setUint8(25, list[0].shiny ? 1 : 0);
   }
-  if (GAMES[game]?.with) list.forEach((e, i) => v.setUint8(56 + i, e.dex || 0));  // Rush Defend: each one's Pokemon
+  if (GAMES[game]?.with) list.forEach((e, i) => {  // Berry Defend: each one's Pokemon (reg[10..12]), and its wave (reg[13..15])
+    v.setUint8(56 + i, e.dex || 0);
+    v.setUint8(59 + i, e.wave || 0);
+  });
   return b;
 }
 
 // adds an entry ({ id, score, tag, day, ... }) to a top ten, best first: a device's own entry takes its new tag
-// whatever the score, and the new score and day only when it's higher. One without a tag isn't taken, and the ten
+// whatever the score, and the new score and day only when it's higher (with what came with it: Berry Defend's Pokemon
+// and wave, none if it came without). The same best again (each time the device connects) fills in what the entry
+// hadn't kept (the relay dropped Berry Defend's Pokemon until 2026-12-08). One without a tag isn't taken, and the ten
 // counted are those with tags: a tagless one kept from before goes once ten with tags are over it, as any entry the ten
 // pass. Returns whether anything changed
 export function boardAdd(list, e) {
@@ -197,9 +203,15 @@ export function boardAdd(list, e) {
   const i = list.findIndex((o) => o.id === e.id);
   if (i >= 0) {
     const o = list[i];
-    const changed = e.score > o.score || o.tag !== e.tag;
-    if (e.score > o.score) Object.assign(o, e);
-    else o.tag = e.tag;
+    let changed = e.score > o.score || o.tag !== e.tag;
+    if (e.score > o.score) {
+      delete o.dex, delete o.wave;
+      Object.assign(o, e);
+    } else {
+      o.tag = e.tag;
+      if (e.score === o.score)
+        for (const k of ['dex', 'wave']) if (e[k] && !o[k]) o[k] = e[k], changed = true;
+    }
     if (changed) topTen(list);
     return changed;
   }
@@ -293,7 +305,7 @@ export function boardSvg(board) {
       rows.push({ g, name: 'Reel Fishing', best: f ? `${f.lb.toFixed(1)} LB` : null, sub: f ? `${f.shiny ? 'SHINY ' : ''}${f.kind}, BIGGEST FISH` : null, e: f });
     } else {
       const e = (board.games.find((o) => o.game === g) || { top: [] }).top[0];
-      const sub = e && GAMES[g].with ? (e.dex ? `WITH ${MON[e.dex]}` : null) : e ? GAMES[g].sub : null;
+      const sub = e && GAMES[g].with ? [e.dex ? `WITH ${MON[e.dex]}` : '', e.wave ? `WAVE ${e.wave}` : ''].filter(Boolean).join(', ') || null : e ? GAMES[g].sub : null;
       rows.push({ g, name: GAMES[g].name, best: e ? GAMES[g].show(e.score) : null, sub, e });
     }
   }

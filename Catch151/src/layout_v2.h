@@ -97,13 +97,12 @@ static const int16_t V2_BTN[5][2] = { {90, 336}, {158, 392}, {232, 408}, {306, 3
 #define V2_HEVO_Y0 139
 #define V2_HEVO_Y1 179
 
-// the Party Boost: a round button to the right of yours, in the sky off its head (Fedor: "Large pokemon like my
-// Gyarados, is mostly blocked by the current party boost lablel"). The boost only shows with others around, when
-// yours stands still in the middle (x 233; it walks only toward you) and they stand at the sides, smaller. Measured
-// over all 151 and every action the home plays then, nothing reaches it but Moltres's wingtips, which pass in
-// front of it (the home draws it behind them all). Inside the need bars' ring, a little off it
-#define V2_PB_X 354
-#define V2_PB_Y 126
+// the Party Boost: a round button, the balloons, down on the hill to the right of yours (round ten, Fedor: "move the
+// balloons down to the right of our pokemon"; before, it was up in the sky off its head, at 354, 126), the other at
+// home on its left (buddy.h PARTY_ONE_X). With more than one other around, a red count on it says how many; it opens
+// the yard where they all are. The home draws it behind them all
+#define V2_PB_X 352
+#define V2_PB_Y 206
 #define V2_PB_R 33
 
 // pet

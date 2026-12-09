@@ -39,7 +39,8 @@ enum BuddyType : uint8_t {
                                    // shiny, hp = its weight in tenths of a kg, nick = the gamer tag), and since 2.2.11
                                    // the heaviest of each kind; the relay keeps the heaviest of all, and of each kind
   BM_SCORE,                        // to the relay alone, never to a buddy: a game's best (kind = the game as the Games
-                                   // menu numbers them, session = the score, nick = the gamer tag); the leaderboard.
+                                   // menu numbers them, session = the score, nick = the gamer tag; Berry Defend's: dex = the
+                                   // Pokemon, level = the wave reached); the leaderboard.
                                    // From the relay (from = BUDDY_RELAY_ID), to the one that sent it: it's the first
                                    // of its game's ten (the high score's medal)
   BM_BOARD,                        // the leaderboard's best three of a game, for the Games menu's leaderboard pages
@@ -146,7 +147,8 @@ inline bool buddyParse(const uint8_t *buf, size_t len, BuddyMsg &m) {
 // boardReply()): kind = the game as the Games menu numbers them (Reel Fishing's, 5, its biggest fish), move = how many
 // (0..3), session = the first's score, hp and atk = the second's (its low and high halves), def and spe = the third's,
 // nick = the first two tags, reg = the third's tag then each one's month and day, dex and shiny = Reel Fishing's first
-// fish. A tag as the board shows it, four characters (spaces after a shorter one): ---- for none, **** for a rude one
+// fish; Berry Defend's (9): reg[10..12] each one's Pokemon, reg[13..15] the wave each reached. A tag as the board shows
+// it, four characters (spaces after a shorter one): ---- for none, **** for a rude one
 #define BOARD_ALL 0xFF
 #define BOARD_TOP 3
 #define BOARD_MAX_SCORE 9999999UL  // more than any game's best can be (Pinball's most)
@@ -158,6 +160,7 @@ struct BoardTop {
   int16_t fishDex;  // Reel Fishing's first: its kind (0: none)
   bool fishShiny;
   uint8_t monDex[BOARD_TOP];  // Rush Defend's (game 9): the Pokemon each was made with (0: none), at reg[10..12]
+  uint8_t wave[BOARD_TOP];    // ...and the wave each reached (0: not known), at reg[13..15]
 };
 inline void boardAskMsg(BuddyMsg &m, uint32_t from, uint8_t game = BOARD_ALL) {
   buddyInit(m, BM_BOARD, from, 0, 0);
@@ -190,8 +193,11 @@ inline bool boardFrom(const BuddyMsg &m, BoardTop &b) {
     t.fishDex = m.dex;
     t.fishShiny = m.shiny;
   }
-  if (m.kind == 9)  // (a relay before Rush Defend's species sends none: 0, and the page shows the day)
-    for (int i = 0; i < t.n; i++) t.monDex[i] = buddyDexOk(m.reg[10 + i]) ? m.reg[10 + i] : 0;
+  if (m.kind == 9)  // (a relay before Rush Defend's species sends none: 0, and the page shows the day; its waves the same)
+    for (int i = 0; i < t.n; i++) {
+      t.monDex[i] = buddyDexOk(m.reg[10 + i]) ? m.reg[10 + i] : 0;
+      t.wave[i] = m.reg[13 + i];
+    }
   b = t;
   return true;
 }
@@ -312,6 +318,10 @@ inline int buddyHello(BuddyPeer *ps, const BuddyMsg &m, uint32_t now, bool *arri
 // never mistaken for a buddy of the same species; the others stand at the sides, smaller the more
 // there are. Alone, yours walks around as always.
 #define PARTY_MINE_X 233
+// round ten: the one other at home stands on yours' left at full size, the hearts between them (Catch151.ino
+// partyAtHome()); the rest are in the yard behind the balloons. partyBuddyX() is where they stood before
+#define PARTY_ONE_X 110
+#define PARTY_HEART_X 152
 inline int16_t partyBuddyX(int n, int k) {  // k = 1..n: the buddies in slot order
   static const int16_t ONE[] = { 368 }, TWO[] = { 98, 368 }, THREE[] = { 108, 332, 410 }, FOUR[] = { 56, 136, 330, 410 };
   const int16_t *xs = n <= 1 ? ONE : n == 2 ? TWO : n == 3 ? THREE : FOUR;

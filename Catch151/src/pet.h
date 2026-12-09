@@ -245,6 +245,8 @@ public:
   uint16_t boardSnap = 0;   // ...and Pic Snap's (game 8), the same way
   uint32_t boardRush = 0;   // ...and Rush Defend's (game 9), with the Pokemon it was made with (Fedor: "Maybe we would
   int16_t boardRushDex = 0; // have to add which pokemon the score is with so people would know?"): on the board with it
+  uint8_t boardRushWave = 0; // ...and the wave it reached (Fedor: "add the wave the player reached on the Berry Defend high
+                             // score chart"; 0: a best from before that was kept)
   int16_t boardFishDex = 0;
   bool boardFishShiny = false;
   // ...and the heaviest of each kind of fish since then (Fedor: "a record weight for each type of fish caught. That
@@ -294,7 +296,7 @@ public:
   void pinResult(uint32_t score);  // Pinball's end: the record and the exercise
   void matchResult(uint32_t score);  // BerryMatch's end: the same
   void snapResult(uint16_t score);   // Pic Snap's end: the same
-  void rushResult(uint32_t score, int16_t dex);  // Rush Defend's end: the same, the board's best kept with who made it
+  void rushResult(uint32_t score, int16_t dex, uint8_t wave);  // Rush Defend's end: the same, the board's best kept with who made it and its wave
   void dungeonResult(uint8_t floor);
   int candiesLeft() const {  // today's candies still to have (the visitor's included)
     int limit = CANDY_PER_DAY + (today() != 0 && candyGiftDay == today() ? 1 : 0);

@@ -428,7 +428,7 @@ static void v2PickTap(int16_t x, int16_t y) {
 
 // its scale at home, as drawPetPMD() gets it from drawPmdActM()
 static uint8_t v2HomeScale(PmdMon &m) {
-  return pmdScale(m, partyScale(partyOthers(), true));
+  return pmdScale(m, partyScale(partyAtHome(), true));
 }
 // a Pokemon at (x, feet), scale s; behind: past the crest, so the hill hides what's under its top line (what
 // was there before it was drawn is put back, grass and pines and all)

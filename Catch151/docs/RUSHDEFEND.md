@@ -25,10 +25,14 @@ mustn't cross; the special move; super-effective matchups after testing with and
   reward and record), `rushTouchDown()` (the special on its button), `rushButton()` (the card's READY, GO!, then the
   special), `renderRush()`. Steering is `playerTilt()`, as Berry Drop's: the tilt, or a finger held to one side (yours
   walks toward it), or the arrow keys.
-- **Saved:** the record as `rdhi`, the leaderboard's best as `lbrd` with the Pokémon it was made with as `lbrx`. It goes to
-  the relay as game 9 with that species in the score message's dex (offset 22); the relay keeps it with the entry,
-  `/stats` names it, the devices' board reply carries the three at offsets 56..58 (`src/buddy.h` `boardFrom()`), and the
-  game's leaderboard page shows the first's Pokémon under its tag.
+- **Saved:** the record as `rdhi`, the leaderboard's best as `lbrd` with the Pokémon it was made with as `lbrx` and the
+  wave it reached as `lbrw` (Fedor: "add the wave the player reached on the Berry Defend high score chart"; 0 for a best
+  kept from before). It goes to the relay as game 9 with that species in the score message's dex (offset 22) and the
+  wave in its level (offset 24); the relay keeps both with the entry (it dropped the Pokémon until 2026-12-08: the same
+  best sent again fills in what an entry lacks), `/stats` names them, the devices' board reply carries the three
+  Pokémon at offsets 56..58 and their waves at 59..61 (`src/buddy.h` `boardFrom()`), and the game's leaderboard page
+  shows the first's Pokémon under its tag and each one's wave between its tag and its score (a little wave and the
+  number; the key on the HI-SCORE line). The README picture and the website's leaderboard name both.
 - **Its song:** `RUSHDEFEND` in `tools/music/songs.py`, a D-minor march at 150 bpm (-24 dBFS), played a little faster
   each wave (`musicTempo`).
 

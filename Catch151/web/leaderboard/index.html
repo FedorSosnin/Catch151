@@ -105,8 +105,10 @@ async function load() {
     cards.push(card('Reel Fishing: biggest fish', b.fish.map((f) => ({
       tag: f.tag, best: `${(+f.lb).toFixed(1)} lb<small>${f.shiny ? 'shiny ' : ''}${esc(f.kind)}</small>`, day: f.day }))));
     for (const g of [6, 7, 8]) if (by[g]) cards.push(card(by[g].name, by[g].top.map((e) => ({ tag: e.tag, best: esc(e.shown), day: e.day }))));
-    if (by[9]) cards.push(card(by[9].name, by[9].top.map((e) => ({  // Rush Defend: the Pokemon each score was made with
-      tag: e.tag, best: `${esc(e.shown)}${e.mon ? `<small>${esc(e.mon)}</small>` : ''}`, day: e.day }))));
+    if (by[9]) cards.push(card(by[9].name, by[9].top.map((e) => {  // Berry Defend: the Pokemon each score was made with, and its wave
+      const made = [e.mon ? esc(e.mon) : '', e.wave ? `wave ${+e.wave}` : ''].filter(Boolean).join(', ');
+      return { tag: e.tag, best: `${esc(e.shown)}${made ? `<small>${made}</small>` : ''}`, day: e.day };
+    })));
     document.getElementById('games').innerHTML = cards.filter(Boolean).join('');
     const kinds = b.kinds || [];
     document.getElementById('kinds').hidden = !kinds.length;
