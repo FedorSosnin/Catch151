@@ -193,13 +193,10 @@ static void v2HatTrack(const uint8_t *f0, const uint8_t *f, int w, int h, int ax
       if (b < t1) t1 = b;
     }
   int gy = t0 < h && t1 < h ? t1 - t0 : 0, span = t0 < h && t1 < h ? 4 : 12;
-  if (gy < -16) gy = -16;
-  if (gy > 16) gy = 16;
   bdx = bdy = 0;
-  // f0's stretch and the part of f it can move to, copied out once, 0xFF past the sprite's edges: the search then
-  // reads them with no check a pixel (the checks were most of the hats' time on the boards). The same scores, the
-  // same pick, as reading the frames themselves
-  const int TW = x1 - x0, TH = y1 - y0, FW = TW + 12, FH = TH + 2 * span, fx0 = x0 - 6, fy0 = y0 + gy - span;
+  // f0's stretch, copied out once, 0xFF past the sprite's edges: the search then reads it with no check a pixel (the
+  // checks were most of the hats' time on the boards). The same scores, the same pick, as reading the frames themselves
+  const int TW = x1 - x0, TH = y1 - y0, FW = TW + 12, FH = TH + 2 * span;
   if (!v2HatScratch || TW * TH + FW * FH > V2_HAT_SCRATCH) return;  // (need is at most 10: never)
   uint8_t *T = v2HatScratch, *F = v2HatScratch + TW * TH;
   for (int y = 0; y < TH; y++)
@@ -207,25 +204,34 @@ static void v2HatTrack(const uint8_t *f0, const uint8_t *f, int w, int h, int ax
       int sx = x0 + x, sy = y0 + y;
       T[y * TW + x] = sx >= 0 && sx < w && sy >= 0 && sy < h ? f0[sy * w + sx] : 0xFF;
     }
-  for (int y = 0; y < FH; y++)
-    for (int x = 0; x < FW; x++) {
-      int sx = fx0 + x, sy = fy0 + y;
-      F[y * FW + x] = sx >= 0 && sx < w && sy >= 0 && sy < h ? f[sy * w + sx] : 0xFF;
-    }
-  for (int dy = gy - span; dy <= gy + span; dy++)
-    for (int dx = -6; dx <= 6; dx++) {
-      int sc = 0;
-      for (int y = 0; y < TH; y++) {
-        const uint8_t *tr = T + y * TW, *fr = F + (y + dy - (gy - span)) * FW + dx + 6;
-        for (int x = 0; x < TW; x++) {
-          uint8_t a = tr[x], b = fr[x];
-          if (a == b) sc += a != 0xFF ? 2 : 0;
-          else if (a == 0xFF || b == 0xFF) sc--;
-        }
+  // looked for round the guess, the guess held to 16 rows up or down; and if it's further (a big hop: Pikachu's head
+  // goes 27 rows up, and its hat stopped over its eyes, Fedor: "When pikachu jumps, his hat covers his face"), round
+  // where it says too, the better match of the two kept (a wing's flap can throw the guess off: then the near one wins)
+  auto search = [&](int g) {
+    const int fx0 = x0 - 6, fy0 = y0 + g - span;
+    for (int y = 0; y < FH; y++)
+      for (int x = 0; x < FW; x++) {
+        int sx = fx0 + x, sy = fy0 + y;
+        F[y * FW + x] = sx >= 0 && sx < w && sy >= 0 && sy < h ? f[sy * w + sx] : 0xFF;
       }
-      int pen = abs(dx) + abs(dy);
-      if (sc > best || (sc == best && pen < bestPen)) best = sc, bestPen = pen, bdx = dx, bdy = dy;
-    }
+    for (int dy = g - span; dy <= g + span; dy++)
+      for (int dx = -6; dx <= 6; dx++) {
+        int sc = 0;
+        for (int y = 0; y < TH; y++) {
+          const uint8_t *tr = T + y * TW, *fr = F + (y + dy - (g - span)) * FW + dx + 6;
+          for (int x = 0; x < TW; x++) {
+            uint8_t a = tr[x], b = fr[x];
+            if (a == b) sc += a != 0xFF ? 2 : 0;
+            else if (a == 0xFF || b == 0xFF) sc--;
+          }
+        }
+        int pen = abs(dx) + abs(dy);
+        if (sc > best || (sc == best && pen < bestPen)) best = sc, bestPen = pen, bdx = dx, bdy = dy;
+      }
+  };
+  int near = gy < -16 ? -16 : gy > 16 ? 16 : gy;
+  search(near);
+  if (gy != near) search(gy < -48 ? -48 : gy > 48 ? 48 : gy);
 }
 
 // each frame's hat, worked out once: the frame (its species, action and number: another one loaded later may have a
