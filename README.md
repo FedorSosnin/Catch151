@@ -15,11 +15,15 @@
 
 **Catch 151** (until 2.2.0 called PokeKnomiGochi) is a Pokémon game for the **BTT Knomi V2**, the little round screen made for 3D printers, and for your Mac, your Windows PC and your browser. Raise any of the original 151 as it walks through its own pixel world, keep every one you raise in the [Lv 100 Club](#new-the-lv-100-club), take your game to any device with a three-word [save code](#new-save-codes), battle and catch wild Pokémon, climb Knomi Tower, fill your [Pokédex](https://fedorsosnin.github.io/Catch151/sprites/), and play ten mini games by tapping and tilting, the newest Berry Defend, holding a ridge against waves of wild Pokémon, then Pic Snap, a camera on Knomi Island, BerryMatch, a berry-swapping puzzle, Pinball on a round table and a fishing contest off the Beach's pier, with a live [minigame leaderboard](#minigame-leaderboard) for each one's best.
 
-<p align="center"><img src="Catch151/docs/images/v2/berry-defend.gif" width="360" alt="Berry Defend: Charmander walks along the bottom with its back to you, in front of a pile of berries, a dotted line up to the crosshair on the first wild one in its way; EMBER x2, SPECIAL READY! drops in from the top and flies into its button over the lake, now marked x2; a tap sends a row of flames up the whole field"></p>
+<p align="center"><img src="Catch151/docs/images/v2/yard-forest.gif" width="360" alt="The yard from above in the Forest: Pikachu, Eevee, Bulbasaur, Squirtle, Charmander and the visiting Jigglypuff pass a soccer ball round the clearing, under the PLAYING TOGETHER sign and the Party Boost board"></p>
+
+<p align="center"><b>New in 2.4.0: <a href="#new-a-sharper-look-and-the-yard">a sharper look, and the yard</a>.</b> Every picture in the game is drawn on one pixel grid now, sharp on the Knomi and on a computer alike. A friend stands beside yours at home, and the balloons open the yard, where everyone plays ball.</p>
+
+<p align="center"><img src="Catch151/docs/images/v2/berry-defend.gif" width="360" alt="Berry Defend: Charmander walks along the bottom with its back to you, in front of a pile of berries, a dotted line up to the crosshair on the first wild one in its way; EMBER x2, PRESS SPACE! drops in from the top and flies into its button over the lake, now marked x2; a tap sends a row of flames up the whole field"></p>
 
 <p align="center"><b>New in 2.3.4: <a href="#berry-defend">Berry Defend</a>.</b> Wild Pokémon rush out of the tall grass in waves for your berries. Hold the ridge, and save your specials for a pinch.</p>
 
-<p align="center"><img src="Catch151/docs/images/v2/holiday.gif" width="360" alt="The holidays at home: Pikachu in a Santa hat in the Forest by day, with Eevee, Squirtle and a visiting Grimer each in a hat of their own, while snow drifts down over the home"></p>
+<p align="center"><img src="Catch151/docs/images/v2/holiday.gif" width="360" alt="The holidays at home: Pikachu in a Santa hat in the Forest by day, with Eevee beside it in a hat of its own and the balloons counting three friends over, while snow drifts down over the home"></p>
 
 <p align="center"><b>New in 2.3.3: <a href="#new-holiday-fx">Holiday FX</a>.</b> Until 6 January, every Pokémon at home wears a Santa hat and snow drifts down, with Jingle Bells on the Mac, PC and web. Don't want it? Turn off <b>Holiday FX</b> in Settings.</p>
 
@@ -31,7 +35,7 @@
 
 | | |
 |:--:|:--:|
-| <img src="Catch151/docs/images/v2/crt-cave.webp" width="404" alt="Catch 151 for Mac with its CRT screen, in its Poké Ball ring: Moltres flying through the Cave as the ground slides by, with Pikachu visiting"> | <img src="Catch151/docs/images/v2/knomi-on-stand.gif" width="360" alt="Catch 151 on a BTT Knomi V2 in its 3D-printed case, on its magnetic stand on a desk: a Pokémon walking through the Forest"> |
+| <img src="Catch151/docs/images/v2/crt-cave.webp" width="404" alt="Catch 151 for Mac with its CRT screen, in its Poké Ball ring: Moltres flying through the Cave as the ground slides by, with Pikachu visiting beside it"> | <img src="Catch151/docs/images/v2/knomi-on-stand.gif" width="360" alt="Catch 151 on a BTT Knomi V2 in its 3D-printed case, on its magnetic stand on a desk: a Pokémon walking through the Forest"> |
 | **On your computer**<br><sub>Mac, Windows and the browser, with the CRT screen</sub> | **On the Knomi V2**<br><sub>its real round screen, in its own 3D-printed case</sub> |
 
 **No Knomi? [Play it in your browser](https://catch151.3dprintsos.com)** on a computer, phone or tablet, or get the [Mac app](#catch-151-for-mac) or the [Windows app](#catch-151-for-windows).
@@ -52,7 +56,7 @@ The Mac and Windows apps and the browser game, as they open: in the Poké Ball r
 | **Battle wild Pokémon** | **Climb Knomi Tower** |
 | <img src="Catch151/docs/images/v2/crt-island.webp" width="381" alt="Knomi Island with the CRT screen: five zones and the pier out to the tower"> | <img src="Catch151/docs/images/v2/crt-starters.webp" width="381" alt="Choose your starter with the CRT screen: Bulbasaur, Charmander, Squirtle and Pikachu"> |
 | **Travel Knomi Island** | **Choose your partner** |
-| <img src="Catch151/docs/images/v2/crt-picsnap.webp" width="381" alt="Pic Snap with the CRT screen: Pikachu peeks over a log under the Forest's pines while the lens hunts for focus, then the print comes out: GREAT SHOT! +82, its focus and centre, and NEXT SHOT IN 3"> | <img src="Catch151/docs/images/v2/crt-berrymatch.webp" width="381" alt="BerryMatch with the CRT screen: pieces caught and refilled, a Great Ball and an Ultra Ball on the board, moves earned, and Pikachu running in to sit in the top-left corner"> |
+| <img src="Catch151/docs/images/v2/crt-picsnap.webp" width="381" alt="Pic Snap with the CRT screen: Pikachu peeks over a log under the Forest's pines while the lens hunts for focus, then the print comes out: GREAT SHOT! +93, its focus and centre, and NEXT SHOT IN 3"> | <img src="Catch151/docs/images/v2/crt-berrymatch.webp" width="381" alt="BerryMatch with the CRT screen: pieces caught and refilled, a Great Ball and an Ultra Ball on the board, moves earned, and Pikachu running in to sit in the top-left corner"> |
 | **New: Pic Snap** | **BerryMatch** |
 
 ## Minigame Leaderboard
@@ -80,16 +84,16 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 |:--:|:--:|
 | ![Travel slides from Knomi Island out along the pier to Knomi Tower's islet, Mewtwo's shadow hovering over it, and back](Catch151/docs/images/v2/tower-travel.gif) | ![A floor of Knomi Tower: Gengar's Night Shade hits Golem, Golem's Earthquake hits back, Golem faints, both balls' bars fill and the Rock Badge shows](Catch151/docs/images/v2/tower-fight.gif) |
 | **Out along the pier to Knomi Tower** | **A floor won, its badge earned** |
-| ![2F: Kingler's Stomp knocks Charizard out, Kingler drains it, its HP bar climbing, then Who goes first? with Charizard asleep on its dais](Catch151/docs/images/v2/tower-drain.gif) | ![The Legend: Mewtwo's Swift, Blastoise's Hydro Pump, Mewtwo faints, both balls' bars fill, then TOWER MASTER! and the Hall of Fame](Catch151/docs/images/v2/tower-legend.gif) |
+| ![2F: Kingler's Crabhammer knocks Charizard out, Kingler drains it, its HP bar climbing, then Who goes first? with Charizard asleep on its dais](Catch151/docs/images/v2/tower-drain.gif) | ![The Legend: Mewtwo's Swift, Blastoise's Hydro Pump, Mewtwo faints, both balls' bars fill, then TOWER MASTER! and the Hall of Fame](Catch151/docs/images/v2/tower-legend.gif) |
 | **A guardian drains the one it beats** | **Mewtwo, then Tower Master** |
 
 | | | |
 |:--:|:--:|:--:|
-| ![Bulbasaur, Charmander, Squirtle and Pikachu walking toward you; a tap on Pikachu dims the others and asks](Catch151/docs/images/v2/starters.gif) | ![An Ultra Ball thrown at a running Pikachu: it hits, drops to the ground, counts to three and holds](Catch151/docs/images/v2/catch.gif) | ![Charmander evolving into Charmeleon in a burst of light](Catch151/docs/images/v2/evolve.gif) |
+| ![Bulbasaur, Charmander, Squirtle and Pikachu walking toward you; a tap on Pikachu dims the others and asks](Catch151/docs/images/v2/starters.gif) | ![An Ultra Ball thrown at a running Pikachu: it hits, drops to the ground, counts to three and holds](Catch151/docs/images/v2/catch.gif) | ![A tap on EVOLVE! asks Evolve?, then Charmander evolves into Charmeleon in a burst of light](Catch151/docs/images/v2/evolve.gif) |
 | **Choose your starter** | **Throw, drop, one, two, three** | **Evolution** |
-| ![A hold on Pikachu opens a ring of Settings, Medals, Stats and the Pokédex; sliding to Medals opens the trophy room](Catch151/docs/images/v2/radial.gif) | ![The backpack's band slides up out of the bag, its tail pointing into it, and berries drop onto Pikachu, who hops](Catch151/docs/images/v2/feed.gif) | ![Charizard's Pokédex entry, the Pokémon turning round](Catch151/docs/images/v2/pokedex-spin.gif) |
+| ![A hold on Pikachu opens a ring of Stats, the Pokédex, Medals, Sound and Settings; sliding to Medals opens the trophy room](Catch151/docs/images/v2/radial.gif) | ![The backpack's band slides up out of the bag, its tail pointing into it, and berries drop onto Pikachu, who hops](Catch151/docs/images/v2/feed.gif) | ![Charizard's Pokédex entry, the Pokémon turning round](Catch151/docs/images/v2/pokedex-spin.gif) |
 | **Hold it for a menu** | **Berries from the backpack** | **Every entry turns round** |
-| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: only the floor and HP at the top; Charmander steps onto a Candy and a Repel, Got CANDY! and Got REPEL!, the count on its shoulder; a tap on it opens the bag; the Repel draws a ring under it so nobody comes near, then the Candy sends it dashing two tiles a tap with speed lines behind](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over logs and rocks in the forest](Catch151/docs/images/v2/pokerun.gif) |
+| ![PikaSurf: Squirtle surfing down the rushing water beside Pikachu, dodging rocks](Catch151/docs/images/v2/pikasurf.gif) | ![Dungeon Crawler: only the floor and HP at the top; Charmander steps onto a Candy and a Repel, Got CANDY! and Got REPEL!, the count on its shoulder; a tap on it opens the bag; the Repel draws a ring under it so nobody comes near, then the Candy sends it dashing two tiles a tap with speed lines behind](Catch151/docs/images/v2/dungeon.gif) | ![Rock Hopper: Charmander jumping over a mushroom and a bush in the forest](Catch151/docs/images/v2/pokerun.gif) |
 | **PikaSurf** | **Dungeon Crawler's finds** | **Rock Hopper** |
 
 ### Screens
@@ -102,13 +106,13 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 | **Battle wild Pokémon** | **Pick a ball and throw** | **Catch them, 1 to 3 ★** |
 | ![The Pokédex at 16 of 151: a level tag on each one raised, LV12 and LV16 in grey, 100 in gold, each one's stars along the bottom, and a shiny Charizard sparkling](Catch151/docs/images/v2/pokedex.gif) | ![Knomi Island: the round island with five zones, the coast's foam and waves moving](Catch151/docs/images/v2/travel.gif) | ![The Forest's Pokémon: 23 of 41, with Search](Catch151/docs/images/v2/zone.png) |
 | **Fill the Pokédex** | **Travel Knomi Island** | **See what's missing** |
-| ![The games: four cartridges a page on a Game Boy's screen, your gamer tag RED on its label with EDIT, then the arrow turns to page 2, Dungeon Crawler, Reel Fishing, Pinball and BerryMatch, and page 3, Pic Snap and Berry Defend](Catch151/docs/images/v2/games.gif) | ![Rock Hopper's how-to card over the game, PLAYING AS RED with EDIT at its top](Catch151/docs/images/v2/howto.png) | ![Berry Drop's end: the score, Play Again! and the Repel bar](Catch151/docs/images/v2/game-end.png) |
+| ![The games: four cartridges a page on a Game Boy's screen, your gamer tag RED on its label with EDIT, then page 2 slides in, Dungeon Crawler, Reel Fishing, Pinball and BerryMatch, and page 3, Pic Snap and Berry Defend](Catch151/docs/images/v2/games.gif) | ![Rock Hopper's how-to card over the game, PLAYING AS RED with EDIT at its top](Catch151/docs/images/v2/howto.png) | ![Berry Drop's end: the score, Play Again! and the Repel bar](Catch151/docs/images/v2/game-end.png) |
 | **Ten mini games** | **How to play, before each game** | **Play Again!** |
-| ![Who's That Pokémon? The clock counts down, Charizard named right scores +54 in green; on the next, a wrong name turns red, +0, and the answer shows: Beedrill](Catch151/docs/images/v2/quiz.gif) | ![The trophy room: 9 of 26 medals, a gleam sweeping over the ones won](Catch151/docs/images/v2/trophy-room.gif) | ![The shiny medal's card: a golden Pikachu under glass in a spotlight, sparkling, earned](Catch151/docs/images/v2/medal-card.gif) |
+| ![Who's That Pokémon? The clock counts down from 8, Snorlax named right scores +41 in green; on the next, a wrong name, Spearow, turns red, +0, and the answer shows: Zubat](Catch151/docs/images/v2/quiz.gif) | ![The trophy room: 9 of 26 medals, a gleam sweeping over the ones won](Catch151/docs/images/v2/trophy-room.gif) | ![The shiny medal's card: a golden Pikachu under glass in a spotlight, sparkling, earned](Catch151/docs/images/v2/medal-card.gif) |
 | **Who's That Pokémon?** | **The trophy room** | **How to earn each medal** |
 | ![The backpack's band out of the bag: three berries, a candy and a Repel](Catch151/docs/images/v2/backpack.png) | ![Gengar in the bath: drops, bubbles and a rubber duck, then sparkling clean](Catch151/docs/images/v2/bath.gif) | ![A new medal, DEX 10, dropping in on its ribbon over Gengar's home, then away](Catch151/docs/images/v2/medal-banner.gif) |
 | **The backpack** | **Bath time** | **New medals** |
-| ![Pikachu walking with Eevee and Squirtle visiting, and the Party Boost button](Catch151/docs/images/v2/buddies.gif) | ![A buddy's menu over the home: Battle, Trade, Play](Catch151/docs/images/v2/buddy-menu.png) | ![Play together with Pikachu: Volley Ball, Showdown and PikaSurf for two, the Game Boy's power light flickering](Catch151/docs/images/v2/play-together.gif) |
+| ![Pikachu at home with Eevee beside it at full size; the balloons at the right show a red 3 and +2, the others out in the yard](Catch151/docs/images/v2/buddies.gif) | ![A buddy's menu over the home: Battle, Trade, Play](Catch151/docs/images/v2/buddy-menu.png) | ![Play together with Pikachu: Volley Ball, Showdown and PikaSurf for two, the Game Boy's power light flickering](Catch151/docs/images/v2/play-together.gif) |
 | **Buddies visit** | **Battle, trade or play** | **Games for two** |
 | ![The name keyboard, PIKACHU already typed in, opened by a tap on the name at home](Catch151/docs/images/v2/name-keyboard.png) | ![Charizard's page in the Pokédex, gold for a 100: Swap to BLAZE? Back at Lv.100. PIKACHU goes to your Pokédex, Lv.73. YES or BACK](Catch151/docs/images/v2/lv100-swap-ask.png) | ![Settings: the clock, set automatically, the language, the Holiday FX switch, and Start Over](Catch151/docs/images/v2/settings.png) |
 | **Tap its name to rename it** | **Swap to one you raised** | **Settings** |
@@ -131,6 +135,8 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Fill the Pokédex.** All 151, with their shiny forms, each caught with 1 to 3 stars. Every entry turns round to show its Pokémon from all sides. **[View the Pokédex](https://fedorsosnin.github.io/Catch151/sprites/)**: all of them, regular and shiny, in every view.
 
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Play ball in the yard.** New in 2.4.0: **[the yard](#new-a-sharper-look-and-the-yard)**. One friend stands with yours at home, and the balloons open the yard from above, where yours, its buddies and the daily visitor stroll about and pass that place's ball around: a soccer ball in the Forest and the Cave, a beach ball on the Beach, a basketball at the Mansion and a volleyball in the Field. And every picture in the game now sits on one pixel grid.
+
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Guard the berries.** New: **[Berry Defend](#berry-defend)**, the tenth mini game: wild Pokémon rush out of the tall grass in waves for the pile of berries behind yours, while it walks along the bottom and attacks by itself, a dotted line up to the first one in its way. Knock-outs earn a special move that sweeps the whole field; keep up to three for a pinch. Don't let them cross the ridge!
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Dressed for the holidays.** New: **[Holiday FX](#new-holiday-fx)**. Until 6 January, every Pokémon at home wears a Santa hat sized to its head, snow drifts down, and the Mac, PC and web play Jingle Bells by day and a carol at night. One switch in Settings turns it all off.
@@ -151,7 +157,7 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Ten mini games.** Berry Drop, Rock Hopper, PikaSurf, Dungeon Crawler, Who's That Pokémon?, Reel Fishing, Pinball, BerryMatch, Pic Snap and Berry Defend, on cartridges in a Game Boy, four a page, each with its own page and leaderboard. Every one trains your Pokémon's speed, and the end says by how much. **Play Again!** at the end.
 
-<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Buddies.** Knomis, Macs, PCs and browsers on the same Wi-Fi visit each other. Their Pokémon walk beside yours, give it a Party Boost, and battle, trade (even the ones you've raised, levels and all) and play games for two.
+<img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Buddies.** Knomis, Macs, PCs and browsers on the same Wi-Fi visit each other. One stands beside yours, they all play ball in the yard, give it a Party Boost, and battle, trade (even the ones you've raised, levels and all) and play games for two.
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **A trophy room.** All 28 medals as things in one room: badges in a case (Knomi Tower's too), statues, cups, three gold steps for raising a whole evolution line to 100, a golden cartridge for holding a high score, a shiny gem, a gleam sweeping over the ones you've won. Tap a group for its shelf, then a medal for how to earn it.
 
@@ -163,9 +169,33 @@ The Knomi's own 466 × 466 round screen, just as it shows the game. The computer
 
 <img src="Catch151/docs/images/v2/pokeball.png" width="18" alt=""> **Everywhere, in 8 languages.** The Knomi, Mac, Windows and the web, in English, Spanish, French, German, Italian, Portuguese, Japanese and Korean. Updates install themselves, and your Pokémon is kept.
 
+## New: A sharper look, and the yard
+
+<p align="center"><img src="Catch151/docs/images/v2/sharper.png" width="720" alt="The same moment at home on 2.3.4 and on 2.4.0, Pikachu at 10 AM with Eevee visiting: on 2.4.0 everything is drawn with the same size of pixel, Pikachu is bigger, Eevee stands beside it at full size and the balloons sit lower on the right"><br><sub>The same moment on 2.3.4 (left) and 2.4.0 (right)</sub></p>
+
+**Every picture on one pixel grid.** Until 2.4.0 things were drawn with pixels of different sizes: the text 2 wide, the scenery 3 or 4, and each Pokémon 2 to 5 depending on its species. Small things looked sharp, big ones blocky, nothing quite matched, and on the Knomi the odd sizes fell between its own pixels and blurred. Now every Pokémon, scene and picture is drawn with the same big pixels, and the text, bars, boxes and buttons on a grid of half that size: every screen and every game, on the Knomi, the Mac, Windows and the web. Most Pokémon changed size a little. The small ones grew, and the biggest, like Gyarados, Onix and the legendary birds, stay big but stand lower, their lower part behind the icons. The need bars' letters stand upright.
+
+**The yard.** With buddies or the daily visitor around, one of them stands with yours at full size, on its left, and the Party Boost balloons sit on the hill to the right of yours, with a red number when more than one friend is here. Tap them for the yard, seen from above, in the place yours lives. Everyone strolls about and plays with that place's ball: one runs to it and passes, the one it's meant for steps into space, and everyone gets a turn. The [Party Boost](#party-boost) hangs on a board under the **PLAYING TOGETHER** sign. Tap anyone in the yard for their stats, and from a buddy's, swipe on to Battle, Trade and Play.
+
+| | | | | |
+|:--:|:--:|:--:|:--:|:--:|
+| ![The yard from above in the Forest: Pikachu, Eevee, Bulbasaur, Squirtle, Charmander and the visiting Jigglypuff pass a soccer ball round the clearing, under the PLAYING TOGETHER sign and the Party Boost board](Catch151/docs/images/v2/yard-forest.gif) | ![The Beach's yard: Squirtle, Pikachu, Psyduck, Slowpoke, Eevee and the visiting Staryu play with a beach ball by a striped towel, the sea below](Catch151/docs/images/v2/yard-beach.gif) | ![The Cave's yard: Clefairy, Geodude, Pikachu, Jigglypuff, Charmander and the visiting Machop kick a soccer ball among the crystals](Catch151/docs/images/v2/yard-cave.gif) | ![The Mansion's yard at night: Abra, Pikachu, Drowzee, Eevee, Jigglypuff and the visiting Magnemite bounce a basketball in front of the Mansion](Catch151/docs/images/v2/yard-mansion.gif) | ![The Field's yard: Eevee, Pikachu, Bulbasaur, Charmander, Pidgey and the visiting Ponyta pass a volleyball by the red-roofed house and the pond](Catch151/docs/images/v2/yard-field.gif) |
+| **Forest**<br><sub>a soccer ball</sub> | **Beach**<br><sub>a beach ball</sub> | **Cave**<br><sub>a soccer ball</sub> | **Mansion**<br><sub>a basketball</sub> | **Field**<br><sub>a volleyball</sub> |
+
+| | | |
+|:--:|:--:|:--:|
+| ![Pikachu at home with Eevee beside it at full size; the balloons at the right show a red 3 and +2, the others out in the yard](Catch151/docs/images/v2/buddies.gif) | ![The yard in the Forest from above: Pikachu with Eevee, Squirtle, Charizard and the visiting Magikarp round a soccer ball, under PLAYING TOGETHER and a green board reading ENERGY DRAIN -25%, which turns to ATK DEF SPD +2](Catch151/docs/images/v2/party-boost.png) | ![Berry Defend's leaderboard page in the Games menu: HI-SCORE and WAVE, KLTZ at wave 31 with 55,160 and PIKACHU, 3DPS at wave 19 and TESS at wave 18](Catch151/docs/images/v2/berry-defend-board.png) |
+| **One friend beside yours** | **The Party Boost, on the yard's board** | **Berry Defend's best waves** |
+
+**Also new in 2.4.0:**
+
+- **Berry Defend's leaderboard shows the wave each best reached.** On its page in the Games menu, each of the best three has a little wave mark and its wave between the gamer tag and the score, and the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) says which Pokémon and which wave. A best from before 2.4.0 gets its wave when it's beaten.
+- **The Games menu** has a small gap between its rows of cartridges, and the Game Boy's D-pad and buttons are gone.
+- **Holiday hats stay on through a big hop.** When Pikachu, and most others, hopped, the Santa hat stopped short and covered its eyes.
+
 ## New: Holiday FX
 
-<p align="center"><img src="Catch151/docs/images/v2/holiday-night.gif" width="360" alt="A holiday night in the Field: Charmander in a Santa hat, its tail flame lit, with Bulbasaur and Jigglypuff visiting in theirs, the house on the hill and snow falling"></p>
+<p align="center"><img src="Catch151/docs/images/v2/holiday-night.gif" width="360" alt="A holiday night in the Field: Charmander in a Santa hat, its tail flame lit, with Bulbasaur beside it in its own and the balloons counting two friends over, the house on the hill and snow falling"></p>
 
 From 1 December to 6 January, every Pokémon on the home screen wears a Santa hat: yours, your buddies' and the daily visitor. Each hat is sized to its Pokémon's head and stays on as it walks, hops, eats and sleeps. Doduo and Dodrio wear theirs on one head, and Exeggcute on one egg. Snowflakes drift down over the home, behind the bars and icons, by day and by night.
 
@@ -218,22 +248,22 @@ No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny
 | **At 3 days, the message** | **Keep raising, or pick new** | **Send, in the first 3 days** |
 | ![Choose your Pokémon: the ones that wait first, with their level tags, Bulbasaur LV12, Venusaur 100, Charmander LV16, a shiny Charizard 100, Blastoise 100, Pikachu LV23, Gengar 100, Dragonite 100 and Eevee LV31](Catch151/docs/images/v2/lv100-pick.png) | ![Charizard's page: a gold board for a 100, the regular form with three stars and the shiny one at 100 with SWAP](Catch151/docs/images/v2/lv100-board.png) | ![A raise: Pikachu is caught into a Poké Ball on the beach, then a new ball from the left opens and Squirtle starts at Lv 1](Catch151/docs/images/v2/lv100-raise.gif) |
 | **The ones that wait come first** | **A gold board for a 100** | **Raise a new one** |
-| ![The LV 100 CLUB, 7: Venusaur, a shiny Charizard, Blastoise, Gengar, Lapras, Snorlax and Dragonite](Catch151/docs/images/v2/lv100-club.png) | ![Gengar's champion card: GENGAR Lv.100, three stars, ATK 66, DEF 43 and SPD 83, and SWAP](Catch151/docs/images/v2/lv100-champion.png) | ![Evolve PIKACHU? Your Lv.100 RAICHU will be replaced. EVOLVE or BACK](Catch151/docs/images/v2/lv100-evolve-warning.png) |
+| ![The LV 100 CLUB, 7: Venusaur, a shiny Charizard, Blastoise, Gengar, Lapras, Snorlax and Dragonite](Catch151/docs/images/v2/lv100-club.png) | ![Gengar's champion card: GENGAR Lv.100, two stars, ATK 74, DEF 34 and SPD 87, and SWAP](Catch151/docs/images/v2/lv100-champion.png) | ![Evolve PIKACHU? Your Lv.100 RAICHU will be replaced. EVOLVE or BACK](Catch151/docs/images/v2/lv100-evolve-warning.png) |
 | **The Lv 100 Club** | **A champion's card** | **Evolving into one that waits** |
 
 How it all works: [Lv 100 Club](Catch151/docs/HOW_IT_WORKS.md) and, for the details of how it's kept, [CHAMPIONS.md](Catch151/docs/CHAMPIONS.md).
 
 ## Berry Defend
 
-<p align="center"><img src="Catch151/docs/images/v2/rushdefend.gif" alt="Berry Defend at wave 8: Pikachu walks along the bottom in front of the berries while Kakuna, Rattata, Zubat and a big one with its HP bar come down between the sandstone hill and the lake, a dotted line up to the crosshair on the first in its way; lightning comes down on every wild one, RATTATA GOT PAST! takes a heart and some berries, WAVE 8 CLEAR!, then THUNDERSHOCK drops in from the top and flies into its button over the lake, and a tap brings the lightning down again" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/rushdefend.gif" alt="Berry Defend at wave 8: Pikachu walks along the bottom in front of the berries while a big Magmar with its HP bar leads the wild ones down between the sandstone hill and the lake, a dotted line up to the crosshair on the first in its way; lightning comes down on them, WAVE 8 CLEAR!, a wild one gets past and takes a heart, then THUNDERSHOCK drops in and flies into its button over the lake, and a tap brings the lightning down on every wild one" width="360"></p>
 
 The newest mini game, the tenth cartridge, beside Pic Snap on the Game Boy's third page. Wild Pokémon rush out of the tall grass in waves and walk down the field, between a sandstone hill and a lake, toward a low ridge near the bottom, and the pile of berries behind it they're after. Your Pokémon walks along the bottom with its back to you (tilt, hold a finger to one side, or use the arrow keys) and attacks by itself, twice a second: a dotted line in its type's colour up to a crosshair on the first one in its way, anywhere on the field, your move's own flames, water or sparks flying up it. Each wave brings more, a little faster: evolved ones that take two hits, and every fourth wave a big one, Snorlax, Onix or Gyarados, with an HP bar of its own. Each one that crosses the ridge takes one of your three hearts, and a third of the berries; its name tells you who: RATTATA GOT PAST!
 
 Knock-outs fill a bar over the lake with its move's name on it. Full, its name drops in from the top with a fanfare and flies down into that move's button, as in a battle (specials stack, up to three, to save for a pinch): tap it (or press the Knomi's button, or Space) and your Pokémon's strongest move sweeps the whole field. A super-effective hit does double, and nothing does less, so every Pokémon can do well; the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) shows which Pokémon each best was made with. It gets really hard at about two minutes: from wave 10 you need your specials, and after wave 12 the waves stop growing, so a sharp player can keep going. On the Mac, Windows and the web it has a galloping march of its own ([▶&nbsp;Berry Defend](https://fedorsosnin.github.io/Catch151/music/#berry-defend)), a little faster each wave.
 
-<p align="center"><img src="Catch151/docs/images/v2/rushdefend-end.png" width="300" alt="The end: WAVE 20, 13940, NEW RECORD!, So much fun!, SPD TRAINING +18, Play Again! and the Repel bar"></p>
+<p align="center"><img src="Catch151/docs/images/v2/rushdefend-end.png" width="300" alt="The end: WAVE 16, 9675, NEW RECORD!, So much fun!, SPD TRAINING +12, Play Again! and the Repel bar"></p>
 
-How it all works: [Berry Defend](Catch151/docs/HOW_IT_WORKS.md#berry-defend).
+Its page in the Games menu and the [leaderboard](#minigame-leaderboard) show the Pokémon and the wave each best was made with (since 2.4.0). How it all works: [Berry Defend](Catch151/docs/HOW_IT_WORKS.md#berry-defend).
 
 **Also new in 2.3.4:**
 
@@ -241,19 +271,19 @@ How it all works: [Berry Defend](Catch151/docs/HOW_IT_WORKS.md#berry-defend).
 
 ## Pic Snap
 
-<p align="center"><img src="Catch151/docs/images/v2/picsnap.gif" alt="Pic Snap: Pikachu peeks over a log under the Forest's pines while the lens hunts for focus; the photo comes out as a print, GREAT SHOT! +82; then Gastly peers out of the Mansion's lit window, and its print, NICE SHOT! +72, counts down: NEXT SHOT IN 3" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/picsnap.gif" alt="Pic Snap: Pikachu peeks over a log under the Forest's pines while the lens hunts for focus; the photo comes out as a print, GREAT SHOT! +94; then Gastly peers out of the Mansion's lit window, and its print, NICE SHOT! +72, counts down: NEXT SHOT IN 3" width="360"></p>
 
 The ninth cartridge, on the Game Boy's third page: a camera on Knomi Island. There are ten places, two in each zone (the Forest's tall grass and pines, the Beach's shore and waves, the Cave's crystals and a ledge, the Mansion's graveyard and lit window, the Field's sky and its flowers at sunset), and in each a wild Pokémon of that zone shows up: out of the grass, the sea or the dark, from behind a log or a rock, or down from the sky. It stays a few seconds, looking about, hopping and taking a few steps, while the camera drifts and its lens hunts for focus, sweeping from what's close through the Pokémon to what's far off. Tap anywhere (or click, or press Space) to snap.
 
 Each photo scores up to 50 points for focus and 50 for the Pokémon in the middle, and comes out as a print with its points, counting down the seconds to the next photo so you're ready for it. On the Mac, Windows and the web it has a song of its own, a race for the shot ([▶&nbsp;Pic Snap](https://fedorsosnin.github.io/Catch151/music/#pic-snap)). A roll is ten photos, 1,000 points at best, and ends with all ten as small prints round your score. Your best roll is kept and goes on the [leaderboard](https://fedorsosnin.github.io/Catch151/leaderboard/) with your gamer tag, and like every mini game it gives your Pokémon joy and speed training.
 
-<p align="center"><img src="Catch151/docs/images/v2/picsnap-end.png" width="300" alt="A roll's end: 830, NEW RECORD!, So much fun!, SPD TRAINING +4, Play Again! and the Repel bar, with the ten prints round it"></p>
+<p align="center"><img src="Catch151/docs/images/v2/picsnap-end.png" width="300" alt="A roll's end: 825, NEW RECORD!, So much fun!, SPD TRAINING +4, Play Again! and the Repel bar, with the ten prints round it"></p>
 
 How it all works: [Pic Snap](Catch151/docs/HOW_IT_WORKS.md#pic-snap).
 
 ## BerryMatch
 
-<p align="center"><img src="Catch151/docs/images/v2/berrymatch.gif" alt="BerryMatch on the lawn: pieces caught and refilled, a chain worth more, a Great Ball and an Ultra Ball made, moves earned, and Pikachu running off one corner and in at another" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/berrymatch.gif" alt="BerryMatch on the lawn: pieces caught and refilled, chains worth more, an Ultra Ball made and set off in a gold ring, moves earned, and Pikachu running off one corner and in at another" width="360"></p>
 
 The eighth mini game, on the Game Boy's second page: a match-3 on the game's own Razz, Oran and Pinap Berries and Rare Candies, as big and sharp as in the backpack, on a five by five board with its corners cut so it sits round on the screen. Tap a piece, then one next to it, and they swap; three or more of a kind in a row or a column are caught, the pieces above fall and new ones drop in from the top, and whatever lines up as they land is caught too, each step of a chain worth more. A swap that lines nothing up swaps back, and a tap that just misses the piece you meant still swaps it. Four in a line leave a **Great Ball** (it catches its row and column), an L or a T an **Ultra Ball** (everything two steps around it), five in a line a **Master Ball** (the whole board): swap one with any piece next to it to set it off, and one caught in another's blast goes off too.
 
@@ -261,14 +291,14 @@ A game starts with twenty moves, and playing well earns more: a Great Ball made 
 
 | | | |
 |:--:|:--:|:--:|
-| ![Four Pinap Berries lined up make a Great Ball and +1 move; a Great Ball swapped sends beams along its row and column; an Ultra Ball goes off in a gold ring and sets off the other Great Ball; a Master Ball catches the whole board](Catch151/docs/images/v2/berrymatch-balls.gif) | ![Close up on the bottom of the board: Pikachu runs in to the corner, waits, hops, and runs off](Catch151/docs/images/v2/berrymatch-pet.gif) | ![A game's end: 760, NEW RECORD!, Play Again! and the Repel bar](Catch151/docs/images/v2/berrymatch-end.png) |
+| ![Four Pinap Berries lined up make a Great Ball and +1 move; a Great Ball swapped sends beams along its row and column; an Ultra Ball goes off in a gold ring and sets off the other Great Ball; a Master Ball catches the whole board](Catch151/docs/images/v2/berrymatch-balls.gif) | ![Close up on the bottom of the board: Pikachu waits in one corner, runs off, and runs in to the other](Catch151/docs/images/v2/berrymatch-pet.gif) | ![A game's end: 1250, NEW RECORD!, SPD TRAINING +1, Play Again! and the Repel bar](Catch151/docs/images/v2/berrymatch-end.png) |
 | **Great, Ultra and Master Balls** | **Your Pokémon plays along** | **Beat your record** |
 
 How it all works: [BerryMatch](Catch151/docs/HOW_IT_WORKS.md#berrymatch).
 
 ## Pinball
 
-<p align="center"><img src="Catch151/docs/images/v2/pinball.gif" alt="Pinball on the meadow table: the ball rolls into the tall grass with a !, a wild Butterfree jumps out into the ring in the middle, Diglett pops up between the bumpers and is hit, Squirtle's Bite lands on Butterfree with each hit of the ball, a shot goes up the ramp, and Butterfree is knocked out: YOU WON! +500" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/pinball.gif" alt="Pinball on the meadow table: the ball rolls into the tall grass with a !, a wild Snorlax jumps out into the ring in the middle, Squirtle's Bite lands on it with each hit of the ball, Diglett evolves into Dugtrio and is hit, Snorlax is knocked out: YOU WON! +500, and a shot goes up the ramp" width="360"></p>
 
 The seventh cartridge, on the Game Boy's second page: pinball on a round table, the round screen itself, its rim the wall. Hold the left or right half of the screen to raise that flipper (the Knomi's button raises both; on a computer the left and right arrows, and Space for both). Shoot the ramp up the left into the top corner, arrows chasing up it, and the ball comes back down a wire rail to your left flipper (+250). Send it round the orbit under the wire to light the six berries: light them all and every point after counts double (the next six, triple). Hit all three bumpers, a Poké Ball, a Great Ball and an Ultra Ball, and Diglett pops out of its hole between them: hit it before it ducks back down (+1000). Beat it twice and the next one evolves into Dugtrio, three heads to hit (+1000 each, +2000 more for all three). Roll the ball into the tall grass by the right wall, where something is always rustling, and a wild forest or field Pokémon of about your level jumps out into the ring in the middle of the table. Every hit of the ball on it is your Pokémon's own move, with its real damage and type matchups (+50), its HP over it and 20 seconds on the gold ring to knock it out (+500). Three balls, and the best score is kept.
 
@@ -276,16 +306,16 @@ Each game deals one of two tables at random, a night-blue one on a chrome rim, w
 
 | | | |
 |:--:|:--:|:--:|
-| ![Two shots up the ramp, RAMP! +250 each, the ball rolling back down the wire rail on the left](Catch151/docs/images/v2/pinball-ramp.gif) | ![The ball goes into the tall grass with a !, and a wild Butterfree jumps out into the ring: WILD BUTTERFREE!](Catch151/docs/images/v2/pinball-wild.gif) | ![The ball hits Butterfree in the ring: it flashes, SQUIRTLE: BITE!, its HP bar drops, +50](Catch151/docs/images/v2/pinball-hit.gif) |
+| ![Two shots up the ramp, RAMP! +250 each, the ball rolling back down the wire rail on the left](Catch151/docs/images/v2/pinball-ramp.gif) | ![The ball goes into the tall grass with a !, and a wild Snorlax jumps out into the ring: WILD SNORLAX!](Catch151/docs/images/v2/pinball-wild.gif) | ![The ball hits Snorlax in the ring: it flashes, SQUIRTLE: BITE!, its HP bar drops, +50](Catch151/docs/images/v2/pinball-hit.gif) |
 | **Up the ramp** | **Into the grass, out comes a wild one** | **Every hit is your move** |
-| ![Diglett, beaten twice, comes up again and evolves: it blinks white between Diglett and Dugtrio, EVOLVING!, then HIT DUGTRIO!, three gold dots under it for its heads, and the ball knocks one down for +1000](Catch151/docs/images/v2/pinball-dugtrio.gif) | ![Butterfree knocked out in the ring: YOU WON! +500](Catch151/docs/images/v2/pinball-won.gif) | ![The night table, night-blue on a chrome rim, where the grass is a cave: the ball rolls into its mouth with a !, and a wild Cubone jumps out into the ring](Catch151/docs/images/v2/pinball-night.gif) |
+| ![Diglett evolves: it blinks white between Diglett and Dugtrio, EVOLVING!, then HIT DUGTRIO!, three gold dots under it for its heads, and the ball knocks them down for +1000](Catch151/docs/images/v2/pinball-dugtrio.gif) | ![Snorlax knocked out in the ring: YOU WON! +500](Catch151/docs/images/v2/pinball-won.gif) | ![The night table, night-blue on a chrome rim, where the grass is a cave: the ball rolls into its mouth with a !, and a wild Moltres flies out into the ring](Catch151/docs/images/v2/pinball-night.gif) |
 | **Diglett evolves into Dugtrio** | **Knock it out in time** | **At night, a cave** |
 
 How it all works: [Pinball](Catch151/docs/HOW_IT_WORKS.md#pinball).
 
 ## Reel Fishing
 
-<p align="center"><img src="Catch151/docs/images/v2/fishing.gif" alt="One cast of Reel Fishing: the float flies out, dips at two nibbles and goes under with a !, the Tentacool is reeled in to its beat with the LINE bar's white needle on the right, leaps out and is weighed on the gold gauge on the left: 42.3 kg" width="360"></p>
+<p align="center"><img src="Catch151/docs/images/v2/fishing.gif" alt="One cast of Reel Fishing: the float flies out, dips at nibbles and goes under with a !, the Horsea is reeled in to its quick taps with the LINE bar's white needle on the right, leaps out and is weighed on the gold gauge on the left: 20.7 lb, A BIG ONE FOR A HORSEA!" width="360"></p>
 
 The sixth cartridge on the Game Boy, and a fishing contest: five casts off the end of the pier at the Beach, the rod in your hands. The water holds the Beach's Pokémon as shadows, small ones near the pier and heavy ones out in the deep, and the bigger the shadow, the heavier the fish. Tap the water by the one you want, wait out the nibbles and strike when the float goes under. Then reel it in by tapping to its beat: each weight has its own pace, quick for the small ones and slow and steady for the heavy ones, and the **LINE** bar on the right shows the line's strain, its white needle rising with every tap and sinking as the fish pulls. Keep it in the green: too fast and the line snaps, too slow and the fish slips off. Every fish is weighed, a gold gauge on the left filling to its weight and saying how big it is for one of its kind, then it goes back in the water. Five casts add up to your score, against bronze, silver and gold lines at 110, 331 and 661 lb, and one giant swims in every game, Gyarados or Lapras, the hardest fish of all to land.
 
@@ -293,9 +323,9 @@ It all shows on the screen, so it plays as well on the Knomi, which has no speak
 
 | | | |
 |:--:|:--:|:--:|
-| ![Tap the water: the casts along the top, 248.1 kg so far, the giant's big shadow in the deep, and the float flying out](Catch151/docs/images/v2/fishing-cast.gif) | ![Two nibbles dip the float, then the bite: pulled under, a !, the screen's edge glowing, TAP! and the strike](Catch151/docs/images/v2/fishing-bite.gif) | ![Reeling a Seel in: its shadow swelling on every beat, the LINE bar's needle jumping up with each tap and sinking back](Catch151/docs/images/v2/fishing-reel.gif) |
+| ![Tap the water: the casts along the top, 343.9 lb so far, the giant's big shadow in the deep, and the float flying out](Catch151/docs/images/v2/fishing-cast.gif) | ![Nibbles dip the float, then the bite: pulled under, a !, the screen's edge glowing, TAP! and the strike: QUICK TAPS!](Catch151/docs/images/v2/fishing-bite.gif) | ![Reeling a Golduck in: its shadow swelling on every beat, the LINE bar's needle jumping up with each tap and sinking back](Catch151/docs/images/v2/fishing-reel.gif) |
 | **Pick a fish by its shadow** | **Strike when the float goes under** | **Reel it in to its beat** |
-| ![The giant on the line, SLOW AND STEADY: a huge shadow, a slow beat and a narrow green high on the LINE bar](Catch151/docs/images/v2/fishing-giant.gif) | ![SEEL! leaps out, then the weigh-in: the gold gauge on the left fills, 96.5 kg, A BIG ONE FOR A SEEL!, BACK IN IT GOES!](Catch151/docs/images/v2/fishing-weigh.gif) | ![The end: 439.3 kg from five fish, the bronze, silver and gold line, GOLD! NEW RECORD! and Play Again!](Catch151/docs/images/v2/fishing-end.png) |
+| ![The giant on the line, SLOW AND STEADY: a huge shadow, a slow beat and a narrow green high on the LINE bar](Catch151/docs/images/v2/fishing-giant.gif) | ![LAPRAS! leaps out, THE BIG ONE!, then the weigh-in: the gold gauge on the left fills, 556.7 lb, A BIG ONE FOR A LAPRAS! YOUR BIGGEST EVER!, BACK IN IT GOES!](Catch151/docs/images/v2/fishing-weigh.gif) | ![The end: 1013.5 lb from five fish, the bronze, silver and gold line, GOLD! NEW RECORD! and Play Again!](Catch151/docs/images/v2/fishing-end.png) |
 | **A giant in every game** | **Weighed, then let go** | **Bronze, silver or gold** |
 
 How it all works: [Reel Fishing](Catch151/docs/HOW_IT_WORKS.md#reel-fishing).
@@ -521,7 +551,7 @@ Tap the **handheld** icon, on the left, for the mini games: cartridges on a Game
 
 ### Buddies
 
-If another Catch 151 joins the same Wi-Fi network, its Pokémon comes over and walks beside yours, and a round Party Boost button (two balloons and **+2**) appears in the sky to the right of yours. Up to 4 buddies can visit at once. Whenever buddies or a daily visitor are around, yours stands in the middle and a size bigger than the rest, so you can always tell which one is yours, even among Pokémon of the same species; the others stand at the sides. Tap a buddy's Pokémon to open the buddy menu for it, and swipe left or right there to switch buddies. Having a buddy earns the **First buddy** medal, and a full party of 5 Pokémon on screen earns **Party of 5**.
+If another Catch 151 joins the same Wi-Fi network, its Pokémon comes over. Up to 4 buddies can visit at once, and the daily visitor stays with them. At home, one of them stands with yours at full size, on its left: the first buddy, or the visitor when no buddy is here. The Party Boost balloons sit on the hill to the right of yours, with a red number when more than one friend is around; tap them for the yard, where everyone is (see [the yard](#new-a-sharper-look-and-the-yard)). Tap the buddy beside yours to open the buddy menu for it, and swipe left or right there to switch buddies. Having a buddy earns the **First buddy** medal, and four buddies at once, a party of 5 with yours, earns **Party of 5**.
 
 - **Battle:** a friendly match where each of you picks your own moves. It makes your Pokémon happy, with no training gained and no energy lost.
 - **Trade:** each of you picks a Pokémon from your Pokédex, and a green dot marks ones your buddy doesn't have yet. Once you both confirm, you swap: the one you gave leaves your Pokédex. A shiny is its own square, so you can trade it and keep the regular one. One you raised goes with its level, training, stars and nickname, and waits in your buddy's Pokédex at its level (both devices need 2.3.3 or newer); if your buddy has already raised that form, the trade can't go ahead: **You raised one already**. Your own partner can't be traded, so with only one Pokémon, Trade is greyed out. Changed your mind? The **✕** backs out at any point before the swap, and nothing changes hands.
@@ -537,17 +567,17 @@ Your Pokémon does better with company. While at least one buddy or the daily vi
 - **Energy drains a quarter slower.**
 - **+2 ATK, DEF and SPD** in wild battles and Dungeon Crawler.
 
-It's the same boost however many friends are around. Tap the Party Boost button to see who's here and what you get. Tap a friend there to see its stats: level, HP, ATK, DEF and SPD, and a buddy's Pokédex count. Swipe from there to a buddy's Battle, Trade and Play menu, and the ✕ goes back to Party Boost. Tapping a buddy's Pokémon on the main screen still opens its menu first, with its stats a swipe away. While the boost is on, the Battle Stats page shows each stat with its **+2**. Battles between buddies don't use it, since both sides would have it.
+It's the same boost however many friends are around. Tap the balloons for the yard: everyone who's here, playing ball, and the boost on a board under the **PLAYING TOGETHER** sign. Tap a friend there to see its stats: level, HP, ATK, DEF and SPD, and a buddy's Pokédex count. Swipe from there to a buddy's Battle, Trade and Play menu, and the ✕ goes back to the yard. Tapping the buddy beside yours on the main screen opens its menu first, with its stats a swipe away. While the boost is on, the Battle Stats page shows each stat with its **+2**. Battles between buddies don't use it, since both sides would have it.
 
-| ![The Party Boost screen: Eevee and Squirtle visiting, energy drain -25% and ATK DEF SPD +2](Catch151/docs/images/v2/party-boost.png) | ![A buddy's Pikachu: its level, HP, ATK, DEF and SPD and its Pokédex, with Battle, Trade and Play a page on](Catch151/docs/images/v2/friend-stats.png) | ![The visitor's stats: a Magikarp, the candy it brought and its 60 minutes](Catch151/docs/images/v2/visitor-stats.png) |
+| ![The yard in the Forest from above: Pikachu with Eevee, Squirtle, Charizard and the visiting Magikarp round a soccer ball, under PLAYING TOGETHER and a green board reading ENERGY DRAIN -25%, which turns to ATK DEF SPD +2](Catch151/docs/images/v2/party-boost.png) | ![A buddy's Pikachu: its level, HP, ATK, DEF and SPD and its Pokédex, with Battle, Trade and Play a page on](Catch151/docs/images/v2/friend-stats.png) | ![The visitor's stats: a Magikarp, the candy it brought and its 60 minutes](Catch151/docs/images/v2/visitor-stats.png) |
 |:---:|:---:|:---:|
-| **Who's here, and the boost** | **A buddy's stats, then swipe to play** | **The visitor, and its candy** |
+| **The yard, and the boost** | **A buddy's stats, then swipe to play** | **The visitor, and its candy** |
 
 To find each other, Catch 151 games share their Pokémon's species, level and nickname and their Pokédex with other devices on the same network. Buddies work between Knomis, the Mac and Windows apps and the browser version, in any mix.
 
 ### Daily visitor
 
-Once a day, a wild Pokémon drops by with a candy, a third one for that day, and stays for an hour. It joins any buddies in the row, counts for the Party Boost, and shows how many minutes it has left on the Party Boost screen. It only arrives while yours is awake, but once it's here it stays its hour, even if yours goes to sleep. It remembers its time even if the Knomi is unplugged. When its hour is up, it says goodbye and cheers yours up.
+Once a day, a wild Pokémon drops by with a candy, a third one for that day, and stays for an hour. It walks in from the left and stands beside yours when no buddy is here, plays in the yard with the rest, counts for the Party Boost, and shows how many minutes it has left when you tap it. It only arrives while yours is awake, but once it's here it stays its hour, even if yours goes to sleep. It remembers its time even if the Knomi is unplugged. When its hour is up, it says goodbye and cheers yours up.
 
 ### Wi-Fi and the clock
 
@@ -569,7 +599,7 @@ Once it's on Wi-Fi, the Knomi looks for a new version two minutes after it start
 
 The version you have is on **About**, the last page of **Settings**, under the 3D Print SOS coin (tap it and it spins):
 
-<p align="center"><img src="Catch151/docs/images/v2/about.gif" alt="The About page: the 3D Print SOS coin spins twice and lands with a gold gleam, over the Catch 151 logo, v2.2.5, and the GitHub and YouTube buttons" width="240"></p>
+<p align="center"><img src="Catch151/docs/images/v2/about.gif" alt="The About page: the 3D Print SOS coin spins twice and lands with a gold gleam, over the Catch 151 logo, v2.4.0, and the GitHub and YouTube buttons" width="240"></p>
 
 On version 1.30 or older, **Update** could fail while buddies were connected through the internet relay: the two secure connections didn't fit in memory together. If yours says "Update failed", install 1.31 or newer once with the [web installer](https://fedorsosnin.github.io/Catch151/) and a USB cable, without ticking "Erase device". It keeps your Pokémon, and from then on updates over Wi-Fi work.
 

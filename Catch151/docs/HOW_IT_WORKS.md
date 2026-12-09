@@ -249,16 +249,16 @@ Each kind of training stops at 100. Hold your Pokémon and tap **Stats** for the
 
 ## Party Boost
 
-While at least one buddy or the daily visitor is on your screen:
+While at least one buddy or the daily visitor is around:
 
 | Boost | |
 |---|---|
 | ⚡ **Energy drain** | A quarter less: it drops three minutes in four instead of every minute (overweight too) |
 | 💪 **ATK, DEF, SPD** | +2 each in wild battles and Dungeon Crawler (not in battles between buddies) |
 
-It's the same with one friend or five, so extra devices don't stack it. Tap the round Party Boost button (two balloons and **+2**, to the right of your Pokémon) for the list of who's here. Tap a friend for its stats (level, HP, ATK, DEF, SPD, and a buddy's Pokédex count), then swipe to a buddy's Battle, Trade and Play menu. The ✕ goes back to the list.
+It's the same with one friend or five, so extra devices don't stack it. At home one friend stands with yours, at full size on its left (the first buddy, or the visitor with no buddy here). Tap the Party Boost balloons, on the hill to the right of your Pokémon (with a red number when more than one friend is around), for the yard: everyone who's here, seen from above in the place yours lives, playing with its ball (a soccer ball in the Forest and the Cave, a beach ball on the Beach, a basketball at the Mansion, a volleyball in the Field), and the boost on a board under the **PLAYING TOGETHER** sign. Every 4 to 8 seconds the one nearest the ball runs to it and passes it, four to seven times, to whoever has had it least, who steps into space first; then it lies where it stopped. Tap a friend for its stats (level, HP, ATK, DEF, SPD, and a buddy's Pokédex count), then swipe to a buddy's Battle, Trade and Play menu. The ✕ goes back to the yard.
 
-The **daily visitor** brings a candy (a third one that day) and stays 60 minutes. It only arrives while yours is awake, but once it's there it stays even if yours goes to sleep, its minutes still running. It steps out while four buddies fill the row and comes back the same day, and its time survives a restart. Leftover minutes end at midnight. Tap it to see its stats.
+The **daily visitor** brings a candy (a third one that day) and stays 60 minutes. It only arrives while yours is awake, but once it's there it stays even if yours goes to sleep, its minutes still running. It stays with four buddies too (before 2.4.0 the fourth sent it out), and its time survives a restart. Leftover minutes end at midnight. Tap it to see its stats.
 
 ## Items
 
