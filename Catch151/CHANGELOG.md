@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.1] - 2026-12-09
+
+- **Friends take turns beside yours at home** (every device). With more than one buddy or the daily visitor around, the one standing beside yours changes every 3 minutes: it walks off to the left and the next walks in, in the yard's order, the buddies first and then the visitor. Before, it was always the first buddy, so a few devices together all showed the same one. Everyone is still in the yard behind the balloons, and a tap on the one at home opens its page as before.
+
 ## [2.4.0] - 2026-12-09
 
 - **A sharper look: every picture on one pixel grid** (every device). Until now things were drawn with pixels of different sizes: the text at 2, the scenery at 3 or 4, and each Pokémon at 2 to 5 depending on its species, so small things looked sharp, big ones blocky, and nothing quite matched; on the Knomi, the 3x and 5x pixels fell between its own and blurred. Now the world, every Pokémon, scene and picture, is drawn with the same big pixels, and the text, bars, boxes and buttons on a grid of half that size, on every screen and in every game. Most Pokémon change size a little: the small ones grow (Pikachu among them), and the biggest stay big but stand lower, so Gyarados, Onix and the legendary birds fit on the home and in battles, their lower part behind the icons. The need bars' letters stand upright. On a computer, the bars and the few other things that were drawn smooth are pixels like the rest.
