@@ -693,6 +693,15 @@ int16_t gPmdCeil = -1;       // how high a Pokemon may reach where it is drawn n
 bool gPmdCeilMid = false;    // ...by its usual frame height, not its tallest (the wild one in a battle)
 int partyOthers();           // (the balloons' count, menus_v2.h)
 int partyAtHome();           // (who stands at home with yours, starter_v2.h)
+int8_t homeWho = -2;         // the friend beside yours at home: a buddy's slot, -1 the visitor, -2 nobody (homeTick)
+uint8_t homePhase = 0;       // HOME_STAY, HOME_OUT (walking off for the next), HOME_IN (walking in)
+uint32_t homeT = 0;          // when it took the spot, or started walking
+int homeX(uint32_t now, int *dir);
+int partyFriends(int8_t *who);  // (the yard's order)
+bool visitorHere();
+#define HOME_TURN_MS (3UL * 60 * 1000)  // each friend's turn beside yours, with two or more around
+#define HOME_WALK_MS 2500UL             // walking off, then the next walking in (as the visitor comes: VISIT_ENTER_MS)
+enum { HOME_STAY, HOME_OUT, HOME_IN };
 #include "src/gridsnap.h"  // the pixel grid: boxes and discs in 2 px cells (here, past the first function: the
                            // Arduino builder puts its prototypes before the first function it meets)
 #include "src/startup_v2.h"  // V2: the start-up: the logo drops in, pings and gleams, a circle opens onto the game
@@ -1812,6 +1821,9 @@ void handleSerial() {
   } else if (line.startsWith("LANG ") && pet.noSave) {  // V2: the language, 0..7 as i18n.h numbers them (testing)
     setLang((Lang)(atoi(line.c_str() + 5) % LANG_COUNT));
     applyLangFont();
+    Serial.println("DONE");
+  } else if (line == "HOMETURN") {  // the friend at home hands over to the next now (testing; else every 3 minutes)
+    homeT = millis() - HOME_TURN_MS;
     Serial.println("DONE");
   } else if (line.startsWith("LBPAGE ")) {  // V2: the Games menu at game n's leaderboard page (testing)
     v2GamesToBoard(atoi(line.c_str() + 7));
@@ -4462,14 +4474,23 @@ void drawVisitor(uint32_t now) {
   }
   bool walk = visitPhase == VP_HANG && v2Walking && visitPmd.has(PMD_WALKD);  // V2: it walks beside yours
   if (walk) act = PMD_WALKD;
-  if (!partyBuddies()) {  // the one at home with yours only if no buddy is (else it's in the yard)
+  int dir = 0;
+  if (visitPhase == VP_HANG) {  // its turn at home starting or ending (homeTick): walking in, or off to the left
+    x = homeX(now, &dir);
+    if (dir) {
+      walk = false;
+      uint8_t w = dir < 0 ? PMD_WALKL : PMD_WALKR;
+      act = visitPmd.has(w) ? w : PMD_IDLE;
+    }
+  }
+  if (homeWho == -1) {  // the one at home with yours when it's its turn (else it's in the yard)
     int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
     v2PetShadow(x, gy - 4 + v2Bob, 30);
     gPmdCeil = 112;  // (as the buddies)
-    drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : now - visitT, true, false, 4);
+    drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : dir ? now - homeT : now - visitT, true, false, 4);
     gPmdCeil = -1;
   }
-  if (visitPhase == VP_HANG && n == 1 && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);
+  if (visitPhase == VP_HANG && n == 1 && !dir && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
     snprintf(b, sizeof(b), T(S_VISIT_BYE_FMT), dexName(visitDex));
@@ -8990,10 +9011,55 @@ int partyOthers() {
 // full size on its left (PARTY_ONE_X); with more around the balloons show how many, and open the yard where they all
 // are (renderYard). Yours stands as it does with one other
 int partyAtHome() { return partyOthers() ? 1 : 0; }
-int partyHomeBuddy() {  // the buddy at home, -1 none
-  for (int i = 0; i < BUDDY_MAX; i++)
-    if (bPeers[i].on) return i;
-  return -1;
+
+// Taking turns at home (Fedor, 2026-12-09: "when there is more than one visitor/friend, lets have them cycle on the
+// homepage every few minutes. That way, its not just one."): with two or more around, the one beside yours hands over
+// every HOME_TURN_MS, in the yard's order (the buddies, then the visitor): it walks off to the left and the next walks
+// in from there, as the visitor comes and goes. One that leaves hands over at once, the next walking in; the visitor
+// arriving with nobody else here walks in by itself, and its walk out at its hour's end keeps the spot till it's gone.
+bool homeHere(int8_t w) {
+  if (w >= 0) return w < BUDDY_MAX && bPeers[w].on && partyBuddies();
+  return w == -1 && visitorHere();
+}
+int8_t homeAfter(int8_t w) {  // the next after w in the yard's order; w not there: the first; -2 nobody
+  int8_t who[BUDDY_MAX + 1];
+  int n = partyFriends(who);
+  if (!n) return -2;
+  for (int i = 0; i < n; i++)
+    if (who[i] == w) return who[(i + 1) % n];
+  return who[0];
+}
+void homeTick(uint32_t now) {
+  if (homeWho == -1 && visitPhase == VP_LEAVE) return;  // the visitor walking out at its hour's end: let it go first
+  if (homePhase == HOME_OUT) {
+    if (now - homeT < HOME_WALK_MS) return;
+    homeWho = homeAfter(homeWho);  // (by who is here now: one may have come or gone meanwhile)
+    homePhase = homeWho == -2 ? HOME_STAY : HOME_IN;
+    homeT = now;
+    return;
+  }
+  if (!homeHere(homeWho)) {  // nobody yet, or it left: the next walks in (the visitor arriving alone: by itself)
+    homeWho = homeAfter(homeWho);
+    homePhase = homeWho == -2 || (homeWho == -1 && visitPhase == VP_ENTER) ? HOME_STAY : HOME_IN;
+    homeT = now;
+    return;
+  }
+  if (homePhase == HOME_IN) {
+    if (now - homeT >= HOME_WALK_MS) homePhase = HOME_STAY, homeT = now;
+    return;
+  }
+  if (homeWho == -1 && visitPhase != VP_HANG) return;  // (still walking in on its arrival)
+  int8_t who[BUDDY_MAX + 1];
+  if (partyFriends(who) >= 2 && now - homeT >= HOME_TURN_MS) homePhase = HOME_OUT, homeT = now;
+}
+// where the one at home stands now, and which way it walks (-1 off to the left, 1 in, 0 standing)
+int homeX(uint32_t now, int *dir) {
+  uint32_t t = now - homeT;
+  float p = t >= HOME_WALK_MS ? 1.0f : (float)t / HOME_WALK_MS;
+  *dir = homePhase == HOME_OUT ? -1 : homePhase == HOME_IN ? 1 : 0;
+  if (homePhase == HOME_OUT) return PARTY_ONE_X - (int)((PARTY_ONE_X + 80) * p);
+  if (homePhase == HOME_IN) return -80 + (int)((PARTY_ONE_X + 80) * p);
+  return PARTY_ONE_X;
 }
 
 // the buddy the menu, battles and trades are about; direct messages go to it
@@ -9004,19 +9070,25 @@ void buddySelect(int i) {
 
 void drawBuddyPet(uint32_t now) {
   int n = partyOthers();
+  homeTick(now);
   if (!partyBuddies()) return;  // not standing on the main screen right now (no Pokemon yet, a farewell)
-  int i = partyHomeBuddy();  // the first: at full size on the left of yours (the rest are in the yard: the balloons)
+  int i = homeWho;  // the one whose turn it is, at full size on the left of yours (the rest are in the yard)
   if (i < 0 || !buddyPmd[i].loaded) return;
   uint8_t act = ((now + i * 1300) / 5000) % 2 && buddyPmd[i].has(PMD_HOP) ? PMD_HOP : PMD_IDLE;
   bool walk = v2Walking && buddyPmd[i].has(PMD_WALKD);  // V2: it walks beside yours, a little out of step
   if (walk) act = PMD_WALKD;
-  int bx = PARTY_ONE_X, gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
+  int dir, bx = homeX(now, &dir), gy = v2GroundAt(bx);  // on the hill's curve (scene_v2.h)
+  if (dir) {  // its turn starting or ending: walking in or off to the left
+    walk = false;
+    uint8_t w = dir < 0 ? PMD_WALKL : PMD_WALKR;
+    act = buddyPmd[i].has(w) ? w : PMD_IDLE;
+  }
   v2PetShadow(bx, gy - 4 + v2Bob, 30);
-  V2_HOVER_RISE(bx - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1));  // under the mouse: it rises off its shadow (hover_v2.h)
+  if (!dir) V2_HOVER_RISE(bx - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1));  // under the mouse: it rises off its shadow (hover_v2.h)
   gPmdCeil = 112;
-  drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : now, true, false, 4);
+  drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : dir ? now - homeT : now, true, false, 4);
   gPmdCeil = -1;
-  if (n == 1 && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);  // they get along
+  if (n == 1 && !dir && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);  // they get along
 }
 
 // Party Boost in wild battles and the dungeon (not between buddies: both sides would have it)
@@ -9045,15 +9117,15 @@ void drawBuddyTop() {
 // the buddy under a touch on the main screen (its notice counts too), -1 if none
 // the visitor under a tap at home, once it has arrived and stands with the others
 bool visitorAt(int16_t x, int16_t y) {
-  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony || partyBuddies()) return false;
+  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony || homeWho != -1 || homePhase != HOME_STAY) return false;
   int gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
   return abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy;
 }
 
 int buddyAt(int16_t x, int16_t y) {
   if (!partyBuddies() || !buddyVisible()) return -1;  // asleep: they are there, but not for playing
-  int i = partyHomeBuddy(), gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
-  return i >= 0 && abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy ? i : -1;
+  int i = homeWho, gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve (the one whose turn it is)
+  return i >= 0 && homeHere(i) && homePhase == HOME_STAY && abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy ? i : -1;
 }
 
 // the buddy menu's rows: Battle, Trade, Play (the close button under them)

@@ -2392,6 +2392,36 @@ static void testSnapLens() {
   CHECK(snapLensShown(PS_LENS_STEPS, 3) == 3);  // (all of them: each its own)
 }
 
+// the friend beside yours takes turns with the others (2.4.0, Fedor: "when there is more than one visitor/friend, lets
+// have them cycle on the homepage every few minutes"): one walks in, and when its turn is up (HOMETURN: its 3 minutes)
+// it walks off and the next walks in, round them all and back to the first; a tap is for the one standing there
+static void testHomeTurns() {
+  extern int8_t homeWho;
+  extern uint8_t homePhase;
+  extern int partyFriends(int8_t *who);
+  extern int buddyAt(int16_t x, int16_t y);
+  hostSerialPush("NOSAVE");
+  hostSerialPush("AWAKE");
+  hostSerialPush("FAKEBUDDY 133 28 EEVEE");
+  hostSerialPush("FAKEBUDDY 7 24");
+  runTicks(4000);
+  int8_t who[8];
+  int n = partyFriends(who);
+  int8_t first = homeWho;
+  CHECK(n >= 2 && first >= 0 && homePhase == 0);
+  CHECK(buddyAt(110, 200) == first);  // (PARTY_ONE_X, over its feet on the hill)
+  hostSerialPush("HOMETURN");
+  runTicks(1000);
+  CHECK(homeWho == first && homePhase == 1 && buddyAt(110, 200) < 0);  // walking off: not for tapping
+  runTicks(5000);
+  CHECK(homeWho != first && homeWho != -2 && homePhase == 0);  // the next, in its place
+  for (int k = 1; k < n; k++) {
+    hostSerialPush("HOMETURN");
+    runTicks(6000);
+  }
+  CHECK(homeWho == first);  // round them all, and back
+}
+
 int main() {
   testCanvas();
   testCrt();
@@ -2411,6 +2441,7 @@ int main() {
   testStartup();
   testDungeonWalkStays();
   testXlFrames();
+  testHomeTurns();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;
 }
