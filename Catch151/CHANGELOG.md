@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.3] - 2026-12-11
+
+- **BerryMatch: your Pokémon peeks over the board** (every device). Since the sharper look in 2.4.0, your Pokémon ran round the board's corners at half the size of everything else, so its pixels were half the size too and it looked shrunk. Now it's drawn at the same size as the rest of the world, standing behind the board and peeking over one of its top corners. It comes up from behind the board, watches, hops when you make a ball, earn moves or keep a chain going, ducks back down, and comes up again at the other top corner. A short Pokémon stands whole in the corner.
+
 ## [2.4.2] - 2026-12-11
 
 - **The friend at home never stands over yours, nor yours over the balloons** (every device). Beside a wide Pokémon of yours, such as Moltres with its wings spread, the friend beside it stood over a wing. Now the friend, yours and the Party Boost balloons stand in a row with a gap between each. Beside a wide one the friend stands further left, and yours steps right a little to make room; if two wide ones still don't fit side by side, the friend stands at half size. Beside the widest of all, the three legendary birds and Gyarados, there's no room, so the friend waits in the yard behind the balloons for its turn. Yours keeps clear of the balloons too: beside a wide one they move a little right, and the birds and Gyarados stand a little left.

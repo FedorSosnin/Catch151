@@ -185,25 +185,23 @@ static void bmFlash(const BmFx &f, float k) {
   }
 }
 
-// ----- yours round the board (Fedor: "a sprite of your pokemon ... coming in and out of the frame around the edge as
-// you play. That way it feels like you are still playing with your pokemon"; then, after trying it big: "making them
-// small so you can see the whole sprite, but having them run around the edge ... run in from the side, sit for a
-// minute, and then run back out, and then come in on the other side or on the top corner ... jumping up and down a
-// little bit"). Small enough to stand whole in one of the board's four cut corners, as if seen from a way off. It runs
-// in from off the round screen, along the board's side or from above (below, at the bottom corners), its walk played
-// twice as fast; waits a while facing you, hopping now and then, and for a ball made or set off, moves earned, a long chain; runs
-// out one of those two ways; and a while later comes in at another corner, picked at random -----
+// ----- yours at the board's edge (Fedor: "a sprite of your pokemon ... coming in and out of the frame around the edge as
+// you play. That way it feels like you are still playing with your pokemon"; it ran round the cut corners at half size
+// until the pixel grid: "The pokemon that comes in is no longer on grid. Its shrunken down and you can tell", then "Peek
+// at 4 px"). At the world's size, behind the board, peeking over its edge at one of the top cut corners: only its top
+// BM_PEEK_PX show over the board, a short one stands whole in the corner. It comes up from behind the board, watches
+// facing you, hopping now and then and for a ball made or set off, moves earned, a long chain; ducks back down; and a
+// while later comes up at the other top corner -----
 enum : uint8_t { BM_PET_AWAY, BM_PET_IN, BM_PET_SIT, BM_PET_OUT };
-#define BM_PET_SPEED 150.0f  // px a second: a run
-#define BM_PET_OFF 150       // how far out it starts and goes to: off the round screen
-#define BM_PET_FIT 66        // as big as fits this square (an even scale, so it stays sharp on the Knomi)
+#define BM_PET_SPEED 150.0f  // px a second: coming up, ducking down
+#define BM_PET_DUCK 140      // how far below its spot it starts and goes to: all of it behind the board
+#define BM_PEEK_PX 76        // how much of it shows over the board's edge (a square: the corner it's in)
 #define BM_PET_HOP_MS 1300
-// where it sits (its feet) at each cut corner, and which side of the screen that corner is on (x, y: -1 or 1)
-static const int16_t BM_PET_SPOT[4][4] = { { 90, 116, -1, -1 }, { 376, 116, 1, -1 }, { 90, 404, -1, 1 }, { 376, 404, 1, 1 } };
+static const int16_t BM_PET_X[2] = { 90, 376 };  // the two top cut corners' middles
 struct BmPet {
-  uint8_t phase = BM_PET_AWAY, spot = 0, scale = 2;
-  int16_t dex = -1;
-  float x = 0, y = 0, tx = 0, ty = 0;  // where it is, where it's running to
+  uint8_t phase = BM_PET_AWAY, spot = 1;
+  int16_t dex = -1, feet = 0;  // its feet when it peeks (behind the board: bmPetSize)
+  float y = 0, ty = 0;         // where its feet are, where they're going
   uint32_t until = 0, hopT = 0, nextHopT = 0, lastT = 0, seed = 1;
 };
 static BmPet bmPet;
@@ -211,29 +209,24 @@ static uint32_t bmPetRand(uint32_t n) {
   bmPet.seed = bmPet.seed * 1103515245u + 12345u;
   return (bmPet.seed >> 16) % n;
 }
-static void bmPetSize() {
+static void bmPetSize() {  // its feet below the board's edge by all but its top BM_PEEK_PX (a short one: on the edge)
   bmPet.dex = pmd.loaded ? pmd.dex : 0;
-  int s = pmd.loaded ? pmdFitScale(pmd, PMD_IDLE, BM_PET_FIT, BM_PET_FIT) & ~1 : 2;
-  bmPet.scale = (uint8_t)(s < 2 ? 2 : s);
+  const PmdAct &a = pmd.acts[PMD_IDLE];
+  int H = pmd.loaded && a.base > a.top ? (a.base - a.top) * 4 : BM_PEEK_PX;
+  bmPet.feet = BM_Y0 + BM_CELL + (H > BM_PEEK_PX ? H - BM_PEEK_PX : 0);
 }
-// a game starting: away, running in a moment after the card's gone
+// a game starting: away, coming up a moment after the card's gone
 static void bmPetStart(uint32_t now) {
   bmPet = BmPet();
   bmPet.until = now + 1500;
   bmPet.seed = now | 1;
   bmPetSize();
 }
-// a point off the screen beside corner s: along the board's side (across) or past the top or the bottom (up and down)
-static void bmPetOffAt(uint8_t s, bool across, float &x, float &y) {
-  const int16_t *c = BM_PET_SPOT[s];
-  x = c[0] + (across ? c[2] * BM_PET_OFF : 0);
-  y = c[1] + (across ? 0 : c[3] * BM_PET_OFF);
-}
-static void bmPetIn(uint32_t now) {  // to a corner it wasn't at last, from one of its two ways in
-  uint8_t s = (uint8_t)((bmPet.spot + 1 + bmPetRand(3)) % 4);
-  bmPet.spot = s;
-  bmPetOffAt(s, bmPetRand(2), bmPet.x, bmPet.y);
-  bmPet.tx = BM_PET_SPOT[s][0], bmPet.ty = BM_PET_SPOT[s][1];
+static void bmPetIn(uint32_t now) {  // up at the other top corner, from behind the board
+  (void)now;
+  bmPet.spot ^= 1;
+  bmPet.y = bmPet.feet + BM_PET_DUCK;
+  bmPet.ty = bmPet.feet;
   bmPet.phase = BM_PET_IN;
 }
 static void bmPetSit(uint32_t now) {
@@ -241,36 +234,33 @@ static void bmPetSit(uint32_t now) {
   bmPet.until = now + 6000 + bmPetRand(5000);
   bmPet.nextHopT = now + 1500 + bmPetRand(2500);
 }
-static void bmPetOut() {  // out one of the corner's two ways
-  bmPetOffAt(bmPet.spot, bmPetRand(2), bmPet.tx, bmPet.ty);
+static void bmPetOut() {  // back down behind the board
+  bmPet.ty = bmPet.feet + BM_PET_DUCK;
   bmPet.phase = BM_PET_OUT;
 }
-// a good moment: a hop if it's there, and it runs in at once if it's away
+// a good moment: a hop if it's there, and it comes up at once if it's away
 static void bmPetCheer(uint32_t now) {
   if (bmPet.phase == BM_PET_AWAY) {
     bmPetIn(now);
   } else if (bmPet.phase == BM_PET_SIT) {
     bmPet.hopT = now | 1;
     if (bmPet.until < now + 2500) bmPet.until = now + 2500;
-  } else if (bmPet.phase == BM_PET_OUT) {  // (it turns round)
-    bmPet.tx = BM_PET_SPOT[bmPet.spot][0], bmPet.ty = BM_PET_SPOT[bmPet.spot][1];
+  } else if (bmPet.phase == BM_PET_OUT) {  // (back up)
+    bmPet.ty = bmPet.feet;
     bmPet.phase = BM_PET_IN;
   }
 }
-// what of it is over the board's squares goes under the board's tint, as if behind it (a corner's edge, now and then):
-// the pixels in its box that differ from the cached scene, inside a square in play
-static void bmPetUnderBoard(int x0, int y0, int x1, int y1) {
+// what of it is over the board's squares is behind them: the scene as it was there, under the pieces drawn next
+static void bmPetBehindBoard(int x0, int y0, int x1, int y1) {
   if (!v2SceneBuf) return;
-  uint16_t *fb = (uint16_t *)gfx->getFramebuffer(), ink = sc565(0x1B1B25);
+  uint16_t *fb = (uint16_t *)gfx->getFramebuffer();
   x0 = x0 < BM_X0 ? BM_X0 : x0, y0 = y0 < BM_Y0 ? BM_Y0 : y0;
   x1 = x1 > BM_X0 + BM_N * BM_CELL - 1 ? BM_X0 + BM_N * BM_CELL - 1 : x1;
   y1 = y1 > BM_Y0 + BM_N * BM_CELL - 1 ? BM_Y0 + BM_N * BM_CELL - 1 : y1;
   for (int y = y0; y <= y1; y++) {
     int j = (y - BM_Y0) / BM_CELL;
-    for (int x = x0; x <= x1; x++) {
-      int k = y * V2_W + x;
-      if (fb[k] != v2SceneBuf[k] && bmOn((x - BM_X0) / BM_CELL, j)) fb[k] = v2Blend(fb[k], ink, 120);
-    }
+    for (int x = x0; x <= x1; x++)
+      if (bmOn((x - BM_X0) / BM_CELL, j)) fb[y * V2_W + x] = v2SceneBuf[y * V2_W + x];
   }
 }
 static void bmPetDraw(uint32_t now) {
@@ -278,24 +268,21 @@ static void bmPetDraw(uint32_t now) {
   bmPet.lastT = now;
   if (dt > 0.1f) dt = 0.1f;
   if (pmd.loaded && pmd.dex != bmPet.dex) bmPetSize();  // (another Pokemon: a test copy's TOWERPET)
-  if (bmPetForce >= 0 && bmPetForce < 4) {  // (BMPETAT n: sitting there now, for a picture)
-    bmPet.spot = (uint8_t)bmPetForce;
-    bmPet.x = bmPet.tx = BM_PET_SPOT[bmPetForce][0];
-    bmPet.y = bmPet.ty = BM_PET_SPOT[bmPetForce][1];
+  if (bmPetForce >= 0 && bmPetForce < 4) {  // (BMPETAT n: peeking there now, for a picture; 0 and 2 the left, 1 and 3 the right)
+    bmPet.spot = (uint8_t)(bmPetForce & 1);
+    bmPet.y = bmPet.ty = bmPet.feet;
     bmPetSit(now);
     bmPet.until = now + 600000;
     bmPetForce = -1;
   }
-  float dx = 0, dy = 0;  // its run this frame
   if (bmPet.phase == BM_PET_AWAY) {
     if ((int32_t)(now - bmPet.until) >= 0) bmPetIn(now);
     else return;
   }
   if (bmPet.phase == BM_PET_IN || bmPet.phase == BM_PET_OUT) {
-    float ex = bmPet.tx - bmPet.x, ey = bmPet.ty - bmPet.y, d = sqrtf(ex * ex + ey * ey), step = BM_PET_SPEED * dt;
-    dx = ex, dy = ey;
-    if (d <= step) {
-      bmPet.x = bmPet.tx, bmPet.y = bmPet.ty;
+    float d = bmPet.ty - bmPet.y, step = BM_PET_SPEED * dt;
+    if ((d < 0 ? -d : d) <= step) {
+      bmPet.y = bmPet.ty;
       if (bmPet.phase == BM_PET_IN) {
         bmPetSit(now);
       } else {
@@ -304,7 +291,7 @@ static void bmPetDraw(uint32_t now) {
         return;
       }
     } else {
-      bmPet.x += ex / d * step, bmPet.y += ey / d * step;
+      bmPet.y += d < 0 ? -step : step;
     }
   } else if (bmPet.phase == BM_PET_SIT) {
     if ((int32_t)(now - bmPet.nextHopT) >= 0) {  // a hop now and then, on its own
@@ -314,28 +301,19 @@ static void bmPetDraw(uint32_t now) {
     if ((int32_t)(now - bmPet.until) >= 0) bmPetOut();
   }
   if (!pmd.loaded) return;
-  uint8_t act;
+  uint8_t act = PMD_IDLE;  // (facing you, coming up and ducking down too)
   int lift = 0;
-  bool running = bmPet.phase != BM_PET_SIT;
-  if (running) {  // facing the way it runs
-    float ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-    act = ax >= ay ? (dx > 0 ? PMD_WALKR : PMD_WALKL) : (dy > 0 ? PMD_WALKD : PMD_WALKU);
-  } else if (bmPet.hopT && now - bmPet.hopT < BM_PET_HOP_MS) {
+  if (bmPet.phase == BM_PET_SIT && bmPet.hopT && now - bmPet.hopT < BM_PET_HOP_MS) {
     act = PMD_HOP;
     if (!pmd.has(act)) {  // (no hop of its own: a bounce, twice)
       act = PMD_IDLE;
       float k = (now - bmPet.hopT) / (float)BM_PET_HOP_MS;
-      lift = SNAP2((int)(14 * fabsf(sinf(k * 6.2832f))));
+      lift = SNAP4((int)(16 * fabsf(sinf(k * 6.2832f))));
     }
-  } else {
-    act = PMD_IDLE;  // (facing you: a Pokemon's own Sit faces any way, Pikachu's away from the board)
   }
-  if (!pmd.has(act)) act = PMD_IDLE;
-  gPmdForceScale = bmPet.scale;
-  drawPmdAct(act, (int)bmPet.x, (int)bmPet.y - lift, running ? now * 2 : now, true, false, bmPet.scale);  // (a run: its walk twice as fast)
-  gPmdForceScale = 0;
-  int hw = BM_PET_FIT / 2 + 12;
-  bmPetUnderBoard((int)bmPet.x - hw, (int)bmPet.y - BM_PET_FIT - 30, (int)bmPet.x + hw, (int)bmPet.y + 4);
+  int x = BM_PET_X[bmPet.spot], y = (int)bmPet.y - lift;
+  drawPmdAct(act, x, y, now, true, false, 4);  // (at the world's 4: drawPmdActM)
+  bmPetBehindBoard(x - 120, BM_Y0, x + 120, y + 40);
 }
 
 // the whole game: the board, the pieces where they are in their move, the score and the moves left; on a computer,
