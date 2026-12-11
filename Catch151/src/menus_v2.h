@@ -3532,7 +3532,7 @@ static const char *const SPR_V2_PB_BALLOONS[13] = {  // (the pixel grid: 13 x 13
   "......S......",
 };
 static void v2PartyBadge() {
-  const int x = V2_PB_X, y = V2_PB_Y, r = V2_PB_R;
+  const int x = homeBalloonsX(), y = V2_PB_Y, r = V2_PB_R;  // (right of a wide one of yours: homeSpotsFor)
   V2_HOVER(x - r, y - r, 2 * r, 2 * r);  // under the mouse: lifted, with what's on it (hover_v2.h)
   uint16_t ink;
   int ra, ta;

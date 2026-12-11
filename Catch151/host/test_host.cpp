@@ -2422,6 +2422,42 @@ static void testHomeTurns() {
   CHECK(homeWho == first);  // round them all, and back
 }
 
+// yours and the friend beside it at home never cover each other (Fedor, 2026-12-11: "The guest pokemon should never
+// overlap yours", Pikachu over Moltres's wings in the README): the rule for where they stand, over every width from a
+// Pidgey's to Moltres's wings and Gyarados walking: a gap always; yours steps right 40 px at most and stays on the
+// screen; the friend at half size only when at full size it would pass the edge. (The 151 by 151 with their real
+// sprites: console HOMESPOTS, in host_shot; the test's game has no sprite pack)
+static void testHomeSpots() {
+  extern void homeSpotsFor(int mL, int mR, int mRb, int gL4, int gR4, int gL2, int gR2, int &mineX, int &guestX,
+                           int &guestS, int &pbX);
+  int bad = 0, pairs = 0, halves = 0;
+  for (int mL = 30; mL <= 170; mL += 10)
+    for (int mR = 30; mR <= 170; mR += 10)
+      for (int gL = 30; gL <= 180; gL += 10)
+        for (int gR = 30; gR <= 180; gR += 10) {
+          int mRb = mR - 10, mx, gx, gs, pb, gL2 = gL / 2 + 1, gR2 = gR / 2 + 1;  // (level with the balloons: a bit less)
+          homeSpotsFor(mL, mR, mRb, gL, gR, gL2, gR2, mx, gx, gs, pb);
+          int fl = gs == 4 ? gL : gL2, fr = gs == 4 ? gR : gR2;
+          bool ok = (!gs || (mx - mL) - (gx + fr) >= 8)                  // the friend clear of yours (0: in the yard)
+                    && (pb - 36) - (mx + mRb) >= 8                       // ...and yours clear of the balloons
+                    && pb >= 352 && pb <= 372                            // the balloons move right 20 at most
+                    && mx <= 273                                          // yours steps right 40 at most
+                    && (mx <= 233 || mx + mR <= 448)                     // ...and not past the screen's edge
+                    && (gs || gx < 36) && (gs != 2 || gx >= 36 || gx - fl >= 18);  // the yard: its middle under the rim
+          int mx4, gx4, gs4, pb4;  // at half size or in the yard only if full size wouldn't fit
+          if (gs != 4) {
+            homeSpotsFor(mL, mR, mRb, gL, gR, gL, gR, mx4, gx4, gs4, pb4);
+            ok = ok && gx4 - gL < 18;
+          }
+          bad += !ok, pairs++, halves += gs != 4;
+        }
+  printf("  home spots: %d widths, %d at half size or in the yard, %d wrong\n", pairs, halves, bad);
+  CHECK(bad == 0);
+  int mx, gx, gs, pb;
+  homeSpotsFor(50, 66, 62, 58, 58, 29, 29, mx, gx, gs, pb);  // Pikachu beside Pikachu: as it was
+  CHECK(mx == 233 && gx == 110 && gs == 4 && pb == 352);
+}
+
 int main() {
   testCanvas();
   testCrt();
@@ -2433,6 +2469,7 @@ int main() {
   testAudio();
   testClock();
   testGame();
+  testHomeSpots();
   testKeyboard();
   testTapOnPress();
   testFishKinds();

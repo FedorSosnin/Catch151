@@ -76,7 +76,7 @@ bool v2CodeKbUp();                                // its keyboard, over the star
 // the web installer). Shown on the settings screen and over serial at boot. (A test build can be given another with
 // -DFW_VERSION=..., an older one to try a Wi-Fi update on a board)
 #ifndef FW_VERSION
-#define FW_VERSION "2.4.1"
+#define FW_VERSION "2.4.2"
 #endif
 
 // the settings page: Wi-Fi, then updates (check / install, and the auto-update switch under it)
@@ -697,6 +697,10 @@ int8_t homeWho = -2;         // the friend beside yours at home: a buddy's slot,
 uint8_t homePhase = 0;       // HOME_STAY, HOME_OUT (walking off for the next), HOME_IN (walking in)
 uint32_t homeT = 0;          // when it took the spot, or started walking
 int homeX(uint32_t now, int *dir);
+int homeMineX();             // where yours stands with a friend at home, and the friend: never over yours (homePlace)
+int homeGuestX();
+int homeGuestScale();
+int homeBalloonsX();
 int partyFriends(int8_t *who);  // (the yard's order)
 bool visitorHere();
 #define HOME_TURN_MS (3UL * 60 * 1000)  // each friend's turn beside yours, with two or more around
@@ -1822,6 +1826,14 @@ void handleSerial() {
     setLang((Lang)(atoi(line.c_str() + 5) % LANG_COUNT));
     applyLangFont();
     Serial.println("DONE");
+#ifdef BOARD_HOST
+  } else if (line == "HOMESPOTS") {  // every one of the 151 beside every other at home: how close they come (testing)
+    int c[14] = { -1 };  // (-1: each one's reach printed too)
+    homeSpotsCheck(c);
+    Serial.printf("HOMESPOTS loaded %d gap %d (#%d #%d) edge %d (#%d #%d) right %d moved %d half %d cut %d in the yard %d "
+                  "balloons' gap %d, x at most %d\n", c[0], c[1], c[7], c[8], c[2], c[9], c[10], c[3], c[4], c[5], c[6], c[11],
+                  c[12], c[13]);
+#endif
   } else if (line == "HOMETURN") {  // the friend at home hands over to the next now (testing; else every 3 minutes)
     homeT = millis() - HOME_TURN_MS;
     Serial.println("DONE");
@@ -2037,7 +2049,7 @@ void handleSerial() {
 bool inPetZone(int16_t x, int16_t y) {
   int n = partyAtHome();
   if (n)  // with others around, yours stands in the middle
-    return abs(x - PARTY_MINE_X) < (n <= 2 ? 72 : 56) && y > PET_GROUND - (n <= 2 ? 150 : 115) && y < HOME_PANEL_Y;
+    return abs(x - homeMineX()) < (n <= 2 ? 72 : 56) && y > PET_GROUND - (n <= 2 ? 150 : 115) && y < HOME_PANEL_Y;
   return x > 110 && x < 356 && y > 95 && y < PET_GROUND + 12;  // V2: down to its feet (it stands higher)
 }
 
@@ -4461,13 +4473,13 @@ void drawVisitor(uint32_t now) {
     return;
   }
   uint32_t t = now - visitT;
-  int n = partyOthers(), x = PARTY_ONE_X;  // it walks in from the left, to the left of yours (and out the same way)
+  int n = partyOthers(), gx = homeGuestX(), x = gx;  // it walks in from the left, to the left of yours (and out the same way)
   uint8_t act = PMD_IDLE;
   if (visitPhase == VP_ENTER) {
-    x = -80 + (int)((PARTY_ONE_X + 80) * (float)t / VISIT_ENTER_MS);
+    x = -80 + (int)((gx + 80) * (float)t / VISIT_ENTER_MS);
     if (visitPmd.has(PMD_WALKR)) act = PMD_WALKR;
   } else if (visitPhase == VP_LEAVE) {
-    x = PARTY_ONE_X - (int)((PARTY_ONE_X + 80) * (float)t / VISIT_LEAVE_MS);
+    x = gx - (int)((gx + 80) * (float)t / VISIT_LEAVE_MS);
     if (visitPmd.has(PMD_WALKL)) act = PMD_WALKL;
   } else if ((t / 6000) % 2 && visitPmd.has(PMD_HOP)) {
     act = PMD_HOP;
@@ -4483,14 +4495,17 @@ void drawVisitor(uint32_t now) {
       act = visitPmd.has(w) ? w : PMD_IDLE;
     }
   }
-  if (homeWho == -1) {  // the one at home with yours when it's its turn (else it's in the yard)
+  if (homeWho == -1 && homeGuestScale()) {  // the one at home with yours when it's its turn (else it's in the yard)
     int gy = v2GroundAt(x);  // on the hill's curve (scene_v2.h)
-    v2PetShadow(x, gy - 4 + v2Bob, 30);
+    int gs = homeGuestScale();  // (half size beside a wide one of yours: homeSpotsFor)
+    v2PetShadow(x, gy - 4 + v2Bob, gs == 2 ? 18 : 30);
     gPmdCeil = 112;  // (as the buddies)
+    if (gs == 2) gPmdForceScale = 2;
     drawPmdActM(visitPmd, act, x, gy + v2Bob, walk ? v2WalkT() : dir ? now - homeT : now - visitT, true, false, 4);
+    gPmdForceScale = 0;
     gPmdCeil = -1;
   }
-  if (visitPhase == VP_HANG && n == 1 && !dir && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);
+  if (visitPhase == VP_HANG && n == 1 && !dir && (t / 900) % 4 == 0) drawMap(SPR_HEART, 32, (homeGuestX() + homeMineX()) / 2 - 20, PET_GROUND - 150, 1, false);
   if (visitPhase == VP_LEAVE) {
     char b[40];
     snprintf(b, sizeof(b), T(S_VISIT_BYE_FMT), dexName(visitDex));
@@ -9057,9 +9072,10 @@ int homeX(uint32_t now, int *dir) {
   uint32_t t = now - homeT;
   float p = t >= HOME_WALK_MS ? 1.0f : (float)t / HOME_WALK_MS;
   *dir = homePhase == HOME_OUT ? -1 : homePhase == HOME_IN ? 1 : 0;
-  if (homePhase == HOME_OUT) return PARTY_ONE_X - (int)((PARTY_ONE_X + 80) * p);
-  if (homePhase == HOME_IN) return -80 + (int)((PARTY_ONE_X + 80) * p);
-  return PARTY_ONE_X;
+  int g = homeGuestX();
+  if (homePhase == HOME_OUT) return g - (int)((g + 80) * p);
+  if (homePhase == HOME_IN) return -80 + (int)((g + 80) * p);
+  return g;
 }
 
 // the buddy the menu, battles and trades are about; direct messages go to it
@@ -9083,12 +9099,16 @@ void drawBuddyPet(uint32_t now) {
     uint8_t w = dir < 0 ? PMD_WALKL : PMD_WALKR;
     act = buddyPmd[i].has(w) ? w : PMD_IDLE;
   }
-  v2PetShadow(bx, gy - 4 + v2Bob, 30);
+  int gs = homeGuestScale();  // (half size beside a wide one of yours: homeSpotsFor; 0 no room, in the yard this turn)
+  if (!gs) return;
+  v2PetShadow(bx, gy - 4 + v2Bob, gs == 2 ? 18 : 30);
   if (!dir) V2_HOVER_RISE(bx - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1));  // under the mouse: it rises off its shadow (hover_v2.h)
   gPmdCeil = 112;
+  if (gs == 2) gPmdForceScale = 2;
   drawPmdActM(buddyPmd[i], act, bx, gy + v2Bob, walk ? v2WalkT() + i * 300 : dir ? now - homeT : now, true, false, 4);
+  gPmdForceScale = 0;
   gPmdCeil = -1;
-  if (n == 1 && !dir && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, PARTY_HEART_X, PET_GROUND - 150, 1, false);  // they get along
+  if (n == 1 && !dir && (now / 900) % 4 == 0) drawMap(SPR_HEART, 32, (homeGuestX() + homeMineX()) / 2 - 20, PET_GROUND - 150, 1, false);  // they get along
 }
 
 // Party Boost in wild battles and the dungeon (not between buddies: both sides would have it)
@@ -9117,15 +9137,16 @@ void drawBuddyTop() {
 // the buddy under a touch on the main screen (its notice counts too), -1 if none
 // the visitor under a tap at home, once it has arrived and stands with the others
 bool visitorAt(int16_t x, int16_t y) {
-  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony || homeWho != -1 || homePhase != HOME_STAY) return false;
-  int gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
-  return abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy;
+  if (visitPhase != VP_HANG || pet.isEgg() || pet.sleeping || pet.ceremony || homeWho != -1 || homePhase != HOME_STAY ||
+      !homeGuestScale()) return false;
+  int gx = homeGuestX(), gy = v2GroundAt(gx);  // V2: standing on the hill's curve
+  return abs(x - gx) < partyHalf(1) && y > gy - partyTall(1) && y < gy;
 }
 
 int buddyAt(int16_t x, int16_t y) {
   if (!partyBuddies() || !buddyVisible()) return -1;  // asleep: they are there, but not for playing
-  int i = homeWho, gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve (the one whose turn it is)
-  return i >= 0 && homeHere(i) && homePhase == HOME_STAY && abs(x - PARTY_ONE_X) < partyHalf(1) && y > gy - partyTall(1) && y < gy ? i : -1;
+  int i = homeWho, gx = homeGuestX(), gy = v2GroundAt(gx);  // V2: on the hill's curve (the one whose turn it is)
+  return i >= 0 && homeHere(i) && homePhase == HOME_STAY && homeGuestScale() && abs(x - gx) < partyHalf(1) && y > gy - partyTall(1) && y < gy ? i : -1;
 }
 
 // the buddy menu's rows: Battle, Trade, Play (the close button under them)
@@ -9254,7 +9275,7 @@ bool partyPillShown() {  // not over a note, nor the visitor's hello and goodbye
 }
 bool partyPillAt(int16_t x, int16_t y) {
   // V2: the round button, and a little round it (V2_PB_*)
-  int dx = x - V2_PB_X, dy = y - V2_PB_Y;
+  int dx = x - homeBalloonsX(), dy = y - V2_PB_Y;  // (right of a wide one of yours: homeSpotsFor)
   return partyPillShown() && dx * dx + dy * dy <= (V2_PB_R + 8) * (V2_PB_R + 8);
 }
 
@@ -11398,6 +11419,180 @@ uint8_t partyOthersScale(int n) {
   return s >= mine ? (mine > 2 ? mine - 1 : 2) : s;
 }
 
+// Yours and the friend beside it never cover each other (Fedor, 2026-12-11: "The guest pokemon should never overlap
+// yours", the README's Moltres with Pikachu over its wings). How far a Pokemon reaches to each side of where it stands,
+// at 4 (both stand at 4 there: partyMineScale, drawBuddyPet), in any frame of what it does there: yours standing,
+// walking toward you, eating, asleep, sad and its gestures; the friend standing, hopping and walking in and out. Kept
+// per sprite while it stays loaded
+struct HomeReach { const PmdMon *m; uint8_t dex; const uint8_t *blob; uint8_t kind, s; int16_t l, r; };
+// kind: 0 yours, 1 the friend, 2 yours where the balloons are (only its rows level with them: V2_PB_Y +- V2_PB_R and a
+// margin for its bob and the berries' hop), for how far right it reaches there
+void homeReachOf(const PmdMon &m, int kind, int s, int &l, int &r) {
+  static HomeReach kept[10] = {};
+  static uint8_t next = 0;
+  for (const HomeReach &k : kept)
+    if (k.m == &m && k.dex == m.dex && k.blob == m.blob && k.kind == kind && k.s == s) {
+      l = k.l, r = k.r;
+      return;
+    }
+  static const uint8_t MINE[] = { PMD_IDLE, PMD_WALKD, PMD_EAT, PMD_SLEEP, PMD_HURT, PMD_POSE, PMD_NOD, PMD_BREATH };
+  static const uint8_t GUEST[] = { PMD_IDLE, PMD_HOP, PMD_WALKD, PMD_WALKL, PMD_WALKR };
+  const uint8_t *acts = kind == 1 ? GUEST : MINE;
+  int n = kind == 1 ? (int)sizeof(GUEST) : (int)sizeof(MINE);
+  const int y0 = V2_PB_Y - V2_PB_R - 3 - 24, y1 = V2_PB_Y + V2_PB_R + 3 + 8;  // (the balloons, and its bob and hop)
+  l = r = 0;
+  for (int i = 0; i < n; i++) {
+    int top, bottom, left, right;
+    if (!m.has(acts[i]) || !pmdBoxAll(m, acts[i], top, bottom, left, right)) continue;
+    const PmdAct &a = m.acts[acts[i]];
+    int half = a.w * s / 2;
+    if (kind != 2) {
+      int cl = half - left * s + 2, cr = (right + 1) * s - half + 2;  // (+2: SNAP4)
+      if (cl > l) l = cl;
+      if (cr > r) r = cr;
+      continue;
+    }
+    // where its rows are on the screen, as drawPmdActM puts them at home (its feet on PET_GROUND, a tall one lower)
+    int H = a.base > a.top ? a.base - a.top : a.h, topc = PET_GROUND - H * s;
+    int shift = topc < 112 ? SNAP4(112 - topc + 3) : 0;
+    for (int f = 0; f < a.frames; f++) {
+      const uint8_t *fr = a.data + (uint32_t)f * a.w * a.h;
+      int fy = PET_GROUND - pmdFrameRise(a, f, s) + shift;
+      for (int row = 0; row < a.h; row++) {
+        int y = fy + row * s;
+        if (y + s + 4 < y0 || y - 4 > y1) continue;
+        for (int c = a.w - 1; c >= 0; c--)
+          if (fr[row * a.w + c] != 0xFF) {
+            int cr = (c + 1) * s - half + 2;
+            if (cr > r) r = cr;
+            break;
+          }
+      }
+    }
+  }
+  kept[next] = { &m, m.dex, m.blob, (uint8_t)kind, (uint8_t)s, (int16_t)l, (int16_t)r };
+  next = (next + 1) % 10;
+}
+// where they stand, from how far each reaches: the friend, yours and the balloons in a row, none over another (Fedor:
+// "Dont forget about our party button to the right of the pokemon"). Yours at PARTY_MINE_X, the balloons at V2_PB_X
+// and the friend at PARTY_ONE_X; beside a wide one the balloons move right (HOME_PB_STEP at most) and then yours left,
+// clear of them; the friend further left with a gap. If that would take it past the screen's edge, yours steps right
+// a little (HOME_MINE_STEP at most, the balloons with it); if it still doesn't fit (two wide ones: Moltres with a
+// Gyarados beside it would need 700 px), the friend stands at half size (2), or, with its middle under the rim's bar,
+// stays in the yard this turn (0), the balloons counting it
+#define HOME_GAP 8          // between two of them, at their widest
+#define HOME_EDGE 18        // the friend's leftmost pixel, from the screen's left edge at least
+#define HOME_RIGHT 448      // yours' rightmost pixel at most (the round screen at the ground)
+#define HOME_MINE_STEP 40   // how far yours may step right to make room
+#define HOME_PB_STEP 20     // how far the balloons may move right (their +2 short of the rim's bar)
+void homeSpotsFor(int mL, int mR, int mRb, int gL4, int gR4, int gL2, int gR2, int &mineX, int &guestX, int &guestS,
+                  int &pbX) {
+  // yours, clear of the balloons: they move right first, then yours left
+  int base = PARTY_MINE_X, pbLeft = V2_PB_R + 3 + HOME_GAP;  // (from the balloons' middle to yours' rightmost there)
+  if (base + mRb > V2_PB_X - pbLeft) {
+    int over = base + mRb - (V2_PB_X - pbLeft), mv = over < HOME_PB_STEP ? over : HOME_PB_STEP;
+    base -= over - mv;
+  }
+  // how far yours may step right for the friend: not past the screen's edge, nor the balloons at their furthest
+  int room = HOME_MINE_STEP;
+  if (room > HOME_RIGHT - (base + mR)) room = HOME_RIGHT - (base + mR);
+  if (room > V2_PB_X + HOME_PB_STEP - pbLeft - (base + mRb)) room = V2_PB_X + HOME_PB_STEP - pbLeft - (base + mRb);
+  if (room < 0) room = 0;
+  for (int s = 4;; s = 2) {
+    int gL = s == 4 ? gL4 : gL2, gR = s == 4 ? gR4 : gR2;
+    mineX = base;
+    guestX = PARTY_ONE_X;
+    int most = mineX - mL - HOME_GAP - gR;
+    if (guestX > most) guestX = most;
+    int more = HOME_EDGE - (guestX - gL);  // what's missing at the left
+    if (more > 0) {
+      int step = more < room ? more : room;
+      mineX += step, guestX += step;
+    }
+    guestS = s;
+    if (guestX - gL >= HOME_EDGE) break;
+    if (s == 2) {
+      if (guestX < 2 * HOME_EDGE) guestS = 0;
+      break;
+    }
+  }
+  pbX = mineX + mRb + pbLeft;  // the balloons: where they were, or right of yours
+  if (pbX < V2_PB_X) pbX = V2_PB_X;
+}  // (drawPmdActM puts them on the 4 px cells: the 2 px either way it may move one is in their reach)
+void homePlace(int &mineX, int &guestX, int &guestS, int &pbX) {
+  const PmdMon *g = homeWho >= 0 && homeWho < BUDDY_MAX ? &buddyPmd[homeWho] : homeWho == -1 ? &visitPmd : nullptr;
+  if (!pmd.loaded) {
+    mineX = PARTY_MINE_X, guestX = PARTY_ONE_X, guestS = 4, pbX = V2_PB_X;
+    return;
+  }
+  int mL, mR, mRb, gL4 = 0, gR4 = 0, gL2 = 0, gR2 = 0, x;
+  homeReachOf(pmd, 0, 4, mL, mR);
+  homeReachOf(pmd, 2, 4, x, mRb);
+  if (g && g->loaded) {
+    homeReachOf(*g, 1, 4, gL4, gR4);
+    homeReachOf(*g, 1, 2, gL2, gR2);
+  }
+  homeSpotsFor(mL, mR, mRb, gL4, gR4, gL2, gR2, mineX, guestX, guestS, pbX);
+}
+#ifdef BOARD_HOST
+// the host test's check (testHomeSpots): every one of the 151 beside every other, through the same sprites the game
+// loads. out: loaded, closest gap, the friend's leftmost, yours' rightmost, pairs where yours moved, and the pairs of each
+void homeSpotsCheck(int *out) {
+  static int ml[152], mr[152], mrb[152], gl[152], gr[152], gl2[152], gr2[152];
+  static PmdMon m;
+  int loaded = 0, minGap = 999, minEdge = 999, maxRight = 0, moved = 0, half = 0, cut = 0, hidden = 0, ga = 0, gb = 0, ea = 0,
+      eb = 0, minPb = 999, maxPb = 0, x;
+  for (int d = 1; d <= DEX_COUNT; d++) {
+    if (!m.load(d, false)) continue;
+    loaded++;
+    homeReachOf(m, 0, 4, ml[d], mr[d]);
+    homeReachOf(m, 2, 4, x, mrb[d]);
+    homeReachOf(m, 1, 4, gl[d], gr[d]);
+    homeReachOf(m, 1, 2, gl2[d], gr2[d]);
+    m.unload();
+    if (out[0] == -1) Serial.printf("REACH %d %d %d %d %d %d %d %d\n", d, ml[d], mr[d], mrb[d], gl[d], gr[d], gl2[d], gr2[d]);
+  }
+  for (int a = 1; a <= DEX_COUNT; a++)
+    for (int b = 1; b <= DEX_COUNT; b++) {
+      int mx, gx, gs, pb;
+      homeSpotsFor(ml[a], mr[a], mrb[a], gl[b], gr[b], gl2[b], gr2[b], mx, gx, gs, pb);
+      int gL = gs == 4 ? gl[b] : gl2[b], gR = gs == 4 ? gr[b] : gr2[b];
+      int gap = (mx - ml[a]) - (gx + gR), edge = gx - gL, right = mx + mr[a], pbGap = (pb - V2_PB_R - 3) - (mx + mrb[a]);
+      if (gs && gap < minGap) minGap = gap, ga = a, gb = b;
+      if (gs && edge < minEdge) minEdge = edge, ea = a, eb = b;
+      if (right > maxRight) maxRight = right;
+      if (pbGap < minPb) minPb = pbGap;
+      if (pb > maxPb) maxPb = pb;
+      moved += mx != PARTY_MINE_X;
+      half += gs == 2;
+      cut += gs && edge < HOME_EDGE;
+      hidden += !gs;
+    }
+  const int v[14] = { loaded, minGap, minEdge, maxRight, moved, half, cut, ga, gb, ea, eb, hidden, minPb, maxPb };
+  memcpy(out, v, sizeof(v));
+}
+#endif
+int homeMineX() {
+  int m, g, gs, pb;
+  homePlace(m, g, gs, pb);
+  return m;
+}
+int homeGuestX() {
+  int m, g, gs, pb;
+  homePlace(m, g, gs, pb);
+  return g;
+}
+int homeGuestScale() {  // 4, or 2 where two wide ones wouldn't fit side by side, 0 in the yard this turn
+  int m, g, gs, pb;
+  homePlace(m, g, gs, pb);
+  return gs;
+}
+int homeBalloonsX() {  // the Party Boost balloons: V2_PB_X, or right of a wide one of yours
+  int m, g, gs, pb;
+  homePlace(m, g, gs, pb);
+  return pb;
+}
+
 // picks the pet's next whim when it is happy
 void behNext() {
   uint32_t now = millis();
@@ -11472,7 +11667,7 @@ void drawPetPMD() {
   }
 
   int n = partyAtHome();  // (with more around, yours stands as with one beside it: partyAtHome)
-  int px = n ? PARTY_MINE_X : (int)beh.x;
+  int px = n ? homeMineX() : (int)beh.x;  // (beside a friend: where neither covers the other)
   if (n) gPmdForceScale = partyMineScale(n);
   int shRx = n ? 30 : 42;  // V2: a soft shadow on the grass under it...
   if (pmd.acts[PMD_IDLE].footW) {  // ...reaching past its legs where they stand wide (Ivysaur, Venusaur: hidden under it)
@@ -11947,15 +12142,15 @@ bool pressTargetAt(int16_t x, int16_t y, PressTarget &t) {
   }
   if (partyPillAt(x, y)) {
     // V2: the round button's square, outlined round (pressOverlay); the copy by the finger has its words
-    pressSet(t, V2_PB_X - V2_PB_R, V2_PB_Y - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
+    pressSet(t, homeBalloonsX() - V2_PB_R, V2_PB_Y - V2_PB_R, 2 * V2_PB_R, 2 * V2_PB_R, T(S_PARTY_BOOST));
     t.soft = true;  // it lies where swipes down start
     return true;
   }
   int bt = buddyAt(x, y);
   if (bt >= 0) {
     const char *nm = buddyNameOf(bt);
-    int gy = v2GroundAt(PARTY_ONE_X);  // V2: standing on the hill's curve
-    pressSet(t, PARTY_ONE_X - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1), nm);
+    int gx = homeGuestX(), gy = v2GroundAt(gx);  // V2: standing on the hill's curve
+    pressSet(t, gx - partyHalf(1), gy - partyTall(1), 2 * partyHalf(1), partyTall(1), nm);
     t.soft = true;  // buddies sit where swipes start: they give way to them
     return true;
   }

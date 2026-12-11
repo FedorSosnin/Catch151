@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.2] - 2026-12-11
+
+- **The friend at home never stands over yours, nor yours over the balloons** (every device). Beside a wide Pokémon of yours, such as Moltres with its wings spread, the friend beside it stood over a wing. Now the friend, yours and the Party Boost balloons stand in a row with a gap between each. Beside a wide one the friend stands further left, and yours steps right a little to make room; if two wide ones still don't fit side by side, the friend stands at half size. Beside the widest of all, the three legendary birds and Gyarados, there's no room, so the friend waits in the yard behind the balloons for its turn. Yours keeps clear of the balloons too: beside a wide one they move a little right, and the birds and Gyarados stand a little left.
+
 ## [2.4.1] - 2026-12-09
 
 - **Friends take turns beside yours at home** (every device). With more than one buddy or the daily visitor around, the one standing beside yours changes every 3 minutes: it walks off to the left and the next walks in, in the yard's order, the buddies first and then the visitor. Before, it was always the first buddy, so a few devices together all showed the same one. Everyone is still in the yard behind the balloons, and a tap on the one at home opens its page as before.

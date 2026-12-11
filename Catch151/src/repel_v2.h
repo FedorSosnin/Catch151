@@ -227,7 +227,7 @@ static int8_t v2DropSpin = 1;  // which way it turns: the other way each time
 static void v2FoodDropStart(int item) {
   v2DropItem = item;
   v2DropT = millis() ? millis() : 1;
-  v2DropX = partyOthers() ? PARTY_MINE_X : (int)beh.x;
+  v2DropX = partyOthers() ? homeMineX() : (int)beh.x;
   v2DropSpin = -v2DropSpin;
 }
 // where a food lands (Fedor): its middle on your Pokemon's, halfway from the top of what it draws to the ground
