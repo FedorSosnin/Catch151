@@ -234,10 +234,11 @@ bool otaCheck(const char *current) {
 // The XL's screen (ws21_hal.h) is sent to the panel from two small buffers in internal RAM, refilled from the frame
 // in PSRAM. While the flash is written the refill can't run (its interrupt waits with the cache off), and the panel
 // sends the last two bands over and over: the update's screen tore into copies of itself, a band at a time (Fedor's
-// video, 2026-11-30). So the XL takes a whole file into PSRAM first, with the usual screen counting what has come
-// (nothing goes to flash meanwhile), checks it, then writes it in one go behind a screen alike on every row
-// (gWriting: a band sent over and over is then the same as the band it stands in for). Without the PSRAM for it, it
-// streams the file into flash as it comes, as the Knomi does.
+// video, 2026-11-30). So the XL shows a screen alike on every row for the whole update (gWriting, from otaInstall()
+// to the restart: a band sent over and over is then the same as the band it stands in for), filling green from the
+// left. It takes a whole file into PSRAM first when there's room (the first half of the fill), checks it, then writes
+// it in one go (the second half); without the room it streams the file into flash as it comes, as the Knomi does.
+// (Until 2.4.5 the download had the usual "Updating N%" screen, and a streamed one tore behind it: Fedor, 2026-12-12)
 static volatile bool gWriting = false;
 bool otaWritingFlash() { return gWriting; }
 
@@ -246,7 +247,6 @@ bool otaWritingFlash() { return gWriting; }
 // heap_caps_free()), 0 if the download or the check failed (*why), -1 if there's no room for it (nothing was asked)
 static int fetchToPsram(const char *path, uint32_t size, const char *sha, OtaProgressCb cb, uint8_t from, uint8_t to,
                         uint8_t **mem, const char **why, int *code) {
-  gWriting = false;  // (downloading: the usual screen, nothing goes to flash)
   *mem = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
   if (!*mem) {
     Serial.printf("ota: %u bytes for %s don't fit in PSRAM (largest %u): streamed\n", (unsigned)size, path,
@@ -302,10 +302,11 @@ static int fetchToPsram(const char *path, uint32_t size, const char *sha, OtaPro
 }
 
 // the writing's screen up first, and on the panel, before the flash is first written: the bands sent over and over
-// are then this screen's (the frame waiting goes out at the next refresh, 16 ms apart)
-static void writingBegins(OtaProgressCb cb) {
+// are then this screen's (the frame waiting goes out at the next refresh, 16 ms apart). In an update it has been up
+// since the start (otaInstall()); pct: where its fill stands
+static void writingBegins(OtaProgressCb cb, uint8_t pct) {
   gWriting = true;
-  if (cb) cb(0);
+  if (cb) cb(pct);
   delay(80);
 }
 #endif
@@ -319,20 +320,21 @@ static bool writeFirmware(OtaProgressCb cb, uint8_t from, uint8_t to) {
     uint8_t *img = nullptr;
     const char *why = "";
     int code = 0;
-    const int got = fetchToPsram("firmware/firmware.bin", fwSize, fwSha, cb, from, to, &img, &why, &code);
+    const uint8_t mid = from + (to - from) / 2;  // (the fill: downloading to halfway, writing the rest)
+    const int got = fetchToPsram("firmware/firmware.bin", fwSize, fwSha, cb, from, mid, &img, &why, &code);
     if (got == 0) {
       Serial.printf("ota: firmware FAILED (http %d): %s\n", code, why);
       return false;
     }
     if (got > 0) {
-      writingBegins(cb);
+      writingBegins(cb, mid);
       bool ok = Update.begin(fwSize, U_FLASH);
       why = ok ? "writing it" : "no room for it";
       for (uint32_t off = 0; ok && off < fwSize; off += sizeof(buf)) {
         const uint32_t n = fwSize - off < sizeof(buf) ? fwSize - off : sizeof(buf);
         memcpy(buf, img + off, n);  // (written from internal RAM)
         if (Update.write(buf, n) != n) ok = false;
-        if (cb) cb((uint32_t)100 * (off + n) / fwSize);
+        if (cb) cb(mid + (uint32_t)(to - mid) * (off + n) / fwSize);
       }
       if (ok) {
         ok = Update.end();  // (the core checks the image too, then makes it the slot that boots)
@@ -340,8 +342,7 @@ static bool writeFirmware(OtaProgressCb cb, uint8_t from, uint8_t to) {
       } else {
         Update.abort();
       }
-      gWriting = ok;  // (written: that screen stays until the restart, the note in NVS written behind it too)
-      heap_caps_free(img);
+      heap_caps_free(img);  // (the plain screen stays until the restart, or a failure's otaInstall() puts the game's back)
       if (ok) Serial.println("ota: firmware written (from PSRAM)");
       else Serial.printf("ota: firmware FAILED: %s\n", why);
       return ok;
@@ -410,13 +411,14 @@ static bool writeSprites(OtaProgressCb cb, uint8_t from, uint8_t to) {
     uint8_t *img = nullptr;
     const char *why = "";
     int code = 0;
-    const int got = fetchToPsram("firmware/sprites.bin", spritesSize, spritesSha, cb, from, to, &img, &why, &code);
+    const uint8_t mid = from + (to - from) / 2;
+    const int got = fetchToPsram("firmware/sprites.bin", spritesSize, spritesSha, cb, from, mid, &img, &why, &code);
     if (got == 0) {
       Serial.printf("ota: sprites FAILED (http %d): %s\n", code, why);
       return false;
     }
     if (got > 0) {
-      writingBegins(cb);
+      writingBegins(cb, mid);
       const uint32_t span = (spritesSize + 4095) & ~4095UL;
       bool ok = true;
       for (uint32_t blk = 0; ok && blk < span; blk += 0x10000) {
@@ -427,14 +429,13 @@ static bool writeSprites(OtaProgressCb cb, uint8_t from, uint8_t to) {
           memcpy(buf, img + off, n);
           ok = esp_partition_write(p, off, buf, n) == ESP_OK;
         }
-        if (cb) cb((uint32_t)100 * end / span);
+        if (cb) cb(mid + (uint32_t)(to - mid) * end / span);
       }
       const uint32_t headLen = spritesSize < sizeof(buf) ? spritesSize : sizeof(buf);
       if (ok) {
         memcpy(buf, img, headLen);
         ok = esp_partition_write(p, 0, buf, headLen) == ESP_OK;
       }
-      gWriting = ok;
       heap_caps_free(img);
       Serial.printf("ota: sprites %s (from PSRAM)\n", ok ? "written" : "FAILED");
       return ok;
@@ -501,11 +502,19 @@ bool otaInstall(OtaProgressCb cb) {
   if (state != OTA_AVAILABLE || WiFi.status() != WL_CONNECTED) return false;
   RelayHold hold;
   bool both = fwNewer && spritesStale;
+#ifdef BOARD_WS21
+  // the XL: the writing's plain screen for the whole update, the download too (Fedor, 2026-12-12: "the XL has some
+  // serious blinking issues while update again", on the "Updating N%" screen). That screen tore wherever the flash
+  // was written behind it: when the download didn't fit in PSRAM it was streamed to flash behind it, as before
+  // 2.3.1. One screen from start to restart, whichever way the update goes, and no switch between two
+  gWriting = true;
+#endif
   if (cb) cb(0);
   // firmware first: if it fails nothing has changed. It only becomes the boot slot once complete and the one signed for
   if (fwNewer) {
     if (!writeFirmware(cb, 0, both ? 70 : 100)) {
       state = OTA_FAILED;
+      gWriting = false;  // (the game's screen back: Catch151.ino startUpdate())
       return false;
     }
     // noted, so if it doesn't start the firmware put back says so, and doesn't install it by itself again (otaBoot())
@@ -516,6 +525,7 @@ bool otaInstall(OtaProgressCb cb) {
     // a new firmware is already in place: restart into it anyway, the next check repairs the sprites
     if (!fwNewer) {
       state = OTA_FAILED;
+      gWriting = false;
       return false;
     }
   }
@@ -541,26 +551,27 @@ bool otaWipeTest(OtaProgressCb cb) {
     Serial.printf("ota: OTAWIPETEST: no room in PSRAM (largest %u)\n", (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
     return false;
   }
+  gWriting = true;  // (the update's one screen, from the start: otaInstall())
   bool ok = true;
   for (uint32_t off = 0; ok && off < size; off += sizeof(buf)) {
     ok = esp_partition_read(run, off, buf, sizeof(buf)) == ESP_OK;
     memcpy(img + off, buf, sizeof(buf));
-    if (cb && off % 0x10000 == 0) cb((uint32_t)100 * off / size);
+    if (cb && off % 0x10000 == 0) cb((uint32_t)50 * off / size);
     delay(2);  // (about as long as a download takes: the screen counting up)
   }
   const uint32_t t0 = millis();
   if (ok) {
-    writingBegins(cb);
+    writingBegins(cb, 50);
     for (uint32_t blk = 0; ok && blk < size; blk += 0x10000) {
       ok = esp_partition_erase_range(other, blk, 0x10000) == ESP_OK;
       for (uint32_t off = blk; ok && off < blk + 0x10000; off += sizeof(buf)) {
         memcpy(buf, img + off, sizeof(buf));
         ok = esp_partition_write(other, off, buf, sizeof(buf)) == ESP_OK;
       }
-      if (cb) cb((uint32_t)100 * (blk + 0x10000) / size);
+      if (cb) cb(50 + (uint32_t)50 * (blk + 0x10000) / size);
     }
-    gWriting = false;
   }
+  gWriting = false;
   heap_caps_free(img);
   Serial.printf("ota: OTAWIPETEST %s: %u KB written over %s in %u ms\n", ok ? "done" : "FAILED", (unsigned)(size / 1024),
                 other->label, (unsigned)(millis() - t0));
