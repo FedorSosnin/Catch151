@@ -90,7 +90,7 @@ const img = ctx.createImageData(SIDE, SIDE);
 const msg = document.getElementById('msg');
 let skipSave = false;  // an import replaces the save: the running game must not write over it
 
-const BUILD = 'ee613b1089';  // stamped by build.sh: every file of one version is fetched together
+const BUILD = '798dc690ee';  // stamped by build.sh: every file of one version is fetched together
 var Module = {
   noInitialRun: false,
   locateFile: (path) => path + '?v=' + BUILD,
@@ -142,7 +142,6 @@ function startGame() {
   }
   FS.syncfs(true, (err) => {  // the saved files, back from IndexedDB
     if (err) console.warn('save not read', err);
-    if (takeCarried()) return;  // a pet handed over from the old address: stored, and the page starts again with it
     running = true;
     skipSave = false;
     msg.remove();
@@ -158,28 +157,6 @@ function startGame() {
     setInterval(updateMusicButton, 1000);  // (the game's own switch may change it)
     setInterval(updateAutoButton, 1000);  // (and the Holiday FX switch on its Settings page)
   });
-}
-
-// ---- a pet handed over from the old address (Fedor: "current players on web should all go to the new catch151
-// links"): pokewebgochi.3dprintsos.com reads its save and comes here with it after #carry=. It's taken only into an
-// empty save, and only once (the link is cleared): an old bookmark can never roll a pet back over a newer one ----
-const CARRY_FILES = ['pokeknomigochi.prefs', 'buddy.prefs'];
-function takeCarried() {
-  if (!location.hash.startsWith('#carry=')) return false;
-  let carried = null;
-  try { carried = JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch (e) {}
-  history.replaceState(null, '', location.pathname + location.search);  // used once, whatever happens
-  const valid = (t) => typeof t === 'string' && t.trim().split('\n').every((l) => /^[A-Za-z0-9_]{1,31} ([0-9a-f]+|-)$/.test(l.trim()));
-  if (!carried || !carried.files || !valid(carried.files[CARRY_FILES[0]])) return false;
-  if (FS.analyzePath(SAVE_FILE).exists) { console.log('carry: this address has a pet already, kept'); return false; }
-  for (const name of CARRY_FILES)
-    if (valid(carried.files[name])) FS.writeFile('/save/' + name, carried.files[name]);
-  for (const [k, v] of Object.entries(carried.ls || {}))
-    if (/^pwg-[a-z-]+$/.test(k) && typeof v === 'string') try { localStorage.setItem(k, v); } catch (e) {}
-  skipSave = true;
-  msg.textContent = 'Your Pokémon is here!';
-  sync(() => location.reload());
-  return true;
 }
 
 function sync(done) {
@@ -760,6 +737,6 @@ document.getElementById('import').addEventListener('change', async (e) => {
   sync(() => location.reload());
 });
 </script>
-<script src="pokewebgochi.js?v=ee613b1089"></script>
+<script src="pokewebgochi.js?v=798dc690ee"></script>
 </body>
 </html>

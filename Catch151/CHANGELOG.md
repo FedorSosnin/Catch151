@@ -6,6 +6,13 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.4] - 2026-12-11
+
+- **A battle your Pokémon faints in ends at home** (every device). After a Search in a zone or a Wild Encounter on Knomi Island, a lost battle took you back to the zone's Pokédex or the island, where there was nothing more to do: a Pokémon that faints has to sleep or eat a candy before it can fight again. Now it takes you straight home. Running away and winning still take you back to where you were.
+- **Big Pokémon no longer sink when they hop** (every device). A tall friend at home, such as Poliwrath, stood lower all through its hops, then rose again when it stopped. Big ones stand where they stand whatever they're doing now, at home, in the yard and in battles.
+- **Knomi Tower's challenge medals are little medals** (every device). Once the Legend is beaten, its three challenges were three large plain circles beside the tower. They're small pixel medals now, each with its own ribbon, grey until you win it and gold after, and the challenges page shows the same medals. The README's picture of the tower, taken before 2.4.0's fix, showed each floor's mark as a big block up the stairs; it's taken again.
+- **The old addresses are retired.** pokewebgochi.3dprintsos.com, which handed web pets over to catch151.3dprintsos.com, and the frozen 2.2.0 copy that Knomis older than 2.2.0 updated from, are gone. A Knomi still on 2.1 or older can be updated with the [web installer](https://fedorsosnin.github.io/Catch151/) (without ticking "Erase device", to keep its Pokémon).
+
 ## [2.4.3] - 2026-12-11
 
 - **BerryMatch: your Pokémon peeks over the board** (every device). Since the sharper look in 2.4.0, your Pokémon ran round the board's corners at half the size of everything else, so its pixels were half the size too and it looked shrunk. Now it's drawn at the same size as the rest of the world, standing behind the board and peeking over one of its top corners. It comes up from behind the board, watches, hops when you make a ball, earn moves or keep a chain going, ducks back down, and comes up again at the other top corner. A short Pokémon stands whole in the corner.
