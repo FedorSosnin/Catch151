@@ -100,6 +100,7 @@ void cloudRestart() {
   // before then would roll it back. This start clearly works, so it's kept now
   otaConfirmBoot();
   delay(200);
+  boardBeforeRestart();
   ESP.restart();  // the game starts again on the save it just took, or on the four starters
 }
 #endif

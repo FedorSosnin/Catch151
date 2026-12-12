@@ -405,6 +405,7 @@ uint8_t rdBtnAt = 2;                   // the special's button: over the lake (2
 bool rdBtnTouch = false;               // this finger came down on the special's button: it doesn't steer
 uint32_t fishBotT = 0;
 uint32_t gBacklightFlashUntil = 0;     // the Knomi's backlight to full until then (the bite; too tight)
+int16_t gBacklightNow = -1;            // the brightness the backlight was last set to (updateBrightness()); -1: set it again
 // a PikaSurf duel with a buddy (BK_SURF): both on the same course (the session id is the seed), each
 // sending where it is and its time; the buddy rides alongside in Pikachu's place. Whoever lasts longer
 // wins; the first to crash waits for the other, then both go back to Play together
@@ -747,6 +748,9 @@ void setup() {
   // QSPI at 80MHz (default 40): the framebuffer flush is the fps
   // bottleneck (~56ms at 40MHz). If the panel shows garbage, drop back to 40M.
   if (!gfx->begin(80000000)) Serial.println("gfx->begin() failed");
+#ifdef BOARD_WS21
+  gpio_hold_dis((gpio_num_t)LCD_BL);  // (a hold left by a test build of 2026-12-12 would keep the backlight off)
+#endif
   panel->setBrightness(180);
   applyLangFont();  // font for the saved language (classic except CJK)
 
@@ -1111,9 +1115,8 @@ void updateBrightness(uint32_t now) {
   dimStage = dimStageFor(c.idleMs);
   uint8_t target = brightnessFor(c);
   if (target && (int32_t)(gBacklightFlashUntil - now) > 0) target = 255;  // Reel Fishing's bite: a flash
-  static uint8_t current = 255;
-  if (target != current) {
-    current = target;
+  if (target != gBacklightNow) {
+    gBacklightNow = target;
     panel->setBrightness(target);
   }
 }
@@ -1224,6 +1227,7 @@ void handleSerial() {
     // (ota_update.cpp otaWipeTest(): the running app copied over the other slot; the slot that boots stays as it is)
     Serial.println(otaWipeTest(drawUpdateProgress) ? "wipetest=ok" : "wipetest=failed");
     ws21PlainScreen(false);  // (the game's own screen back, turned as it was)
+    gBacklightNow = -1;      // (and its backlight, off while it wrote)
     extern bool screenKeyValid;
     screenKeyValid = false;
     Serial.println("DONE");
@@ -2019,6 +2023,7 @@ void handleSerial() {
     Serial.println("DONE");
     clockWifiSignOff();
     delay(100);
+    boardBeforeRestart();
     ESP.restart();
   } else if (line == "REG") {
     Serial.printf("pokedex %u/151:", pet.registeredCount());
@@ -2648,6 +2653,7 @@ void onTap(int16_t x, int16_t y) {
       pet.factoryReset();
       clockWifiSignOff();
       delay(100);
+      boardBeforeRestart();
       ESP.restart();
     }
     choiceKind = 0;
@@ -7709,6 +7715,15 @@ void renderWifiKeyboard() {
 }
 
 // ---------- Wi-Fi updates (ota_update.h) ----------
+// Before a restart: the XL's backlight off, so the panel's picture with no signal, from the restart to the new
+// start's first frame, isn't seen. (Not held off through it with gpio_hold_en: a start that doesn't let go of the
+// line, an older firmware, a rollback, stayed dark. Fedor, 2026-12-12: "Clean, but it's dark now".) Elsewhere nothing
+void boardBeforeRestart() {
+#ifdef BOARD_WS21
+  panel->setBrightness(0);
+  delay(20);  // (a whole PWM period at 0)
+#endif
+}
 // the auto-update switch, read at start and saved when it's changed (by the settings page or an app)
 void holidaysLoad() {
   Preferences p;
@@ -7748,15 +7763,27 @@ void checkUpdate() {
 void drawUpdateProgress(uint8_t pct) {
   static int8_t shown = -1;
 #ifdef BOARD_WS21
-  // The XL, writing what it downloaded into flash (ota_update.cpp otaWritingFlash()): its screen can't be refilled
-  // then and sends its last two bands over and over (Fedor's video, 2026-11-30: the update's screen torn into copies
-  // of itself). So it's drawn alike on every row, the whole screen filling green from the left as it writes, and the
-  // panel's rows made whole (ws21PlainScreen()): a band sent again is the same as any other. pct: how much is written
+  // The XL, all through an update (ota_update.cpp otaWritingFlash()): while the flash is written its screen can't be
+  // refilled, and the panel's picture breaks up, whatever is drawn (Fedor's video, 2026-11-30: the update's screen torn
+  // into copies of itself; 2026-12-12, a screen alike on every row, then one all one colour: "It was fine until about
+  // half way, then the screen got all jumbled up", "Now it got jumbled at the very end. But the green bar filled it
+  // fine", "Right as it turned all green"). So: the whole screen filling green from the left while it downloads
+  // (nothing is written then), and from the first write (otaFlashTouched()) the backlight off, through the restart
+  // (boardBeforeRestart()) to the new start's first frame. A write that fails puts it back (startUpdate()). The panel's
+  // rows are made whole for the fill (ws21PlainScreen())
   if (otaWritingFlash() != gWs21Plain) {
     shown = -1;
     ws21PlainScreen(otaWritingFlash());
   }
   if (gWs21Plain) {
+    if (otaFlashTouched()) {
+      if (shown != 101) {
+        shown = 101;
+        panel->setBrightness(0);
+        gBacklightNow = 0;
+      }
+      return;
+    }
     if (pct == shown) return;
     shown = pct;
     const int x = SNAP2(LCD_WIDTH * pct / 100);
@@ -7788,6 +7815,7 @@ void startUpdate(bool byItself) {
   if (!otaInstall(drawUpdateProgress)) {  // on success it restarts and doesn't come back
 #ifdef BOARD_WS21
     ws21PlainScreen(false);  // (a write that failed: the game's own screen back, turned as it was)
+    gBacklightNow = -1;      // (and the backlight, if the writing had turned it off: updateBrightness())
 #endif
     if (!byItself) sfxPlay(SFX_DENY);
     screenKeyValid = false;
