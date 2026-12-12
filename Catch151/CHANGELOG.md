@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.5] - 2026-12-12
+
+- **A small fix behind the scenes.** Nothing changes in the game on the Knomi, the Mac, Windows or the web.
+
 ## [2.4.4] - 2026-12-11
 
 - **A battle your Pokémon faints in ends at home** (every device). After a Search in a zone or a Wild Encounter on Knomi Island, a lost battle took you back to the zone's Pokédex or the island, where there was nothing more to do: a Pokémon that faints has to sleep or eat a candy before it can fight again. Now it takes you straight home. Running away and winning still take you back to where you were.
