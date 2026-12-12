@@ -33,7 +33,7 @@ const TAKE_LAPSE_S = 30;                     // a load that never came back for 
 const NUDGE_MS = 3000;                       // a lobby slower than this counts as not reaching the holder
 const AUTO_BACKUP_S = 6 * 3600, AUTO_KEEP = 12;
 const LEFT_S = 365 * 86400;                  // a game no device has, untouched this long, is deleted
-const SITES = ['https://catch151.3dprintsos.com', 'https://pokewebgochi.3dprintsos.com'];
+const SITES = ['https://catch151.3dprintsos.com'];  // (the old pokewebgochi address is gone: 2026-12-11)
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
 // ----- the calls (SAVES.md's table)

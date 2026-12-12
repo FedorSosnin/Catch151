@@ -90,8 +90,8 @@ four starters.
 | `POST /v1/games/:id/release` | | This device doesn't play it any more. Its code still loads it. `{}` |
 | `POST /v1/load` | `{code, label, v}` | The typing device. See *Loading*. |
 
-`OPTIONS` answers CORS for the game's sites: `https://catch151.3dprintsos.com` and
-`https://pokewebgochi.3dprintsos.com`, plus any `http://localhost:<port>` or `http://127.0.0.1:<port>` when the
+`OPTIONS` answers CORS for the game's site, `https://catch151.3dprintsos.com` (the old
+`https://pokewebgochi.3dprintsos.com` no longer: it's gone), plus any `http://localhost:<port>` or `http://127.0.0.1:<port>` when the
 Worker's `ALLOW_LOCAL` var is `"1"` (the test Worker and `wrangler dev`). Methods GET, POST, PUT; headers Authorization
 and Content-Type; `Access-Control-Max-Age: 86400` (a `204`). Every answer to those origins carries
 `Access-Control-Allow-Origin` too. Other origins get no CORS headers (the Knomi and the apps send none).

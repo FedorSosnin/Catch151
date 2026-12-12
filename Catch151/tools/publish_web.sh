@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Publishes Catch 151 for Web (web/play/, built by webgame/build.sh) to its own GitHub Pages site,
 # https://catch151.3dprintsos.com (repo FedorSosnin/Catch151-Web). The game lives at that one
-# address only: a browser keeps saves per site, so a second address would mean a second pet. Its old
-# address, pokewebgochi.3dprintsos.com, hands each pet over to this one (tools/publish_web_handover.sh).
+# address only: a browser keeps saves per site, so a second address would mean a second pet. (Its old
+# address, pokewebgochi.3dprintsos.com, handed pets over until 2026-12-11, when Fedor retired it.)
 #   tools/publish_web.sh
 set -e
 cd "${0:A:h}/.."

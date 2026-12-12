@@ -7,8 +7,8 @@
 // installer's site, written by tools/build_knomi_web.sh, and its signature (below):
 //   {"version": "2.2.23", "firmware_size": 2187952, "firmware_sha256": "cd34...", "sprites_size": 1290000,
 //    "sprites_sha256": "ab12..."}
-// Catch 151's own site (2.2.0 on). The old one (PokeKnomiGochi/) keeps a frozen copy of 2.2.0 for the Knomis that hadn't
-// moved yet when the repo was renamed (Fedor: "Catch151 is the new game name"); unsigned, nothing is taken from it now
+// Catch 151's own site (2.2.0 on). (The old one, PokeKnomiGochi/, kept a frozen 2.2.0 for the Knomis that hadn't moved
+// yet when the repo was renamed, until 2026-12-11: Fedor, "I say we delete all three and move forward")
 #define OTA_BASE_URL "https://fedorsosnin.github.io/Catch151/"
 // Catch 151 XL (the Waveshare 2.1) has its own: the Knomi's firmware doesn't drive its screen, nor the XL's the
 // Knomi's. Its update.json also says "board": "xl", and the XL takes nothing that doesn't (tools/build_xl_web.sh)

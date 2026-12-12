@@ -193,7 +193,7 @@ test('every answer has now; unknown paths, no token, a body too big, a body that
 test('CORS for the game\'s sites, local pages only with ALLOW_LOCAL, and nobody else', async () => {
   const pre = async (env, origin) => worker.fetch(new Request('https://saves.example/v1/load', { method: 'OPTIONS', headers: { Origin: origin } }), env);
   const { env } = world();
-  for (const site of ['https://catch151.3dprintsos.com', 'https://pokewebgochi.3dprintsos.com']) {
+  for (const site of ['https://catch151.3dprintsos.com']) {
     const r = await pre(env, site);
     assert.equal(r.status, 204);
     assert.equal(r.headers.get('access-control-allow-origin'), site);
@@ -202,7 +202,7 @@ test('CORS for the game\'s sites, local pages only with ALLOW_LOCAL, and nobody 
     assert.equal(r.headers.get('access-control-max-age'), '86400');
     assert.equal((await call(env, 'POST', '/v1/load', { token: tok(), origin: site, body: {} })).headers.get('access-control-allow-origin'), site);
   }
-  for (const o of ['https://evil.example', 'http://localhost:8791']) {
+  for (const o of ['https://evil.example', 'https://pokewebgochi.3dprintsos.com', 'http://localhost:8791']) {
     const r = await pre(env, o);
     assert.equal(r.status, 204);
     assert.equal(r.headers.get('access-control-allow-origin'), null);
