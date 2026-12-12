@@ -1473,6 +1473,10 @@ void handleSerial() {
     bFoe.hp = 0;
     battleFinish(true);
     Serial.println("DONE");
+  } else if (line == "BTLLOSE" && pet.noSave && battleOpen && !bPvp && !bTower) {  // ...or yours faints (testing)
+    bMe.hp = 0;
+    battleFinish(false);
+    Serial.println("DONE");
   } else if (line.startsWith("TILT ")) {  // simulated tilt, -1..1; "aim" aims by itself; "off" returns to the sensor
     String v = line.substring(5);
     tiltForced = v != "off";
@@ -4672,6 +4676,7 @@ void startBattle() { startBattleWith(0); }
 
 
 void closeBattle() {
+  bool fainted = !bWon && !bPvp && bPhase == BP_END;  // yours fainted (one that ran away ends in BP_RAN)
   if (bPvp) buddyBattleClosed();
   battleOpen = false;
   wildPmd.unload();
@@ -4685,6 +4690,9 @@ void closeBattle() {
     bFromIsland = false;
     zoneScreen = ZS_PICK;  // (asleep, a farewell or no Pokemon yet shuts it again: zone render)
   }
+  // fainted: straight home, not back to the zone's Pokedex or the island (Fedor: "it should take you all the way back
+  // home. Since you cant do much else besides sleep or eat a candy")
+  if (fainted) zoneScreen = ZS_NONE;
 }
 
 void battleMoveRect(uint8_t i, int &x0, int &x1) {
@@ -11360,17 +11368,21 @@ void drawPmdActM(PmdMon &m, uint8_t actId, int cx, int groundY, uint32_t t, bool
     // how high it reaches over its feet: its tallest frame's; the wild one's by its usual frame (the middle one of its
     // heights), so a frame that rears up now and then may pass the screen's edge, not stand it lower all the time
     // (Fedor: "Onyx can actually go up a bit on the battle screen. Hes slippin down off that rock")
-    int H = a.base > a.top ? a.base - a.top : a.h;
-    if (gPmdCeilMid && a.frames > 1) {
-      int hs[24], n = a.frames < 24 ? a.frames : 24;
+    // Measured on how it stands (its IDLE), whatever it's doing, so it stands at one height: a hop's box reaches as high
+    // as the jump goes, and measured on that it stood lower all through its hops (Fedor: "when polywrath jumps, he drops
+    // down on the screen quite a bit"); a hop or a move may now pass the ceiling for a moment, as a frame rearing up does
+    const PmdAct &st = m.has(PMD_IDLE) ? m.acts[PMD_IDLE] : a;
+    int H = st.base > st.top ? st.base - st.top : st.h;
+    if (gPmdCeilMid && st.frames > 1) {
+      int hs[24], n = st.frames < 24 ? st.frames : 24;
       for (int f = 0; f < n; f++) {
-        const uint8_t *ff = a.data + (uint32_t)f * a.w * a.h;
+        const uint8_t *ff = st.data + (uint32_t)f * st.w * st.h;
         int t = 0;
-        for (bool any = false; t < a.h && !any;) {
-          for (int c = 0; c < a.w && !any; c++) any = ff[t * a.w + c] != 0xFF;
+        for (bool any = false; t < st.h && !any;) {
+          for (int c = 0; c < st.w && !any; c++) any = ff[t * st.w + c] != 0xFF;
           if (!any) t++;
         }
-        hs[f] = (a.low[f] ? a.low[f] : a.base) - t;
+        hs[f] = (st.low[f] ? st.low[f] : st.base) - t;
       }
       for (int i = 1; i < n; i++)
         for (int j = i; j > 0 && hs[j - 1] > hs[j]; j--) { int k = hs[j]; hs[j] = hs[j - 1]; hs[j - 1] = k; }

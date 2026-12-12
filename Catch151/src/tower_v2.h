@@ -98,6 +98,23 @@ static void twBall(bool master, int x, int y, int s) {
                                                                                    // size: at 4 it covered its panel's text)
 }
 
+// a challenge's medal (k: 0 no one fainting, 1 two 1-star friends, 2 no evolved Pokemon): its ribbon in its own colours
+// over a gold disc once done, all grey before (dark on the tower at night, light on the challenges' panel), s px a cell;
+// 9 x 12 cells, its top left at (x, y). (Until 2.4.4 three plain circles, 26 px across on the tower: Fedor, "The emblems
+// ... are way too big now. Thats going to need a rework")
+static void twMedal(int k, int x, int y, int s, bool done, bool light) {
+  static const char *const MD[12] = { ".xxxxxxx.", ".xaabaax.", ".xaabaax.", "..xabax..", "...xbx...", "..xxxxx..",
+                                      ".xLLLLgx.", "xLwggggdx", "xLgggggdx", "xggggggdx", ".xggggdx.", "..xxxxx.." };
+  static const Rgb RIB[3][2] = { { 0xD84848, 0xFFFFFF }, { 0x4F93C4, 0xF8D040 }, { 0x58B868, 0xFFFFFF } };
+  Rgb a, b, L, g, d, w;
+  if (done) a = RIB[k][0], b = RIB[k][1], L = 0xFFE27A, g = 0xF0C04A, d = 0xC08410, w = 0xFFFFFF;
+  else if (light) a = 0xB4B0C0, b = 0xE4E2EA, L = 0xE4E2EA, g = 0xC8C4D0, d = 0xA8A4B4, w = 0xF2F0F6;
+  else a = 0x4A4058, b = 0x6A6078, L = 0x5A5068, g = 0x4A4058, d = 0x3A3046, w = 0x6A6078;
+  const ScKey mk[7] = { { 'x', TW_INK }, { 'a', a }, { 'b', b }, { 'L', L }, { 'g', g }, { 'd', d }, { 'w', w } };
+  scSpriteAt(MD, 12, x, y, s, mk, 7);
+}
+#define TW_CHAL_W 66  // the tower's three medals side by side: 18 px each, 6 px apart
+
 // a small wooden plaque with a label ("3F"), lit when won
 static void twPlaque(int x, int y, const char *s, bool won) {
   setSize(2);
@@ -351,6 +368,10 @@ static uint8_t twFaints = 0;     // this climb's faints (a challenge)
 static bool twWasMaster = false; // the Legend was beaten before this climb (challenges count only then)
 static uint8_t twChalNew = 0;    // the challenges this climb did for the first time (TW_CHAL)
 static int16_t twChalX0 = 0, twChalY0 = 0;  // where the tower screen's challenge medals are (a tap opens them)
+// a tap on them, or near them (a Knomi finger is wider than they are)
+static bool twChalAt(int16_t x, int16_t y) {
+  return x >= twChalX0 - 16 && x <= twChalX0 + TW_CHAL_W + 16 && y >= twChalY0 - 12 && y <= twChalY0 + 36;
+}
 static PmdMon twPmd[2];          // the friends' sprites, for their fights
 static uint8_t twPickPage = 0, twPickN = 0;
 static int16_t twPickDex[2];
@@ -692,14 +713,9 @@ static void twPaintTowerScene(int arg) {
   twPlus(x1 + 10, y - 50);  // the Master Ball it pays, every time it's beaten
   twBall(true, x1 + 32, y - 58, 2);
   if (best >= TOWER_LEGEND) {  // the Legend beaten: its challenges' medals on the other side, gold once done (a tap shows them)
-    twChalX0 = x0 - 104, twChalY0 = y - 58;
-    for (int k = 0; k < 3; k++) {
-      int mx = twChalX0 + 14 + k * 30, my = twChalY0 + 16;
-      bool done = (arg >> 4 & 7) >> k & 1;
-      gFillCircle(mx, my, 13, sc565(TW_INK));
-      gFillCircle(mx, my, 11, done ? sc565(0xF0C04A) : sc565(0x4A4058));
-      gFillCircle(mx, my, 6, done ? sc565(0xFFE27A) : sc565(0x3A3046));
-    }
+    // (on the 2 px grid, as tall as the Master Ball across from them and as far out from the terrace as it and its +)
+    twChalX0 = x0 - 10 - TW_CHAL_W, twChalY0 = y - 52;
+    for (int k = 0; k < 3; k++) twMedal(k, twChalX0 + k * 24, twChalY0, 2, (arg >> 4 & 7) >> k & 1, false);
   }
   setSize(2);  // "LEGEND" on a plaque across the battlements, under Mewtwo
   const char *lg = T(S_LEGEND);
@@ -1434,9 +1450,10 @@ static void twViewChal() {
   for (int k = 0; k < 3; k++) {
     int y = 166 + k * 64;
     bool done = pet.towerChal >> k & 1, fresh = twChalNew >> k & 1;
-    gFillCircle(104, y + 14, 19, sc565(TW_INK));
-    gFillCircle(104, y + 14, 16, done ? sc565(0xF0C04A) : sc565(0xC8C4D0));
-    gFillCircle(104, y + 14, 8, done ? sc565(0xFFE27A) : sc565(0xE4E2EA));
+    uint8_t gr = scGradeTod;  // (the medal in its own colours, over the panel)
+    scGradeTod = 0;
+    twMedal(k, 104 - 18, y + 14 - 24, 4, done, true);  // the tower's medal, at 4 (as big as the circle it was)
+    scGradeTod = gr;
     gfx->setTextColor(done ? UI_INK : V2_INK_MUTED);
     v2Wrapped(T(CH[k]), y + (v2Wrapped(T(CH[k]), 0, 220, 18, 2, 136, false) > 1 ? 0 : 8), 220, 18, 2, 136);
     if (fresh) twChip(T(S_TWR_NEW), 340, y + 30, C565(0x3c, 0x8a, 0x4c));
@@ -1501,7 +1518,7 @@ void towerTap(int16_t x, int16_t y) {
   if (closeHit(x, y)) { towerBack(); return; }
   switch (twView) {
     case TW_TOWER:
-      if (pet.towerBest >= TOWER_LEGEND && x >= twChalX0 - 4 && x <= twChalX0 + 104 && y >= twChalY0 - 8 && y <= twChalY0 + 40) {
+      if (pet.towerBest >= TOWER_LEGEND && twChalAt(x, y)) {
         sfxPlay(SFX_TAP);  // the challenge medals: what they are
         twChalNew = 0;
         twView = TW_CHAL;
@@ -1581,8 +1598,8 @@ bool towerPressAt(int16_t x, int16_t y, PressTarget &t) {
   auto inBtn = [&](int x0, int y0, int x1, int y1) { return x >= x0 - 6 && x <= x1 + 6 && y >= y0 - 6 && y <= y1 + 6; };
   switch (twView) {
     case TW_TOWER:
-      if (pet.towerBest >= TOWER_LEGEND && x >= twChalX0 - 4 && x <= twChalX0 + 104 && y >= twChalY0 - 8 && y <= twChalY0 + 40)
-        return v2PressSet(t, twChalX0, twChalY0, 96, 32, T(S_CHALLENGES));
+      if (pet.towerBest >= TOWER_LEGEND && twChalAt(x, y))
+        return v2PressSet(t, twChalX0 - 4, twChalY0 - 4, TW_CHAL_W + 8, 32, T(S_CHALLENGES));
       if (inBtn(TW_CLIMB_X0, TW_CLIMB_Y0, TW_CLIMB_X1, TW_CLIMB_Y1))
         return v2PressSet(t, TW_CLIMB_X0, TW_CLIMB_Y0, TW_CLIMB_X1 - TW_CLIMB_X0, TW_CLIMB_Y1 - TW_CLIMB_Y0, T(S_CLIMB));
       break;

@@ -1362,6 +1362,26 @@ static void testGame() {
       CHECK(battleOpen && zoneScreen == ZS_NONE);
       closeBattle();
       CHECK(zoneScreen == ZS_ZONE);
+      // ...but one yours faints in ends at home, where it can sleep or eat a candy (Fedor: "When a charecter faints in
+      // a battle, instead of going to a areas pokedex it should take you all the way back home"), from a zone or the
+      // island alike
+      for (int from = 0; from < 2; from++) {
+        pet.energy = 100;  // (a faint tires it: rested, so the next one isn't "too tired")
+        if (from == 0) {
+          zoneScreen = ZS_ZONE;
+          zoneSearch();
+        } else {
+          zoneScreen = ZS_NONE;
+          hostSerialPush("ZONES");
+          runTicks(300);
+          tapAt(233, 230);  // Wild Encounter
+        }
+        CHECK(battleOpen);
+        runTicks(4500);
+        hostSerialPush("BTLLOSE");
+        runTicks(5000);  // its fainted line, then the battle closes by itself
+        CHECK(!battleOpen && zoneScreen == ZS_NONE);
+      }
       zoneScreen = ZS_NONE;
       hostSerialPush("BATTLE");  // the button's (Space on a keyboard): home
       runTicks(300);
