@@ -79,6 +79,25 @@ TEST(dungeon, walls_do_not_use_up_the_turn) {
   CHECK_EQ((int)s.x, x);
 }
 
+// a finger's way: the side it's furthest to; on your Pokemon none; held near a diagonal, the way it was going stays
+// until it's clearly the other (Fedor, 2026-12-12: quick taps on the Knomi went the wrong way, so a held finger walks)
+TEST(dungeon, a_finger_walks_toward_its_side) {
+  int8_t x = 9, y = 9;
+  CHECK(!dnTouchDir(0, 0, 0, 0, x, y));
+  CHECK(!dnTouchDir(25, -25, 0, 0, x, y));  // on your Pokemon
+  CHECK(dnTouchDir(150, 20, 0, 0, x, y) && x == 1 && y == 0);
+  CHECK(dnTouchDir(-150, 20, 0, 0, x, y) && x == -1 && y == 0);
+  CHECK(dnTouchDir(20, 150, 0, 0, x, y) && x == 0 && y == 1);
+  CHECK(dnTouchDir(20, -150, 0, 0, x, y) && x == 0 && y == -1);
+  CHECK(dnTouchDir(100, 110, 0, 0, x, y) && x == 0 && y == 1);  // a tap just past the diagonal: down
+  CHECK(dnTouchDir(100, 110, 1, 0, x, y) && x == 1 && y == 0);  // held going right: still right
+  CHECK(dnTouchDir(100, 140, 1, 0, x, y) && x == 0 && y == 1);  // clearly below: down
+  CHECK(dnTouchDir(-110, -100, 0, -1, x, y) && x == 0 && y == -1);  // held going up: still up
+  CHECK(dnTouchDir(-140, -100, 0, -1, x, y) && x == -1 && y == 0);
+  CHECK(dnTouchDir(-100, 120, 1, 0, x, y) && x == -1 && y == 0);  // slid across to the left: sideways, so left
+  CHECK(dnTouchDir(-100, 140, 1, 0, x, y) && x == 0 && y == 1);  // past 4:3 there: down
+}
+
 TEST(dungeon, attack_by_entering_the_rivals_tile) {
   static DnState s;
   dnStart(s, fighter(4, 30, 0), 11);

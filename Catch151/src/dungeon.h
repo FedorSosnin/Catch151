@@ -378,6 +378,22 @@ inline int dnBotUse(const DnState &s) {
   return -1;
 }
 
+// The way a finger walks you, from where it is on the screen (dx, dy from the middle): toward the side it's furthest to.
+// On your Pokemon (within DN_TOUCH_MID px of the middle) none: there a tap opens the bag, and a held finger waits.
+// prevX/prevY, the way it was walking while held (0, 0 for a tap): near a diagonal it keeps that way until the finger
+// is clearly on the other side (a third further that way), so a thumb resting between two doesn't flip between them.
+#define DN_TOUCH_MID 40
+inline bool dnTouchDir(int dx, int dy, int8_t prevX, int8_t prevY, int8_t &outX, int8_t &outY) {
+  if (dx * dx + dy * dy < DN_TOUCH_MID * DN_TOUCH_MID) return false;
+  int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+  bool horiz = ax >= ay;
+  if (prevX && !prevY) horiz = ay * 3 <= ax * 4;  // walking sideways: up or down only past 4:3
+  else if (prevY && !prevX) horiz = ax * 3 > ay * 4;
+  outX = horiz ? (dx > 0 ? 1 : -1) : 0;
+  outY = horiz ? 0 : (dy > 0 ? 1 : -1);
+  return true;
+}
+
 // first step of the shortest path to the stairs, walking over rivals (they are
 // attacked on arrival). For tests and for watching long games on the board.
 inline bool dnBotDir(const DnState &s, int8_t &outX, int8_t &outY) {

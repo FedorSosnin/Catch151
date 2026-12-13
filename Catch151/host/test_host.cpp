@@ -27,6 +27,7 @@
 #include "berrymatch.h"  // BerryMatch's, the same (the sketch's bm)
 #include "picsnap.h"  // Pic Snap's, the same (the sketch's ps)
 #include "rushdefend.h"  // Rush Defend's, the same (the sketch's rd)
+#include "dungeon.h"  // Dungeon Crawler's, the same (the sketch's dn)
 #include "i18n.h"
 #include "pet.h"
 #include "press.h"
@@ -2179,6 +2180,97 @@ static void testDungeonWalkStays() {
   hostPointer(233, 160, false);
   runTicks(300);
   CHECK(!dungeonOpen);
+  hostSerialPush("DUNGEON");  // a slow one, its finger moving all along (it walks on the way): out too
+  runTicks(300);
+  CHECK(dungeonOpen);
+  uint32_t t0 = millis();
+  hostPointer(233, 420, true);
+  for (int k = 1; k <= 30 && millis() - t0 < 700; k++) {
+    hostPointer(233, 420 - k * 6, true);
+    runTicks(20);
+  }
+  hostPointer(233, 260, false);
+  runTicks(300);
+  CHECK(!dungeonOpen);
+}
+
+// Dungeon Crawler: a finger walks as it touches, then on while it's held, turning as it slides around your Pokemon; its
+// lift adds nothing. A tap on your Pokemon is still the bag (Fedor, 2026-12-12: quick taps on the Knomi missed their way)
+// runs the game until its clock has gone on ms (runTicks() sleeps that long, but each tick also takes its own time)
+static void runClock(uint32_t ms) {
+  uint32_t t0 = millis();
+  while (millis() - t0 < ms) {
+    hostTick();
+    usleep(2000);
+  }
+}
+
+static void testDungeonHoldWalks() {
+  extern bool dungeonOpen, dnHeld, dnBagOpen;
+  extern DnState dn;
+  hostSerialPush("DUNGEON");
+  runTicks(300);
+  CHECK(dungeonOpen);
+  for (int y = 0; y < DN_H; y++)  // one open room, nobody in it, the stairs in a corner
+    for (int x = 0; x < DN_W; x++) dn.map[y][x] = (x == 0 || y == 0 || x == DN_W - 1 || y == DN_H - 1) ? DN_WALL : DN_FLOOR;
+  dn.map[1][1] = DN_STAIRS;
+  dn.stairsX = dn.stairsY = 1;
+  for (auto &m : dn.mon) m.on = false;
+  for (auto &f : dn.find) f.on = false;
+  dn.fast = false;
+  dn.x = 4;
+  dn.y = 7;
+  hostPointer(410, 240, true);  // the right: a step as it touches
+  runClock(40);
+  CHECK(dn.x == 5 && dn.y == 7);
+  runClock(200);
+  CHECK(dn.x == 5 && !dnHeld);  // held: the next after a moment (300 ms)
+  runClock(120);
+  CHECK(dn.x == 6 && dnHeld);
+  runClock(1000);  // then one every 230 ms
+  CHECK(dn.x >= 9 && dn.x <= 11 && dn.y == 7);
+  hostPointer(380, 330, true);  // slid down a little: near the diagonal, it keeps going right
+  int x0 = dn.x;
+  runClock(260);
+  CHECK(dn.x == x0 + 1 && dn.y == 7);
+  hostPointer(250, 420, true);  // round under your Pokemon: down
+  runClock(260);
+  CHECK(dn.x == x0 + 1 && dn.y == 8);
+  hostPointer(240, 240, true);  // on your Pokemon: it waits
+  runClock(600);
+  CHECK(dn.x == x0 + 1 && dn.y == 8);
+  hostPointer(240, 240, false);  // and the lift: nothing, not the bag
+  runClock(100);
+  CHECK(dungeonOpen && !dnBagOpen && dn.x == x0 + 1 && dn.y == 8);
+  hostPointer(60, 230, true);  // a quick tap to the left: one step
+  runClock(60);
+  hostPointer(60, 230, false);
+  runClock(300);
+  CHECK(dn.x == x0 && dn.y == 8);
+  hostPointer(236, 230, true);  // a tap on your Pokemon: the bag
+  runClock(60);
+  hostPointer(236, 230, false);
+  runClock(100);
+  CHECK(dnBagOpen && dn.x == x0);
+  hostPointer(410, 240, true);  // with it open, a touch beside it closes it and doesn't walk
+  runClock(500);
+  hostPointer(410, 240, false);
+  runClock(100);
+  CHECK(!dnBagOpen && dn.x == x0 && dn.y == 8);
+  dn.x = 1;  // up, and on to the stairs: a pause on the new floor before the next step
+  dn.y = 3;
+  hostPointer(233, 60, true);
+  runClock(40);
+  CHECK(dn.y == 2 && dn.floor == 1);
+  runClock(320);
+  CHECK(dn.floor == 2);
+  int nx = dn.x, ny = dn.y;
+  runClock(550);
+  CHECK(dn.x == nx && dn.y == ny);
+  hostPointer(233, 60, false);
+  runClock(100);
+  hostSerialPush("QUIT");
+  runTicks(100);
 }
 
 static void testFishKinds() {
@@ -2497,6 +2589,7 @@ int main() {
   testSnapLens();
   testStartup();
   testDungeonWalkStays();
+  testDungeonHoldWalks();
   testXlFrames();
   testHomeTurns();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);

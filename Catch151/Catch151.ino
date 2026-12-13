@@ -416,7 +416,9 @@ uint16_t surfTheir10 = 0;  // their time in tenths of a second, as they last sai
 #define SURF_DUEL_READY_MS 1800UL  // "get ready", as the other games with a buddy
 #define SURF_DUEL_SEND_MS 200UL    // where you are, this often (each one says it all: a lost one doesn't matter)
 #define SURF_DUEL_GONE_MS 10000UL  // nothing from them this long: they've gone
-bool dungeonOpen = false, dnBot = false, dnNewHi = false, dnHeld = false;
+// dnHeld: the finger down now walked while held where it touched (no swipe up out of the game on its lift);
+// dnTouchWalked: it walked at all, the step as it touched too (its lift does nothing more)
+bool dungeonOpen = false, dnBot = false, dnNewHi = false, dnHeld = false, dnTouchWalked = false;
 DnState dn;
 // the finds (dungeon_v2.h): the bag open, its slot picked with the keys or the button (-1 none); the last one used and
 // when (its rings, its line); the last one picked up and when (its panel); a line of its own (the bag full, one used)
@@ -495,6 +497,8 @@ int trPage = 0;
 bool trTheirConfirm = false;
 uint32_t trT = 0;
 uint32_t dnOverT = 0, dnStepT = 0, dnHoldT = 0, dnHurtT = 0, dnHitT = 0;
+uint16_t dnHoldWait = 0;              // a held finger's next step: this long after its last (dungeonHold())
+int8_t dnHoldDx = 0, dnHoldDy = 0;    // ...and the way it was walking
 float dnCamX = 0, dnCamY = 0;
 uint8_t dnScale = 2;
 RunState run;
@@ -2223,21 +2227,11 @@ void handleTouch() {
       (battleOpen || quizOpen || gamesMenuOpen || gameOpen || runOpen || surfOpen || dungeonOpen || zoneScreen || sdOpen || vbOpen ||
        fishOpen || pinOpen || bmOpen || psOpen || rdOpen)) {
     if (pressed) { tXl = x; tYl = y; }  // tXl: aim with the finger where there is no accelerometer
-    // in the dungeon, keeping the finger down keeps walking (not on the bag or your Pokemon, nor with the bag open:
-    // a slow press there is a tap)
-    if (dungeonOpen && !introUp() && pressed && wasPressed && !swallowGesture && !dnOverT && !dnBagOpen && !dungeonOnBag(tX0, tY0) &&
-        millis() - tStart > 350 &&
-        millis() - dnHoldT > 230 && abs(tXl - tX0) < 40 && abs(tYl - tY0) < 40) {
-      dnHoldT = millis();
-      dnHeld = true;
-      wakeUI();
-      dungeonTap(tX0, tY0);
-    }
     if (pressed && !wasPressed) {
       tX0 = x;
       tY0 = y;
       tStart = millis();
-      dnHeld = false;
+      dnHeld = dnTouchWalked = false;
       // only wakes if nothing was visible: dimmed, the game in progress continues (in
       // Berry Drop tilting needs no touch, so it dims while playing)
       swallowGesture = dimStage >= DIM_OFF || screenOff;
@@ -2250,6 +2244,7 @@ void handleTouch() {
       if (rdOpen && !introUp() && !swallowGesture) rushTouchDown(x, y);  // Rush Defend: the special, on its badge
       tapDownTry(x, y, true);
     }
+    if (pressed && dungeonOpen) dungeonHold(!wasPressed);  // Dungeon Crawler: a finger walks, and on while it's held
     if (pressed) {
       pressUpdate(x, y);
     } else if (wasPressed) {
@@ -2272,7 +2267,7 @@ void handleTouch() {
         } else if (gamesMenuOpen && abs(tXl - tX0) >= 40 && abs(tYl - tY0) < abs(tXl - tX0)) {
           if (v2GamesTurn(tXl > tX0 ? -1 : 1)) sfxPlay(SFX_TAP);  // V2: the Games menu's pages, left advancing
         } else if (abs(tXl - tX0) < 40 && abs(tYl - tY0) < 40) {
-          gameTap(tX0, tY0);
+          if (!(dungeonOpen && dnTouchWalked)) gameTap(tX0, tY0);  // (a finger that walked: its steps were all)
         }
       }
     }
@@ -5720,7 +5715,7 @@ void startDungeon() {
   partyBoostFighter(me);
   dnStart(dn, me, esp_random());
   dungeonOpen = true;
-  dnBot = dnNewHi = dnHeld = false;
+  dnBot = dnNewHi = dnHeld = dnTouchWalked = false;
   dnOverT = dnStepT = dnHurtT = dnHitT = 0;
   dnBagOpen = dnTaught = false;
   dnBagSel = dnUsedKind = dnGotKind = -1;
@@ -5812,11 +5807,11 @@ void dungeonButton() {
 // your pokemon and no buttons")
 bool dungeonOnBag(int16_t x, int16_t y) {
   int dx = x - CX, dy = y - CY;
-  return dx * dx + dy * dy < 40 * 40;
+  return dx * dx + dy * dy < DN_TOUCH_MID * DN_TOUCH_MID;
 }
 
-// walk toward where it is touched, relative to the screen center; on the bag or your Pokemon, the bag. While it's
-// open a tap on one of its slots uses that one, and anywhere else closes it.
+// a tap that didn't walk as it touched (dungeonHold()): on your Pokemon, the bag; while it's open, a tap on one of its
+// slots uses that one, and anywhere else closes it; at the end, its buttons. Otherwise a step toward it.
 void dungeonTap(int16_t x, int16_t y) {
   if (dnOverT) {
     if (millis() - dnOverT > 800) {
@@ -5827,7 +5822,6 @@ void dungeonTap(int16_t x, int16_t y) {
   }
   int dx = x - CX, dy = y - CY;
   if (dnBagOpen) {
-    if (dnHeld) return;  // (a finger held still walks, not this)
     int slot = v2DnSlotAt(x, y);
     if (slot >= 0) {
       if (slot < dn.bagN) dungeonUse(slot);
@@ -5840,14 +5834,48 @@ void dungeonTap(int16_t x, int16_t y) {
     return;
   }
   if (dungeonOnBag(x, y)) {
-    if (dnHeld || dn.dead) return;
+    if (dn.dead) return;
     dnBagOpen = true;
     dnBagSel = -1;
     sfxPlay(SFX_TAP);
     return;
   }
-  bool horiz = abs(dx) >= abs(dy);
-  if (dnStep(dn, horiz ? (dx > 0 ? 1 : -1) : 0, horiz ? 0 : (dy > 0 ? 1 : -1))) dungeonAfterStep();
+  int8_t sx, sy;
+  if (dnTouchDir(dx, dy, 0, 0, sx, sy) && dnStep(dn, sx, sy)) dungeonAfterStep();
+}
+
+// A finger on the dungeon walks you (Fedor, 2026-12-12: quick taps on the Knomi missed their way, so hold one down
+// instead): a step toward it as it touches, then, held, another after DN_HOLD_FIRST ms and on every DN_HOLD_EVERY,
+// each toward where the finger is now, so sliding it around your Pokemon turns you. On your Pokemon it waits (a tap
+// there, the bag). A new floor, a pause first, to see it. down: the finger just touched. Not under the game's card,
+// with the bag open, at the end, nor for a touch that only woke the screen.
+#define DN_HOLD_FIRST 300
+#define DN_HOLD_EVERY 230
+#define DN_HOLD_FLOOR 700
+void dungeonHold(bool down) {
+  if (down) {
+    dnHoldT = millis();
+    dnHoldWait = 0;
+    dnHoldDx = dnHoldDy = 0;
+  }
+  if (introUp() || swallowGesture || dnOverT || dn.dead || dnBagOpen) return;
+  uint32_t now = millis();
+  if (!down && (now - dnHoldT < dnHoldWait || now - dnHoldT < DN_HOLD_EVERY)) return;
+  int8_t sx, sy;
+  if (!dnTouchDir(tXl - CX, tYl - CY, dnHoldDx, dnHoldDy, sx, sy)) return;  // on your Pokemon: it waits
+  dnHoldT = now;
+  dnHoldDx = sx;
+  dnHoldDy = sy;
+  dnHoldWait = dnTouchWalked ? DN_HOLD_EVERY : DN_HOLD_FIRST;
+  // (a finger that rested where it touched walks: its lift doesn't swipe you out of the game, even slid up to turn. One
+  // already on its way as it walks is still a swipe: up from the bottom in under a second, out.)
+  if (!down && abs(tXl - tX0) < 40 && abs(tYl - tY0) < 40) dnHeld = true;
+  dnTouchWalked = true;
+  wakeUI();
+  if (dnStep(dn, sx, sy)) {
+    dungeonAfterStep();
+    if (dn.descended) dnHoldWait = DN_HOLD_FLOOR;
+  }
 }
 
 void dnDrawTile(int tx, int ty, int sx, int sy) {
@@ -11884,7 +11912,7 @@ void gameTap(int16_t x, int16_t y) {
   else if (zoneScreen) zoneTap(x, y);
   else if (runOpen) runTap();
   else if (surfOpen) surfTap();
-  else if (dungeonOpen && !dnHeld) dungeonTap(x, y);
+  else if (dungeonOpen && !dnTouchWalked) dungeonTap(x, y);
   // (Reel Fishing acts on the touch going down: fishTouchDown())
 }
 
