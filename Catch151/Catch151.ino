@@ -165,7 +165,8 @@ int16_t galleryDetail = 0;  // dex in detail view, 0 = grid
 #define DEXG_COLS 3
 #define DEXG_PAGE 9
 #define DEX_PAGES ((151 + DEXG_PAGE - 1) / DEXG_PAGE)  // 17
-#define DEXG_SPRITE_S 3    // the largest scale in a square
+#define DEXG_SPRITE_S 2    // the largest scale in a square: 2, the grid's (a moving shiny asked for 3 was drawn at 4,
+                           // past its square, while a still picture's 3 became 2: Fedor 2026-12-14 "large shiny")
 #define DEXG_STARS_H 12    // room under the sprite for a 3-star entry's stars (they tuck under its feet)
 #define DEXG_STAR_R 5
 // V2: 3 squares of 92 in a panel under the board, "Page 1 of 17" under it, clear of the X (dex_grid())
