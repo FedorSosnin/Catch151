@@ -6,6 +6,12 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.6] - 2026-12-14
+
+- **Dungeon Crawler: hold to walk** (every device). Tapping a side for every step was easy to miss on the Knomi's small screen when moving quickly. A tap still takes one step, and now holding a side keeps walking that way; slide your finger round your Pokémon to turn without letting go. On a new floor it waits a moment before walking on. A tap on your Pokémon still opens the bag, and a swipe up still leaves.
+- **Dungeon Crawler: smaller finds on the floor** (every device). The berries, Candy and Repel lying on the floor were drawn bigger than a tile, and bigger than your Pokémon. They have smaller pictures of their own now, with the same size pixels as your Pokémon. The bag and the panel that says what you picked up are as before.
+- **Shiny Pokémon fit the Pokédex again** (every device). A shiny you've caught moves in its square, and since 2.4.0's sharper look the smaller ones, such as Psyduck, Golduck, Cloyster and Kingler, were drawn twice as big as everything else, over the squares around them. Now every shiny is the same size as the rest, sparkles and all, in the Pokédex and in each zone's.
+
 ## [2.4.5] - 2026-12-12
 
 - **A small fix behind the scenes.** Nothing changes in the game on the Knomi, the Mac, Windows or the web.
