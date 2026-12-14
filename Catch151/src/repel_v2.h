@@ -31,12 +31,12 @@ static const char *const SPR_V2_REPEL[18] = {
 };
 // its top left at (x, y), cells of s px; the can itself is 1.5 cells left of the square's middle and 1 cell up
 // (the mist is on its right), so one meant to sit in the middle goes at v2RepelIcon(cx - 7.5 s, cy - 8 s)
+static const ScKey V2_REPEL_K[8] = { { 'k', 0x1B1B25 }, { 'S', 0x787E8C }, { 's', 0xC8CCD4 }, { 'V', 0x5A3A8C },
+                                     { 'v', 0x8A5CC8 }, { 'h', 0xA888E0 }, { 'w', 0xFFFFFF }, { 'm', 0xE85AA8 } };
 static void v2RepelIcon(int x, int y, int s) {
-  static const ScKey K[8] = { { 'k', 0x1B1B25 }, { 'S', 0x787E8C }, { 's', 0xC8CCD4 }, { 'V', 0x5A3A8C },
-                              { 'v', 0x8A5CC8 }, { 'h', 0xA888E0 }, { 'w', 0xFFFFFF }, { 'm', 0xE85AA8 } };
   scScreen();
   scGradeTod = 0;
-  scSprite(SPR_V2_REPEL, 18, x, y, s, K, 8);
+  scSprite(SPR_V2_REPEL, 18, x, y, s, V2_REPEL_K, 8);
 }
 
 // ----- earning: every second of a minigame played -----

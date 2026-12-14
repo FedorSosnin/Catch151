@@ -23,6 +23,82 @@ static void v2DnFind(uint8_t kind, int cx, int cy, int s) {
   }
 }
 
+// A find lying on the floor has smaller drawings of its own, at 4 (40 px, your Pokemon's pixels; as grid_v2.h's
+// pines): the 18x18 pictures at 4 were 72 px, past the 64 px tile (Fedor 2026-12-13: "huge"). The bag and the
+// panel that says what one does still draw the 18x18 ones (v2DnFind).
+static const char *const G_ORAN_SM[10] = {  // 10x10
+  ".....kkk..",
+  "..kkkkGgk.",
+  ".kvvvkGGgk",
+  "kvuuvvkkk.",
+  "kvuwvvvvVk",
+  "kvuvvvvvVk",
+  "kvvvvvvVVk",
+  ".kvvvvVVk.",
+  "..kVVVVk..",
+  "...kkkk...",
+};
+static const char *const G_RAZZ_SM[10] = {  // 10x8, a row clear above and below
+  "..........",
+  ".......kk.",
+  "..kk.kkGGk",
+  ".krwkrrkk.",
+  ".krRkrRRk.",
+  "kkkkkkkkkk",
+  "kpwkppkppk",
+  "kpPkpPkpPk",
+  ".kk.kk.kk.",
+  "..........",
+};
+static const char *const G_PINAP_SM[10] = {  // 10x10
+  ".....k.k..",
+  "....kgkgk.",
+  "...kkgGgkk",
+  "..kfkGGkgk",
+  ".kfwfkkkk.",
+  ".kwffYfk..",
+  "kffYfYYk..",
+  "kfYfYYCk..",
+  ".kYCYCk...",
+  "..kkkk....",
+};
+static const char *const G_CANDY_SM[10] = {  // 10x10
+  "......kk..",
+  "......klk.",
+  "...kkkklLk",
+  "..klwllLkk",
+  ".kllllNLk.",
+  ".kllllLLk.",
+  "kklllLLk..",
+  "kLLLkkk...",
+  ".kLk......",
+  "..k.......",
+};
+static const char *const G_REPEL_SM[11] = {  // 9x11: the can 7 wide, its mist on the right
+  "..kkk..w.",
+  "..kSk.w.w",
+  ".kkkkk.w.",
+  "kVhvvVk..",
+  "khvvvVk..",
+  "kwwwwwk..",
+  "kwmmmwk..",
+  "kwwwwwk..",
+  "khvvvVk..",
+  "kSSSSSk..",
+  ".kkkkk...",
+};
+// one find lying on the floor, its tile's middle at (cx, cy)
+static void v2DnFloorFind(uint8_t kind, int cx, int cy) {
+  if (kind == DN_REPEL) {  // the can in the middle, its mist off to the right
+    scScreen();
+    scGradeTod = 0;
+    scSprite(G_REPEL_SM, 11, cx - 14, cy - 22, 4, V2_REPEL_K, 8);
+    return;
+  }
+  static const char *const *const SM[DN_KINDS] = { G_ORAN_SM, G_RAZZ_SM, G_PINAP_SM, nullptr, G_CANDY_SM };
+  drawMap(SM[kind], 10, SNAP4(cx - 20 + 2), SNAP4(cy - 20 + 2), 4, false);
+}
+
 // a find's name, as the food menu and the backpack say it
 static const char *v2DnName(uint8_t kind, char *buf, int n) {
   switch (kind) {

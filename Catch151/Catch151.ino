@@ -5933,7 +5933,7 @@ void renderDungeon() {
 
   // the finds (dungeon_v2.h): each its berry or item
   for (auto &f : dn.find)
-    if (f.on) v2DnFind(f.kind, ox + f.x * DN_TILE + DN_TILE / 2, oy + f.y * DN_TILE + DN_TILE / 2, 3);
+    if (f.on) v2DnFloorFind(f.kind, ox + f.x * DN_TILE + DN_TILE / 2, oy + f.y * DN_TILE + DN_TILE / 2);
 
   for (auto &m : dn.mon) {
     if (!m.on) continue;
