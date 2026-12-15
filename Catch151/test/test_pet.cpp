@@ -1324,6 +1324,24 @@ TEST(v2repel, one_runs_ten_minutes_and_cant_be_doubled) {
   CHECK_MSG(again.repelHeld == 1 && !again.repelOn(), "kept in the save");
 }
 
+TEST(v2repel, the_wild_brings_rares_out) {
+  Pet p;
+  makePet(p, 94);  // Gengar
+  int before = 0, after = 0;
+  for (int seed = 1; seed <= 3000; seed++) {
+    randomSeed(seed);
+    before += DEX_TBL[p.pickWildSpecies(37)].rarity == R_RARE;
+  }
+  p.repelPlay(REPEL_PLAY_S * 1000UL);
+  CHECK(p.useRepel());
+  for (int seed = 1; seed <= 3000; seed++) {
+    randomSeed(seed);
+    after += DEX_TBL[p.pickWildSpecies(37)].rarity == R_RARE;
+  }
+  printf("  the wild's rares in 3000: %d without a Repel, %d with\n", before, after);
+  CHECK_MSG(after > before * 2, "a Repel brings the rares out");
+}
+
 TEST(v2repel, the_wild_keeps_weaker_ones_away_shinies_untouched) {
   Pet p;
   makePet(p, 94);  // Gengar
@@ -1342,27 +1360,42 @@ TEST(v2repel, the_wild_keeps_weaker_ones_away_shinies_untouched) {
   }
 }
 
-TEST(v2repel, an_incomplete_zone_evens_out_and_a_complete_one_keeps_weaker_away) {
+// a running Repel: in a zone not yet complete every one there comes, the commons about as likely as each other and a
+// rare one REPEL_RARE_W times that (Fedor 2026-12-15: "repel should increase the odds of rarer pokemon to appear")
+TEST(v2repel, an_incomplete_zone_brings_rares_and_a_complete_one_keeps_weaker_away) {
   Pet p;
   makePet(p, 94);
   const uint8_t z = Z_FOREST;
   const int16_t legend = ZONE_LEGEND[z];
-  int seen[152] = {}, eligible = 0;
+  int seen[152] = {}, eligible = 0, rares = 0, rareN = 0, without = 0;
+  for (int i = 0; i < 6000; i++) {  // without one: how often a rare one comes
+    randomSeed(i + 1);
+    without += zoneIsRare(p.pickZoneSpecies(z, 60));
+  }
   p.repelPlay(REPEL_PLAY_S * 1000UL);
   CHECK(p.useRepel());
   for (int i = 0; i < 6000; i++) {
     randomSeed(i + 1);
     seen[p.pickZoneSpecies(z, 60)]++;
   }
-  int lo = 1 << 30, hi = 0;
+  int lo = 1 << 30, hi = 0, commons = 0, commonN = 0;
   for (int16_t d = 1; d <= 151; d++)
     if (zoneOf(d) == z && d != legend && btlMinLevel(d) <= 60) {
       eligible++;
+      if (zoneIsRare(d)) {
+        rares += seen[d], rareN++;
+        continue;
+      }
+      commons += seen[d], commonN++;
       lo = seen[d] < lo ? seen[d] : lo;
       hi = seen[d] > hi ? seen[d] : hi;
     }
-  CHECK(eligible > 5);
-  CHECK_MSG(lo > 0 && hi < lo * 2, "about as likely, each of them");
+  CHECK(eligible > 5 && rareN > 0 && commonN > 0);
+  CHECK_MSG(lo > 0 && hi < lo * 2, "about as likely, each of the commons");
+  float ratio = (rares / (float)rareN) / (commons / (float)commonN);
+  printf("  the Forest's rares: %d in 6000 without a Repel, %d with; one rare vs one common %.2f\n", without, rares, ratio);
+  CHECK_MSG(ratio > REPEL_RARE_W * 0.75f && ratio < REPEL_RARE_W * 1.33f, "a rare one REPEL_RARE_W times as likely");
+  CHECK_MSG(rares > without * 2, "a Repel brings the rares out");
   for (int16_t d = 1; d <= 151; d++)
     if (zoneOf(d) == z) p.catchWild(d);
   CHECK(p.zoneComplete(z));

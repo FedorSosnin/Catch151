@@ -188,6 +188,8 @@ enum StrId : STRID_BASE {
   S_GAME_RUSH, S_HOW_RUSH, S_HOW_RUSH_KEYS, S_RD_WAVE_FMT, S_RD_BIG, S_RD_PAST_FMT, S_RD_CLEAR_FMT, S_RD_READY, S_RD_USE, S_RD_USE_KEYS,
   // round ten: the yard behind the balloons, its sign
   S_PLAYING_TOGETHER,
+  // 2.4.8: a wild battle neither side can win (no move of either does anything to the other): the wild one runs off
+  S_FOE_RAN_FMT,
   STR_COUNT
 };
 

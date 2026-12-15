@@ -167,3 +167,17 @@ TEST(battle, evolving_makes_a_difference) {
 TEST(battle, training_makes_a_difference) {
   CHECK(winRate(4, 30, 60) > winRate(4, 30, 0));
 }
+
+// a fight neither can win (Fedor 2026-12-15: his Gastly, Lick and Night Shade, against a wild Kangaskhan, "This battle
+// can never be won or lost"): seen as one, so the wild one runs off; a fight either side can win isn't
+TEST(battle, stalemate_when_neither_can_hurt_the_other) {
+  BtlMoves g = btlMovesFor(92, 32, 115), k = btlMovesFor(115, 32, 92);
+  CHECK(btlStalemate(g, DEX_TBL[92].type, k, DEX_TBL[115].type));
+  CHECK(btlStalemate(k, DEX_TBL[115].type, g, DEX_TBL[92].type));
+  BtlMoves c = btlMovesFor(4, 32, 92), g2 = btlMovesFor(92, 32, 4);  // Charmander's fire touches a Ghost
+  CHECK(!btlStalemate(c, DEX_TBL[4].type, g2, DEX_TBL[92].type));
+  BtlMoves r = btlMovesFor(19, 10, 25), p = btlMovesFor(25, 10, 19);  // Rattata and Pikachu: a fight like any other
+  CHECK(!btlStalemate(r, DEX_TBL[19].type, p, DEX_TBL[25].type));
+  BtlMoves a = btlMovesFor(137, 10, 92), b = btlMovesFor(92, 10, 137);  // Porygon and Gastly (Dungeon Crawler, 2.4.7):
+  CHECK(btlStalemate(a, DEX_TBL[137].type, b, DEX_TBL[92].type));      // the same
+}

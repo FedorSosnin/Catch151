@@ -518,7 +518,7 @@ uint32_t hitTime = 0;
 bool gameNewHi = false;
 
 // battle against a wild foe (trains strength and fills the pokedex)
-enum BattlePhase : uint8_t { BP_TIRED, BP_INTRO, BP_LEARNED, BP_CHOOSE, BP_WAIT, BP_ATTACK, BP_HIT, BP_EFFECT, BP_RAN, BP_END,
+enum BattlePhase : uint8_t { BP_TIRED, BP_INTRO, BP_LEARNED, BP_CHOOSE, BP_WAIT, BP_ATTACK, BP_HIT, BP_EFFECT, BP_RAN, BP_FOE_RAN, BP_END,
                             BP_AIM, BP_THROW, BP_MISS, BP_SHAKE, BP_BROKE, BP_CAUGHT, BP_RESULT, BP_FLED };
 bool battleOpen = false;
 BattlePhase bPhase = BP_INTRO;
@@ -1896,6 +1896,16 @@ void handleSerial() {
     Serial.println("DONE");
   } else if (line.startsWith("TOWERCHAL ") && pet.noSave) {  // V2: "TOWERCHAL bits": challenges done (testing)
     pet.towerChal = (uint8_t)line.substring(10).toInt() & 7;  // (TOWER_CH_ALL)
+    Serial.println("DONE");
+  } else if (line.startsWith("REPELS ") && pet.noSave) {  // "REPELS n": n Repels held (testing, pictures: a badge's tens)
+    int n = line.substring(7).toInt();
+    pet.repelHeld = (uint8_t)(n < 0 ? 0 : n > REPEL_MAX ? REPEL_MAX : n);
+    Serial.println("DONE");
+  } else if (line.startsWith("CARD ")) {  // "CARD p": the card at page p (6: the Repel's; testing)
+    cardOpen = true;
+    cardAch = false;
+    int p = line.substring(5).toInt();
+    cardPage = p < 0 ? 0 : (p > cardPageCount() - 1 ? cardPageCount() - 1 : p);
     Serial.println("DONE");
   } else if (line == "TROPHIES") {  // V2: the trophy room (testing)
     zoneScreen = ZS_NONE;
@@ -4621,6 +4631,10 @@ void handleKnomiButton(uint32_t now) {
 #define BTL_FOE_GROUND 186
 #define BTL_ME_X 128
 #define BTL_ME_GROUND 322
+// a draw (neither can hurt the other): "<it> ran away!", a moment, and off it runs (Fedor 2026-12-15: "you can still
+// see the pokemon, but once its clear its a draw, it can run away with a quick message")
+#define BTL_FOE_RAN_TURN_MS 500
+#define BTL_FOE_RAN_MS 2200
 
 void battleSetPhase(BattlePhase p) {
   if (p == BP_INTRO) bRunFailed = false;  // every battle starts there
@@ -4906,6 +4920,8 @@ void battleAfterHit() {
   if (bFoe.hp == 0) { battleFinish(true); return; }
   if (bMe.hp == 0) { battleFinish(false); return; }
   if (++bStep < 2) battleSetPhase(BP_ATTACK);
+  else if (!bPvp && !bTower && btlStalemate(bMeMoves, DEX_TBL[bMe.dex].type, bFoeMoves, DEX_TBL[bFoe.dex].type))
+    battleSetPhase(BP_FOE_RAN);  // neither can hurt the other (both just saw "No effect!"): the wild one runs off, a draw
   else battleSetPhase(BP_CHOOSE);
 }
 
@@ -4954,6 +4970,7 @@ void battleStep() {
       break;
     case BP_EFFECT: if (t > 1000) battleAfterHit(); break;
     case BP_RAN: if (t > (bPvpGone ? 2500UL : 1200UL)) closeBattle(); break;
+    case BP_FOE_RAN: if (t > BTL_FOE_RAN_MS) closeBattle(); break;
     case BP_END: if (t > 3500 && (!v2MasterNew || t > V2_MASTER_END_MS)) battleAfterEnd(); break;  // (V2: a Master Ball's moment)
     case BP_AIM:
 #if defined(BOARD_HOST)
@@ -5036,6 +5053,10 @@ void drawBattleFighter(PmdMon &m, bool mine, int cx, int ground, uint8_t maxS) {
     if ((t / 90) % 2) return;  // hit blink
   }
   if (bPhase == BP_END && (mine ? bMe.hp : bFoe.hp) == 0) return;  // the defeated one is gone
+  if (!mine && bPhase == BP_FOE_RAN && t > BTL_FOE_RAN_TURN_MS) {  // a draw: it turns and runs off, away from yours
+    x += (int)((t - BTL_FOE_RAN_TURN_MS) * 0.3f);
+    if (m.has(PMD_WALKR)) act = PMD_WALKR;
+  }
   // V2: yours from behind, facing the foe up to its right, as in the Game Boy games (Fedor: "shouldnt our own
   // pokemon be facing the other pokemon during battle like in pokemon blue?"): standing, attacking and hurt, each
   // where its pack has it (sdmon.h; one without stays facing you)
@@ -5579,6 +5600,10 @@ void renderBattle() {
       } else {
         battleCenterLine(T(S_BTL_RAN), 380);
       }
+      break;
+    case BP_FOE_RAN:
+      snprintf(b, sizeof(b), T(S_FOE_RAN_FMT), dexName(bFoe.dex));
+      battleCenterLine(b, 380);
       break;
     case BP_END: {
       if (bWon) {  // the foe fainted: said as when yours does, in green
@@ -7353,7 +7378,10 @@ void renderSurf() {
   for (auto &r : surf.rows)
     if (r.on)
       for (int i = 0; i < 3; i++)
-        if (r.lanes >> i & 1) drawSurfRock(surfRockX(r, i), (int)r.y, night);
+        if (r.lanes >> i & 1) {
+          if (i != 1) drawSurfRock(surfEdgeRockX(r, i), (int)r.y, night);  // (an outer lane's: its partner by the edge)
+          drawSurfRock(surfRockX(r, i), (int)r.y, night);
+        }
   if (surfDuel && !surfDuelDoneT) {  // the buddy: level with yours while you both surf, falling behind once they've crashed
     float want = surfTheirX;  // where they are, but never hidden right behind yours: alongside, as Pikachu rides
     if (fabsf(want - surf.x) < 70) want = surf.x + (surf.x < SURF_CX ? 70 : -70);
@@ -9309,8 +9337,11 @@ void drawCountBadge(int cx, int cy, int n) {
   char b[8];
   snprintf(b, sizeof(b), "%d", n);
   setSize(2);
-  gFillCircle(cx, cy, 13, UI_BAR_BAD);
-  gDrawCircle(cx, cy, 13, UI_WHITE);
+  int half = v2BadgeHalf(b, 13);  // (a pill for the tens: scene_v2.h)
+  cx = v2BadgeMid(cx, 13, half);
+  v2BadgeFill(cx, cy, 13, half, 0, UI_BAR_BAD);
+  if (half) gDrawRR(cx - half, cy - 13, 2 * half + 1, 27, 13, UI_WHITE);
+  else gDrawCircle(cx, cy, 13, UI_WHITE);
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);  // V2: centred on the disc (scene_v2.h)
 }
@@ -9714,6 +9745,27 @@ static float tbX = -1, tbY, tbZ, tbSX, tbSY, tbSZ, tbEX, tbEY, tbEZ;  // on the 
 static uint32_t tbT0, tbDur, tbNext, tbHold, tbHad[6], tbKick[6];
 static uint8_t tbFl = TB_STILL, tbLeft;  // the flight under way; the passes left in this game
 static int8_t tbBy = -1, tbTo = -1;  // who plays it next, and to whom
+// the game over, their thanks: as the last pass lands everyone stops and turns to you, and one after the other each hops
+// and two hearts pop up over its head and float up (Fedor 2026-12-15: "when they stop actually throwing the ball, lets
+// have some hearts pop up above the pokemon as if they are having fun and thanking us")
+#define TB_CHEER_GAP 200  // ms: the next one's after the one before
+#define TB_HEART_GAP 450  // its second heart after its first
+#define TB_HEART_MS 1200  // a heart's time up
+static uint32_t tbCheerT = 0;  // when the last pass lands (0: no game ending)
+static bool tbCheered = false;  // ...and it has: the hearts are up
+// a heart in the yard on the world's 4 px grid, its middle at cx and its point at bottom: Berry Drop's life heart
+// (36 x 32), or a smaller one as it pops in and out (20 x 20)
+static void yardHeart(int cx, int bottom, bool small) {
+  static const char *const SMALL[5] = { ".k.k.", "krkrk", "krrrk", ".krk.", "..k.." };
+  const char *const *art = small ? SMALL : V2_LIFE_HEART;
+  int w = small ? 5 : 9, h = small ? 5 : 8, x0 = SNAP4(cx - w * 2 + 2), y0 = SNAP4(bottom - h * 4 + 2);
+  for (int r = 0; r < h; r++)
+    for (int c = 0; c < w; c++) {
+      char ch = art[r][c];
+      if (ch == '.') continue;
+      gRect(x0 + c * 4, y0 + r * 4, 4, 4, ch == 'k' ? UI_INK : ch == 'w' ? UI_WHITE : ch == 'R' ? C565(0xb5, 0x32, 0x24) : UI_BAR_BAD);
+    }
+}
 static uint8_t tbStyle() { return tgZone == Z_BEACH ? TB_LOB : tgZone == Z_MANSION ? TB_BOUNCE : tgZone == Z_FIELD ? TB_VOLLEY : TB_ROLL; }
 static int tbHeldZ() { return tbStyle() == TB_VOLLEY ? 40 : tbStyle() == TB_BOUNCE ? 28 : 0; }  // where it's played: head, chest, feet
 static bool tgOut(int x, int y, int cx, int cy, int rx, int ry) {  // clear of an ellipse
@@ -9874,6 +9926,7 @@ static void tbPass(int m, uint32_t now) {  // tbBy plays it to tbTo: it lands ju
     tgPick(to, m, false);
     tbBy = tbTo = -1;
     tbNext = now + tbDur + 4000 + tgRand() % 4000;
+    tbCheerT = (now + tbDur) | 1, tbCheered = false;  // (their thanks as it lands)
   }
 }
 void renderYard() {
@@ -9892,6 +9945,7 @@ void renderYard() {
     tbFl = TB_STILL, tbBy = tbTo = -1, tbZ = 0, tbNext = now + 1500;  // the ball first, near the middle (on the Beach
     tbX = zone == Z_BEACH ? 232 : 233, tbY = zone == Z_BEACH ? 336 : 330;  // by the towel), and everyone round it
     for (int i = 0; i < 6; i++) tbHad[i] = tbKick[i] = 0;
+    tbCheerT = 0, tbCheered = false;
     for (int i = 0; i < m; i++) tgW[i].tx = tgW[i].ty = -999;
     for (int i = 0; i < m; i++) {
       tgPick(i, m, true);
@@ -9915,6 +9969,14 @@ void renderYard() {
       if (there) tbHold = now + (st == TB_BOUNCE ? 350 : 0);
       else tbFly(tbX, tbY, 0, TB_DROP, now);
     } else tbHold = now + 150;
+  }
+  if (tbCheerT && !tbCheered && (int32_t)(now - tbCheerT) >= 0) {  // the last pass down: everyone stops and turns to you,
+    tbCheered = true;                                                // each its hop as its first heart pops (as it plays the ball)
+    uint32_t end = tbCheerT + (m - 1) * TB_CHEER_GAP + TB_HEART_GAP + TB_HEART_MS;
+    for (int i = 0; i < m; i++) {
+      tgW[i].rest = end, tgW[i].act = PMD_IDLE;
+      tbKick[i] = tbCheerT + i * TB_CHEER_GAP;
+    }
   }
   if (tbBy < 0 && tbFl == TB_STILL && m >= 2 && (int32_t)(now - tbNext) >= 0) {  // a game: the nearest goes for the ball
     int k = 0;
@@ -10013,6 +10075,24 @@ void renderYard() {
     gPmdCeil = 72;
     drawPmdActM(*mon[i], act, x, y, t, true, false, 4);
     gPmdCeil = -1;
+  }
+  if (tbCheered) {  // their hearts, over everyone (under the sign): two each, popping in small, up, and out small
+    bool any = false;
+    for (int i = 0; i < m; i++) {
+      if (!mon[i]->loaded) continue;
+      const PmdAct &a = mon[i]->acts[PMD_IDLE];
+      int head = (int)tgW[i].y - (a.base > a.top ? a.base - a.top : a.h) * 4;
+      if (head < 72) head = 72;  // (a tall one stands lower, its head under the yard's ceiling)
+      for (int k = 0; k < 2; k++) {
+        int32_t u = (int32_t)(now - tbCheerT) - i * TB_CHEER_GAP - k * TB_HEART_GAP;
+        if (u >= TB_HEART_MS) continue;
+        any = true;
+        if (u < 0) continue;
+        int x = (int)tgW[i].x + (k ? 16 : -16) + (int)(5 * sinf(u / 170.0f + k * 2.5f));  // (swaying a little as it goes)
+        yardHeart(x, head - 4 - (int)(u * 48 / TB_HEART_MS), u < 90 || u > TB_HEART_MS - 90);
+      }
+    }
+    if (!any) tbCheerT = 0, tbCheered = false;
   }
   // the sign, and hung under it the Party Boost, its two lines taking turns
   char b[48];

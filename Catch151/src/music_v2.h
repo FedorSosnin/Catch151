@@ -12,7 +12,7 @@ static void v2MusicForce(int track) { v2MusicForced = track >= 0 && track < MUS_
 static uint8_t v2MusicBattle() {
   if (bPhase == BP_END) return bWon ? MUS_VICTORY : MUS_NONE;
   if (bPhase == BP_CAUGHT || bPhase == BP_RESULT) return MUS_VICTORY;
-  if (bPhase == BP_RAN || bPhase == BP_FLED) return MUS_NONE;
+  if (bPhase == BP_RAN || bPhase == BP_FOE_RAN || bPhase == BP_FLED) return MUS_NONE;
   if (bPhase >= BP_AIM) return MUS_NONE;  // the throw and the shakes, in the hush before the catch
   if (bPvp) return MUS_BUDDY;
   if (bTower) return twStep == TOWER_LEGEND ? MUS_LEGEND : MUS_TOWER_FIGHT;

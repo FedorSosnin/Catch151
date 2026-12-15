@@ -72,7 +72,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Limpio y reluciente!", "Tiene sue\244o...", "Buenos d\241as!",
     "Est\240s seguro?", "No se puede deshacer.",
     "Siempre atrapa al Pok\202mon que golpea.",
-    "Aleja a los Pok\202mon d\202biles durante %u min.",
+    "Aleja a los Pok\202mon d\202biles y atrae a los raros durante %u min.",
     "MEDALLAS", "DATOS",
     "Ultra Ball", "Triplica la captura si acierta.", "Triplica la captura!",
     "Isla Knomi",
@@ -210,6 +210,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "OLEADA %u", "UNO GRANDE!", "%s SE COLO!", "OLEADA %u SUPERADA!", "ESPECIAL LISTO!", "TOCA TU ATAQUE!", "PULSA ESPACIO!",
     // round ten: the yard behind the balloons, its sign
     "JUGANDO JUNTOS",
+    "%s huy\242!",
   },
   // ---------------- EN ----------------
   {
@@ -276,7 +277,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Squeaky clean!", "Getting sleepy...", "Good morning!",
     "Are you sure?", "There's no going back.",
     "Always catches the Pok\202mon it hits.",
-    "Weaker wild Pok\202mon stay away for %u min.",
+    "Weaker wild Pok\202mon stay away and rare ones show up more for %u min.",
     "MEDALS", "STATS",
     "Ultra Ball", "Triples your catch chance when it hits.", "Triples the catch chance!",
     "Knomi Island",
@@ -411,6 +412,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "WAVE %u", "A BIG ONE!", "%s GOT PAST!", "WAVE %u CLEAR!", "SPECIAL READY!", "TAP YOUR MOVE!", "PRESS SPACE!",
     // round ten: the yard behind the balloons, its sign
     "PLAYING TOGETHER",
+    "%s ran away!",
   },
   // ---------------- FR ----------------
   {
@@ -477,7 +479,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Tout propre!", "Il a sommeil...", "Bonjour!",
     "Tu es s\226r?", "Impossible de l\'annuler.",
     "Attrape toujours le Pok\202mon touch\202.",
-    "\220loigne les Pok\202mon faibles pendant %u min.",
+    "\220loigne les Pok\202mon faibles et attire les rares pendant %u min.",
     "M\220DAILLES", "STATS",
     "Hyper Ball", "Triple la capture si elle touche.", "Triple la capture!",
     "\214le Knomi",
@@ -616,6 +618,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "VAGUE %u", "UN GROS !", "%s EST PASSE !", "VAGUE %u FINIE !", "SPECIAL PRET !", "TOUCHE TON ATTAQUE !", "APPUIE SUR ESPACE !",
     // round ten: the yard behind the balloons, its sign
     "ON JOUE ENSEMBLE",
+    "%s a fui!",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -687,7 +690,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Blitzsauber!", "Wird m\201de...", "Guten Morgen!",
     "Bist du sicher?", "Es gibt kein Zur\201ck.",
     "F\204ngt jedes Pok\202mon, das er trifft.",
-    "H\204lt schw\204chere wilde Pok\202mon %u Min. fern.",
+    "H\204lt schw\204chere wilde Pok\202mon %u Min. fern und lockt seltene an.",
     "MEDAILLEN", "WERTE",
     "Hyperball", "Dreifache Fangchance, wenn er trifft.", "Dreifache Fangchance!",
     "Knomi-Insel",
@@ -824,6 +827,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "WELLE %u", "EIN GROSSER!", "%s IST DURCH!", "WELLE %u GESCHAFFT!", "SPEZIAL BEREIT!", "TIPP DEINE ATTACKE!", "LEERTASTE!",
     // round ten: the yard behind the balloons, its sign
     "ZUSAMMEN SPIELEN",
+    "%s ist geflohen!",
   },
   // ---------------- IT ----------------
   {
@@ -890,7 +894,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Pulito e splendente!", "Ha sonno...", "Buongiorno!",
     "Sei sicuro?", "Non si torna indietro.",
     "Cattura sempre il Pok\202mon che colpisce.",
-    "Allontana i Pok\202mon deboli per %u min.",
+    "Allontana i Pok\202mon deboli e attira quelli rari per %u min.",
     "MEDAGLIE", "STATISTICHE",
     "Ultra Ball", "Triplica la cattura se colpisce.", "Triplica la cattura!",
     "Isola Knomi",
@@ -1027,6 +1031,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ONDATA %u", "UNO GROSSO!", "%s E' PASSATO!", "ONDATA %u SUPERATA!", "SPECIALE PRONTO!", "TOCCA LA MOSSA!", "PREMI SPAZIO!",
     // round ten: the yard behind the balloons, its sign
     "GIOCHIAMO INSIEME",
+    "%s \212 fuggito!",
   },
   // ---------------- PT ----------------
   {
@@ -1093,7 +1098,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "Limpinho!", "Com sono...", "Bom dia!",
     "Tens a certeza?", "Nao d\240 para desfazer.",
     "Captura sempre o Pok\202mon que atinge.",
-    "Afasta os Pok\202mon fracos durante %u min.",
+    "Afasta os Pok\202mon fracos e atrai os raros durante %u min.",
     "MEDALHAS", "DADOS",
     "Ultra Ball", "Triplica a captura se acertar.", "Triplica a captura!",
     "Ilha Knomi",
@@ -1230,6 +1235,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "VAGA %u", "UM GRANDE!", "%s PASSOU!", "VAGA %u LIMPA!", "ESPECIAL PRONTO!", "TOCA NO ATAQUE!", "CARREGA NO ESPACO!",
     // round ten: the yard behind the balloons, its sign
     "BRINCANDO JUNTOS",
+    "%s fugiu!",
   },
   // ---------------- JA ----------------
   {
@@ -1319,7 +1325,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ぴかぴか！", "ねむくなってきた...", "おはよう！",
     "ほんとうに いいの?", "もとに もどせません。",
     "あたれば かならず つかまえる。",
-    "%u ふんの あいだ、 よわい やせいの ポケモンが でてこない。",
+    "%u ふんの あいだ、 よわい やせいの ポケモンが でてこなくなり、 めずらしい ポケモンが でやすくなる。",
     "メダル", "つよさ",
     "ハイパーボール", "あたると つかまえやすさが 3ばいに なる。", "つかまえやすさ 3ばい!",
     "ノーミじま",
@@ -1449,6 +1455,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "ウェーブ %u", "おおものだ!", "%sに とおられた!", "ウェーブ %u クリア!", "ひっさつ OK!", "わざを タッチ!", "スペースキー!",
     // round ten: the yard behind the balloons, its sign
     "みんなで あそぼう",
+    "%sは にげだした!",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1520,7 +1527,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "반짝반짝 깨끗해요!", "졸려요...", "좋은 아침!",
     "정말 지울까요?", "되돌릴 수 없어요.",
     "맞으면 반드시 잡혀요.",
-    "%u분 동안 약한 야생 포켓몬이 나오지 않아요.",
+    "%u분 동안 약한 야생 포켓몬이 나오지 않고 드문 포켓몬이 더 잘 나와요.",
     "메달", "능력치",
     "하이퍼볼", "맞으면 잡힐 확률이 3배가 돼요.", "포획률 3배!",
     "노미 섬",
@@ -1649,6 +1656,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     "웨이브 %u", "큰 녀석이다!", "%s에게 뚫렸다!", "웨이브 %u 클리어!", "필살기 준비!", "기술을 눌러요!", "스페이스!",
     // round ten: the yard behind the balloons, its sign
     "함께 놀아요",
+    "%s: 도망갔다!",
   },
 };
 

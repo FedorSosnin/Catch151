@@ -1184,19 +1184,27 @@ int16_t Pet::pickWildSpecies(uint8_t lvl) {
   // legendaries are the end of the game, as with eggs
   bool legend = registeredCount() >= WILD_LEGEND_DEX && lvl >= WILD_LEGEND_LVL && random(100) < WILD_LEGEND_PCT;
   bool preferNew = random(100) < WILD_NEW_PCT;
+  bool repel = repelOn();
   for (int pass = 0; pass < 3; pass++) {
     int16_t cand[151];
-    int n = 0;
+    uint8_t w[151];
+    int n = 0, total = 0;
     for (int16_t d = 1; d <= 151; d++) {
       uint8_t r = DEX_TBL[d].rarity;
       if (legend ? r != R_LEGENDARY : r == R_LEGENDARY) continue;
       if (btlMinLevel(d) > lvl) continue;
       if (pass < 2 && repelKeepsAway(d)) continue;  // V2: a Repel keeps weaker ones away
       if (pass == 0 && preferNew && isRegistered(d)) continue;
-      if (pass == 0 && r == R_RARE && random(100) < WILD_RARE_SKIP) continue;  // rares, less often
-      cand[n++] = d;
+      if (pass == 0 && r == R_RARE && !repel && random(100) < WILD_RARE_SKIP) continue;  // rares, less often
+      cand[n] = d;
+      w[n] = repel && r == R_RARE ? REPEL_RARE_W : 1;  // (a Repel: rares, more often)
+      total += w[n++];
     }
-    if (n > 0) return cand[random(n)];
+    if (n > 0) {
+      int k = random(total);
+      for (int i = 0; i < n; i++)
+        if ((k -= w[i]) < 0) return cand[i];
+    }
     legend = false;
   }
   return 16;  // unreachable: base forms are always candidates
@@ -1214,8 +1222,9 @@ int16_t Pet::pickZoneSpecies(uint8_t zone, uint8_t lvl) {
   if (random(1000) < ZONE_LEGEND_PERMIL) return legend;  // any time, but seldom
   // now and then only the common ones you're missing (V2: most of the time, rares too but less often, as a
   // Wild Encounter looks for them); otherwise anyone strong enough to be here
-  // V2: a Repel. In a zone not yet complete every one here is as likely; in a complete one, weaker ones stay away
-  // (and if that leaves nobody, the last pass is the usual one)
+  // V2: a Repel. In a zone not yet complete every one here comes, a rare one REPEL_RARE_W times as likely as each of
+  // the rest; in a complete one, weaker ones stay away, the rest weighed the same way (and if that leaves nobody, the
+  // last pass is the usual one)
   int first = random(100) < ZONE_V2_NEW_PCT ? 0 : 1;
   bool even = repelOn() && !zoneComplete(zone), strong = repelOn() && !even;
   if (even) first = 1;
@@ -1229,7 +1238,7 @@ int16_t Pet::pickZoneSpecies(uint8_t zone, uint8_t lvl) {
       if (strong && pass < 2 && repelKeepsAway(d)) continue;
       cand[n] = d;
       w[n] = zoneWeight(d);
-      if (even) w[n] = 1;
+      if (repelOn()) w[n] = zoneIsRare(d) ? REPEL_RARE_W : 1;
       total += w[n++];
     }
     if (n > 0) {

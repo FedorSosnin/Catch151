@@ -1458,6 +1458,35 @@ static void testGame() {
       CHECK(bBallT != t0);
       closeBattle();
       runTicks(200);
+      {  // a fight neither can win (Fedor 2026-12-15, his Gastly against a wild Kangaskhan: "This battle can never be won
+         // or lost"): a round of "No effect!" both ways, then the wild one runs off and the battle closes by itself
+        extern BtlFighter bMe, bFoe;
+        extern BtlMoves bMeMoves, bFoeMoves;
+        extern void battleMoveRect(uint8_t i, int &x0, int &x1);
+        uint8_t energy = pet.energy;
+        pet.energy = 100;  // (not too tired, after the fights above)
+        hostSerialPush("WILD 129");  // (a sprite the tests have; the two made Gastly and Kangaskhan below)
+        runTicks(300);
+        CHECK(battleOpen);
+        runTicks(4200);  // its intro (and a move learned, said)
+        if (!battleOpen) printf("  (the stalemate fight: closed before a move, energy %u)\n", (unsigned)pet.energy);
+        if (battleOpen) {
+          int16_t was = bMe.dex;
+          bMe.dex = 92, bFoe.dex = 115;
+          bMeMoves = btlMovesFor(92, 32, 115), bFoeMoves = btlMovesFor(115, 32, 92);
+          int x0, x1;
+          battleMoveRect(0, x0, x1);
+          tapAt((x0 + x1) / 2, 365);
+          runTicks(3000);
+          CHECK(battleOpen);  // (the round: both moves and their "No effect!")
+          runTicks(6000);
+          CHECK(!battleOpen);
+          bMe.dex = was;
+          if (battleOpen) closeBattle();
+        }
+        pet.energy = energy;
+        runTicks(200);
+      }
       // the Sound page (Fedor: "One slider for music, and one for other sounds. Along with a mute button that turns both
       // off quickly"): its sliders and Mute (the ring's speaker opens it: tested with the ring, above)
       {

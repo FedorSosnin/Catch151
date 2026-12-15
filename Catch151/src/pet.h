@@ -52,6 +52,8 @@
 #define REPEL_PLAY_S 600  // V2: seconds of minigames played for a Repel (Fedor: 10 minutes; it was 20, and 10 at first)
 #define REPEL_MIN 3       // how long one lasts, in the game's minutes (Fedor: 3; 10 was long)
 #define REPEL_MAX 99
+#define REPEL_RARE_W 2    // while one runs, a rare one is this many times as likely as each other one (Fedor 2026-12-15:
+                          // "repel should increase the odds of rarer pokemon to appear. Not just their level")
 #define SHINY_AFTER_GOODBYE 4              // 1 in 4 after a goodbye or release
 // A Wild Encounter (pickWildSpecies): a legend comes up on WILD_LEGEND_PCT in 100 once you have WILD_LEGEND_DEX
 // and the wild ones are level WILD_LEGEND_LVL or more; WILD_NEW_PCT in 100 look only among the ones you're
@@ -457,8 +459,9 @@ public:
   bool useMasterBall();  // one thrown that hit: false if there was none
   bool useUltraBall();
   // V2 (Fedor): the Repel, a spray in the backpack. For REPEL_MIN minutes, wild encounters keep weaker Pokemon away
-  // (none below your level, nor any species weaker than yours), and in a Travel zone not yet complete every
-  // non-legendary there is as likely (a complete one: as the wild). Shiny odds don't change. Earned by playing
+  // (none below your level, nor any species weaker than yours; in a Travel zone not yet complete, all of them come),
+  // and a rare one is REPEL_RARE_W times as likely as each of the rest, in the wild and in a zone alike (2.4.8; before,
+  // a zone's were all as likely, and the wild's rares as seldom as ever). Shiny odds don't change. Earned by playing
   // minigames, REPEL_PLAY_S seconds each; they stack, and are the trainer's, as the Master Balls
   uint8_t repelHeld = 0;
   uint16_t repelPlaySec = 0;  // played toward the next

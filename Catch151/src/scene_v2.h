@@ -831,12 +831,33 @@ static void v2BadgeNum(int cx, int cy, const char *b) {
   classicFontEnd(cjk);
 }
 
+// a badge's shape round its number: a disc while the number fits in one, else a pill as tall as the disc and as wide as
+// the number needs (Fedor 2026-12-15, a Repel's x10 over its disc: "The number on the consumables needs to fit the
+// circle. Or the circle needs to be a rectangle with rounded edges"). v2BadgeHalf: the pill's half width round the
+// digits (0: a disc holds them); v2BadgeMid: its middle, the pill reaching right from where the disc's left edge was
+// (off the icon whose corner it sits on); v2BadgeFill: the disc or the pill, grown by g all round (a rim under it)
+static int v2BadgeHalf(const char *b, int r) {
+  bool cjk = classicFontBegin();
+  setSize(2);
+  int ink = textW(b, 2) - 2;
+  classicFontEnd(cjk);
+  int half = (ink / 2 + 6) & ~1;  // the digits, and room either side
+  return half > r ? half : 0;
+}
+static int v2BadgeMid(int cx, int r, int half) { return half ? cx - r + half : cx; }
+static void v2BadgeFill(int cx, int cy, int r, int half, int g, uint16_t col) {
+  if (!half) gFillCircle(cx, cy, r + g, col);
+  else gFillRR(cx - half - g, cy - r - g, 2 * (half + g) + 1, 2 * (r + g) + 1, r + g, col);
+}
+
 // a count on a red disc with a dark rim (the candies left today)
 static void v2CountBadge(int cx, int cy, int n) {
   char b[8];
   snprintf(b, sizeof(b), "%d", n);
-  gFillCircle(cx, cy, 12, V2_RIM);
-  gFillCircle(cx, cy, 10, UI_BAR_BAD);
+  int half = v2BadgeHalf(b, 10);
+  cx = v2BadgeMid(cx, 10, half);
+  v2BadgeFill(cx, cy, 10, half, 2, V2_RIM);
+  v2BadgeFill(cx, cy, 10, half, 0, UI_BAR_BAD);
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);
 }

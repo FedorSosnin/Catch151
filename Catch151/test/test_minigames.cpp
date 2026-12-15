@@ -242,6 +242,44 @@ TEST(surf, parking_between_two_lanes_does_not_last) {
     }
 }
 
+TEST(surf, parking_at_the_edges_does_not_last) {
+  // out past the outer lanes (Fedor 2026-12-15: "you should be able to go further right and left"): an outer lane's
+  // rock has another beside it out there, so the edge is no hiding place
+  for (int x : { SURF_X_MIN, SURF_X_MAX })
+    for (uint32_t seed = 1; seed <= 25; seed++) {
+      SurfState s;
+      surfStart(s, seed * 7907);
+      s.x = x;
+      while (!s.dead && s.t < 120) surfStep(s, SURF_FIXED_DT, x < SURF_CX ? -1 : 1);
+      CHECK_MSG(s.dead && s.t < 90, "sat at the edge and lasted");
+    }
+  CHECK(SURF_X_MIN < SURF_CX - SURF_LANE_DX - SURF_PET_HALF_W * 2 && SURF_X_MAX > SURF_CX + SURF_LANE_DX + SURF_PET_HALF_W * 2);
+}
+
+// a player who rides out at the edges whenever the next row leaves that side open, and makes for the nearest opening
+// when it doesn't: the rows still always let them through (each opening within reach of the edges too)
+TEST(surf, a_quick_player_at_the_edges_gets_through) {
+  for (uint32_t seed = 1; seed <= 25; seed++) {
+    SurfState s;
+    surfStart(s, seed * 6151);
+    while (!s.dead && s.t < 240) {
+      float tilt = surfBotTilt(s);
+      const SurfRow *r = surfNextRow(s, SURF_PET_Y, 600, SURF_PET_HALF_H);
+      if (tilt == 0 && r) {  // safe where it is: out to the edge on its side, if this row leaves it open
+        int lane = s.x < SURF_CX ? 0 : 2;
+        float edge = lane ? SURF_X_MAX : SURF_X_MIN;
+        if (!(r->lanes >> lane & 1) && !surfCrosses(*r, s.x, edge, SURF_PET_HALF_W + 4)) {
+          float d = (edge - s.x) / 30.0f;
+          tilt = d > 1 ? 1 : d < -1 ? -1 : d;
+        }
+      }
+      surfStep(s, 1 / 30.0f, tilt);
+    }
+    CHECK_MSG(s.t >= 240, "the edge rider crashed: a row it could not reach in time");
+    if (s.t < 240) printf("  seed %u crashed at %.1f s\n", seed * 6151, s.t);
+  }
+}
+
 TEST(surf, the_first_rows_are_single_rocks) {
   SurfState s;
   surfStart(s, 12345);

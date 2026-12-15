@@ -11,8 +11,10 @@
 #define SURF_CX 233
 #define SURF_PET_Y 150         // where yours rides: the middle of its board
 #define SURF_LANE_DX 100       // the lanes: SURF_CX - 100, SURF_CX, SURF_CX + 100
-#define SURF_X_MIN 100         // how far to the sides yours can go
-#define SURF_X_MAX 366
+#define SURF_X_MIN 63          // how far to the sides yours can go: a sprite's width past the outer lanes, to the
+#define SURF_X_MAX 403         // screen's edge (Fedor 2026-12-15: "you should be able to go further right and left")
+#define SURF_EDGE_DX 68        // and so an outer lane's rock has another beside it, out toward the edge: yours can't
+                               // sit out there and let every rock go by
 #define SURF_SPAWN_Y 600.0f    // rows start well below the screen, so Pikachu sees them coming even far ahead...
 #define SURF_GONE_Y -50.0f     // ...and are gone above it
 #define SURF_SPEED_START 200.0f  // px/s the water rushes up
@@ -94,11 +96,15 @@ inline void surfStart(SurfState &s, uint32_t seed) {
   s.pikaSide = 1;
 }
 
-// the longest crossing (in lanes) from any lane the last row left open to the given lane
-inline int surfReach(uint8_t lastSafe, int lane) {
-  int far = 0;
-  for (int i = 0; i < 3; i++)
-    if (lastSafe >> i & 1) far = abs(i - lane) > far ? abs(i - lane) : far;
+// the longest crossing (px) from anywhere the last row left open to the given lane's middle: an open outer lane's
+// way out to the edge too (yours may be sitting out there)
+inline float surfReach(uint8_t lastSafe, int lane) {
+  float far = 0, to = (float)(SURF_CX + (lane - 1) * SURF_LANE_DX);
+  for (int i = 0; i < 3; i++) {
+    if (!(lastSafe >> i & 1)) continue;
+    float from = i == 0 ? SURF_X_MIN : i == 2 ? SURF_X_MAX : SURF_CX;
+    far = fabsf(from - to) > far ? fabsf(from - to) : far;
+  }
   return far;
 }
 
@@ -114,9 +120,9 @@ inline void surfSpawn(SurfState &s) {
   uint8_t lanes;
   if (dbl > 0 && surfRand01(s) < dbl) {
     int open = surfRand(s) % 3;
-    float need = SURF_REACT + surfReach(s.lastSafe, open) * SURF_LANE_DX / SURF_MOVE_V;
-    if (need > s.sinceRow) open = 1;  // the middle is at most one lane from anywhere
-    need = SURF_REACT + surfReach(s.lastSafe, open) * SURF_LANE_DX / SURF_MOVE_V;
+    float need = SURF_REACT + surfReach(s.lastSafe, open) / SURF_MOVE_V;
+    if (need > s.sinceRow) open = 1;  // the middle is nearer than the rest from anywhere
+    need = SURF_REACT + surfReach(s.lastSafe, open) / SURF_MOVE_V;
     if (need > s.sinceRow) lanes = 1 << (surfRand(s) % 3);  // not even that: a single rock instead
     else lanes = 7 & ~(1 << open);
   } else {
@@ -132,10 +138,16 @@ inline void surfSpawn(SurfState &s) {
   s.spawnIn = surfMinGap(s.t) * (1.0f + 0.4f * surfRand01(s));
 }
 
+// the rock beside an outer lane's, out toward the edge (lane 0 or 2)
+inline int surfEdgeRockX(const SurfRow &r, int lane) { return surfRockX(r, lane) + (lane ? SURF_EDGE_DX : -SURF_EDGE_DX); }
+
 // does a body at x (half width hw), level with the row, touch one of its rocks?
 inline bool surfRowHitsAt(const SurfRow &r, float x, int hw) {
-  for (int i = 0; i < 3; i++)
-    if ((r.lanes >> i & 1) && fabsf(surfRockX(r, i) - x) < SURF_ROCK_HALF_W + hw - 2) return true;
+  for (int i = 0; i < 3; i++) {
+    if (!(r.lanes >> i & 1)) continue;
+    if (fabsf(surfRockX(r, i) - x) < SURF_ROCK_HALF_W + hw - 2) return true;
+    if (i != 1 && fabsf(surfEdgeRockX(r, i) - x) < SURF_ROCK_HALF_W + hw - 2) return true;
+  }
   return false;
 }
 
@@ -168,8 +180,9 @@ inline bool surfCrosses(const SurfRow &r, float x0, float x1, int hw) {
   float lo = x0 < x1 ? x0 : x1, hi = x0 < x1 ? x1 : x0;
   for (int i = 0; i < 3; i++) {
     if (!(r.lanes >> i & 1)) continue;
-    float rx = (float)surfRockX(r, i);
+    float rx = (float)surfRockX(r, i), ex = (float)(i == 1 ? surfRockX(r, i) : surfEdgeRockX(r, i));
     if (rx + SURF_ROCK_HALF_W + hw > lo && rx - SURF_ROCK_HALF_W - hw < hi) return true;
+    if (ex + SURF_ROCK_HALF_W + hw > lo && ex - SURF_ROCK_HALF_W - hw < hi) return true;
   }
   return false;
 }

@@ -283,8 +283,10 @@ static void v2RepelBagBadge(int cx, int cy) {
   if (!pet.repelOn()) return;
   char b[8];
   snprintf(b, sizeof(b), "%u", pet.repelMinutesLeft());
-  gFillCircle(cx, cy, 12, V2_RIM);
-  gFillCircle(cx, cy, 10, C565(0x8a, 0x5c, 0xc8));
+  int half = v2BadgeHalf(b, 10);  // (a pill for the tens: scene_v2.h)
+  cx = v2BadgeMid(cx, 10, half);
+  v2BadgeFill(cx, cy, 10, half, 2, V2_RIM);
+  v2BadgeFill(cx, cy, 10, half, 0, C565(0x8a, 0x5c, 0xc8));
   gfx->setTextColor(UI_WHITE);
   v2BadgeNum(cx, cy, b);  // centred on the disc (scene_v2.h)
 }

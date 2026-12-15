@@ -133,6 +133,16 @@ inline uint16_t btlDamage(uint8_t lvl, const BtlMove &m, uint16_t atk, uint16_t 
   return d < 1 ? 1 : (d > 65535 ? 65535 : (uint16_t)d);
 }
 
+// true when neither can hurt the other: none of a's moves does anything to b's type, nor b's to a's (a Ghost that
+// only knows Ghost moves against a Normal one: the fight would never end; Fedor 2026-12-15, Gastly vs Kangaskhan)
+inline bool btlStalemate(const BtlMoves &am, uint8_t aType, const BtlMoves &bm, uint8_t bType) {
+  for (int i = 0; i < am.count; i++)
+    if (btlEffect(MOVE_TBL[am.ids[i]].type, bType)) return false;
+  for (int i = 0; i < bm.count; i++)
+    if (btlEffect(MOVE_TBL[bm.ids[i]].type, aType)) return false;
+  return true;
+}
+
 // speed ties at random (coin = 0/1), like the original
 inline bool btlPlayerFirst(uint16_t mySpe, uint16_t foeSpe, uint8_t coin) {
   return mySpe != foeSpe ? mySpe > foeSpe : coin != 0;

@@ -697,6 +697,7 @@ class TestTextBuffers(unittest.TestCase):
         'S_ITS_FMT': ('name',),
         'S_CAUGHT_FMT': ('name',),
         'S_FLED_FMT': ('name',),
+        'S_FOE_RAN_FMT': ('name',),  # a wild battle nobody can win: the wild one's name as it runs off
         'S_VISIT_BYE_FMT': ('name',),
         'S_BUDDY_HERE_FMT': ('name_or_nick',),
         'S_BUDDY_LEFT_FMT': ('name_or_nick',),
