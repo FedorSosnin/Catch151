@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.7] - 2026-12-14
+
+- **Dungeon Crawler never sends a Pokémon you can't beat** (every device). The floors picked their wild Pokémon without checking that yours could hurt them, and some it couldn't touch at all: a Porygon that only knows Tackle and a Gastly, which a Normal move does nothing to. Gastly's own moves do nothing to a Normal Pokémon either, so it stood beside yours for good and the run was stuck. Now a floor only has Pokémon at least one of your moves can hurt. That also spares a low-level Pikachu a Diglett it could only lose to. A quick swipe up still leaves a run, as in every game.
+
 ## [2.4.6] - 2026-12-14
 
 - **Dungeon Crawler: hold to walk** (every device). Tapping a side for every step was easy to miss on the Knomi's small screen when moving quickly. A tap still takes one step, and now holding a side keeps walking that way; slide your finger round your Pokémon to turn without letting go. On a new floor it waits a moment before walking on. A tap on your Pokémon still opens the bag, and a swipe up still leaves.
