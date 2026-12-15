@@ -845,8 +845,11 @@ static void testGame() {
       CHECK(pinOverT == 0);
       pin.ballsLeft = 0;
       // (the ball in play: the second of play above could take it into the grass, PIN_CATCH, and out of the gap after,
-      // so it didn't drain in time: this check failed now and then, 2026-11-28)
+      // so it didn't drain in time: this check failed now and then, 2026-11-28. And on the table, off the ramp and the
+      // wire rail: one up the ramp rode on along it wherever it was put, back into play, and failed this check in the
+      // 2.4.7 release build, 2026-12-14)
       pin.phase = PIN_PLAY;
+      pin.onTrack = false;
       pin.x = 233, pin.y = PB_FLIP_Y + 60, pin.vx = pin.vy = 0;
       for (int i = 0; i < 40 && !pinOverT; i++) runTicks(100);
       CHECK(pin.phase == PIN_END && pinOverT != 0);
