@@ -758,6 +758,12 @@ void Pet::evolve() {
   // leaves it as it was, and after it, the load's rule (the one with you wins) takes the replaced one out
   keptPut(keptNow());
   keptWrite();
+  // ...and the new form starts no higher than where it could first have evolved (its evolve level, and a level for each
+  // care mistake, as canEvolveNow() has it): a form raised to 100 and only then evolved was a Lv 100 evolution for
+  // nothing, and on again, the whole line (Fedor 2026-12-15: "if someone goes to 100 with base, then evolves, the
+  // evolution has to start at the initial evolve level"). Evolved when it first could, it goes on from that level
+  uint16_t first = (uint16_t)DEX_TBL[speciesId].evolveLevel + careMistakes;
+  if (level() > first) ageMinutes = (uint32_t)(first - 1) * MINUTES_PER_LEVEL;
   int r = keptFind(next, shiny);
   if (r >= 0) {  // into a form that waited (Fedor: "a warning that it would overwrite"): it's this one now
     keptRemove(r);

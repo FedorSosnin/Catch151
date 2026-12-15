@@ -240,7 +240,7 @@ No one says goodbye now. Every Pokémon you raise is kept, one per form (a shiny
 
 **The Pokédex shows it all:** a level tag on each one you raised (grey **LV23**, gold **100**), a sparkle when you have it shiny, and only the stars each form has. A Pokémon at 100 gets a gold board on its page, and the **Lv 100 Club**, on the pages after the Pokédex's 17, has every one you've raised to 100, each with a card of its training and **Swap**.
 
-**Evolving keeps the old form:** the form it was stays in your Pokédex at the level it evolved at, and the new form goes on from there. If the next form already waits in your Pokédex, it asks first, since evolving would replace the one waiting.
+**Evolving keeps the old form:** the form it was stays in your Pokédex at the level it evolved at, and the new form goes on from there. Evolved later than it could have been, the new form starts at the level it could first have evolved at: a Gastly raised to 100 and only then evolved gives a Haunter at 25, not 100. If the next form already waits in your Pokédex, it asks first, since evolving would replace the one waiting.
 
 | | | |
 |:--:|:--:|:--:|

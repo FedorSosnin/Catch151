@@ -2604,6 +2604,48 @@ TEST(club, evolving_keeps_the_form_it_was) {
   CHECK(again.keptFind(25, false) >= 0);
 }
 
+// 2.4.8 (Fedor: "if someone goes to 100 with base, then evolves, the evolution has to start at the initial evolve
+// level"): evolved late, the new form starts where it could first have evolved; the old one keeps its level in the
+// Pokedex; a whole line can't be had at 100 by evolving one raised to 100, again and again
+TEST(club, evolved_late_the_new_form_starts_at_its_evolve_level) {
+  Pet p;
+  makePet(p, 92);  // GASTLY: evolves at 25, HAUNTER at 40
+  lvLevelTo(p, 100);
+  setStats(p, 90, 90, 90, 90);
+  CHECK(p.canEvolveNow());
+  p.evolve();
+  CHECK_EQ(p.speciesId, (int16_t)93);
+  CHECK_EQ(p.level(), (uint16_t)DEX_TBL[92].evolveLevel);
+  CHECK_MSG(p.formLevel(92, false) == 100, "GASTLY waits at 100, as it got there");
+  CHECK_MSG(!p.canEvolveNow(), "HAUNTER has its own way to go first");
+  lvLevelTo(p, DEX_TBL[93].evolveLevel);
+  setStats(p, 90, 90, 90, 90);
+  CHECK(p.canEvolveNow());
+  p.evolve();  // on time: from the same level
+  CHECK_EQ(p.speciesId, (int16_t)94);
+  CHECK_EQ(p.level(), (uint16_t)DEX_TBL[93].evolveLevel);
+  CHECK_EQ(p.formLevel(93, false), (uint16_t)DEX_TBL[93].evolveLevel);
+
+  Pet q;  // a SQUIRTLE raised to 100 and evolved: WARTORTLE at 16, not a line at 100
+  makePet(q, 7);
+  lvLevelTo(q, 100);
+  setStats(q, 90, 90, 90, 90);
+  q.evolve();
+  CHECK_EQ(q.speciesId, (int16_t)8);
+  CHECK_EQ(q.level(), (uint16_t)DEX_TBL[7].evolveLevel);
+  CHECK(!q.canEvolveNow());
+
+  Pet c;  // neglected three times: it could first evolve three levels later, and starts there
+  makePet(c, 4);
+  c.careMistakes = 3;
+  lvLevelTo(c, 60);
+  setStats(c, 90, 90, 90, 90);
+  c.evolve();
+  CHECK_EQ(c.speciesId, (int16_t)5);
+  CHECK_EQ(c.level(), (uint16_t)(DEX_TBL[4].evolveLevel + 3));
+  CHECK_EQ(c.formLevel(4, false), (uint16_t)60);
+}
+
 TEST(club, eevee_chooses_once_and_skips_what_waits) {
   for (int seed = 1; seed <= 30; seed++) {
     randomSeed(seed);

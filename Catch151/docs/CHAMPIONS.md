@@ -70,7 +70,9 @@ level ... they should get a whole message ... kind of like the rules to the game
 9. **When one evolves** (`lv100-7-evolving.png`; Fedor: "If a pokemon evolves its level should be
    set at that point in the pokedex and the new evolution starts at the same level"): you see it evolve as today, and
    nothing more ("We just dont need to do the whole pokedex animation for an evolving pokemon"). The form it was waits
-   in the Pokédex at the level it evolved at, and the new form goes on from there. Mocked with SPARKY: PIKACHU evolved
+   in the Pokédex at the level it evolved at, and the new form goes on from there; evolved later than it could have been
+   (2.4.8, Fedor: "the evolution has to start at the initial evolve level"), from the level it could first have evolved
+   at, so a form raised to 100 and then evolved isn't a Lv 100 evolution for nothing. Mocked with SPARKY: PIKACHU evolved
    at Lv 30 (PIKACHU's level in the game), and RAICHU was raised on to 100. The Pokédex shows PIKACHU with LV30 and
    RAICHU with 100; PIKACHU's page has SWAP: "Swap to PIKACHU? Back at Lv.30. RAICHU goes to your Pokedex, Lv.100."
    ("you can go back to pickachu at lvl 25 and continue to play with him"). The question uses species names when
@@ -207,7 +209,8 @@ then the save. `SAVE_VERSION` 2 says a save has them.
   PICK NEW.
 - **11:** in the first 3 days holding still asks: SEND catches it into a ball, it waits with its level, and you pick
   another starter. No button under an evolved form never raised.
-- **12:** evolving keeps the form it was in the Pokédex at the level it evolved at; the new form goes on from there, and
+- **12:** evolving keeps the form it was in the Pokédex at the level it evolved at; the new form goes on from there (no
+  higher than where it could first have evolved, 2.4.8), and
   SWAP goes back to the old one. No animation of its own.
 - **13:** evolving into a form that already waits: no EVOLVE button by itself; the hold's EVOLVE warns "Your Lv.100
   RAICHU will be replaced."
