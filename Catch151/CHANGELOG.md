@@ -6,6 +6,10 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.9] - 2026-12-15
+
+- **An evolution waited for starts at its evolve level** (every device). Since the Lv 100 Club keeps every form at its level, a Pokémon raised all the way to 100 and only then evolved became a Lv 100 evolution for nothing, and that one could evolve again at once: a whole line at 100. Now the new form starts at the level it could first have evolved at (its evolve level, and a level later for each care mistake, as the Evolve button has it): a Gastly raised to 100 and then evolved becomes a Haunter at 25. The form it was still waits in your Pokédex at the level it got to, and a Pokémon that evolves as soon as it can goes on from the same level as before. Forms that already evolved are left as they are.
+
 ## [2.4.8] - 2026-12-15
 
 - **A wild Pokémon runs off from a fight nobody can win** (every device). Some wild battles could never end: a Gastly that only knows Lick and Night Shade against a Kangaskhan, say. Ghost moves do nothing to a Normal Pokémon and Normal moves do nothing to a Ghost, and once RUN had failed it stayed shut for the rest of the fight. Now, once a round has shown "No effect!" both ways, the wild one says "ran away!" and runs off the screen. It counts as a draw: nothing won, nothing lost.
