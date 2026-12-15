@@ -117,6 +117,33 @@ TEST(dungeon, attack_by_entering_the_rivals_tile) {
             "uses its best move");
 }
 
+// (Fedor, 2026-12-14: a Porygon met a Gastly, neither could touch the other, "impossible to beat and im stuck")
+TEST(dungeon, every_rival_is_one_you_can_hurt) {
+  static DnState s;
+  // Porygon and Rattata (Normal) can't touch a Ghost; Gastly's Ghost moves can't touch a Normal or Psychic one; a
+  // Pikachu under 16 knows only Thunder Shock, nothing to a Ground one; Charmander for one that can touch them all
+  const struct { int16_t dex; uint8_t lvl; } PETS[] = { { 137, 10 }, { 19, 6 }, { 92, 12 }, { 25, 8 }, { 4, 10 } };
+  int ghostsMet = 0;
+  for (auto &p : PETS)
+    for (uint32_t seed = 1; seed <= 150; seed++) {
+      dnStart(s, fighter(p.dex, p.lvl, 0), seed * 2654435761u);
+      for (int fl = 0; fl < 12; fl++) {
+        for (auto &m : s.mon) {
+          if (!m.on) continue;
+          uint8_t id = dnBestMove(s, m.f);
+          uint16_t d = btlDamage(s.me.level, MOVE_TBL[id], s.me.atk, m.f.def, DEX_TBL[s.me.dex].type,
+                                 DEX_TBL[m.f.dex].type, 85);
+          CHECK_MSG(d > 0, "a rival your moves can't touch");
+          if (d == 0) printf("    pet %d lv %d meets %d on floor %d (seed %u)\n", p.dex, p.lvl, m.f.dex, s.floor, seed);
+          if (p.dex == 4 && DEX_TBL[m.f.dex].type == TY_GHOST) ghostsMet++;
+        }
+        s.floor++;
+        dnNewFloor(s);
+      }
+    }
+  CHECK_MSG(ghostsMet > 0, "a pet that can touch Ghosts still meets them");
+}
+
 TEST(dungeon, adjacent_rival_hits) {
   static DnState s;
   dnStart(s, fighter(4, 30, 0), 11);

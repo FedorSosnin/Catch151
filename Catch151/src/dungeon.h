@@ -112,12 +112,30 @@ inline uint8_t dnFoeLevel(uint8_t myLevel, uint8_t floor) {
   return l < 2 ? 2 : (l > BTL_LEVEL_CAP ? BTL_LEVEL_CAP : (uint8_t)l);
 }
 
+// one of your moves does something to dex: a rival none of them touches could never be beaten (a Normal Pokemon's
+// Tackle and a Ghost; a low Pikachu's Thunder Shock and a Diglett), and a Ghost's own moves don't touch a Normal one
+// either, so it stood beside you for good (Fedor, 2026-12-14: "impossible to beat and im stuck"). As the tower's
+// towerStalemate().
+inline bool dnCanHurt(const DnState &s, int16_t dex) {
+  BtlMoves m = btlMovesFor(s.me.dex, s.me.level, dex);
+  for (int i = 0; i < m.count; i++)
+    if (btlEffect(MOVE_TBL[m.ids[i]].type, DEX_TBL[dex].type)) return true;
+  return false;
+}
+
+inline bool dnCanMeet(const DnState &s, int16_t d, uint8_t lvl) {
+  return DEX_TBL[d].rarity != R_LEGENDARY && btlMinLevel(d) <= lvl && dnCanHurt(s, d);
+}
+
 inline int16_t dnPickSpecies(DnState &s, uint8_t lvl) {
   for (int i = 0; i < 40; i++) {
     int16_t d = 1 + dnRand(s, DEX_COUNT);
-    if (DEX_TBL[d].rarity != R_LEGENDARY && btlMinLevel(d) <= lvl) return d;
+    if (dnCanMeet(s, d, lvl)) return d;
   }
-  return 16;  // Pidgey: base form, appears at any level
+  if (dnCanMeet(s, 16, lvl)) return 16;  // Pidgey: base form, appears at any level
+  for (int16_t d = 1; d <= DEX_COUNT; d++)  // (one you can touch: a Ghost of yours and a Normal Pidgey)
+    if (dnCanMeet(s, d, lvl)) return d;
+  return 16;
 }
 
 struct DnRoom { int8_t x, y, w, h; };
