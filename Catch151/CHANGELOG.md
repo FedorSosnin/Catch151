@@ -6,6 +6,14 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.8] - 2026-12-15
+
+- **A wild Pokémon runs off from a fight nobody can win** (every device). Some wild battles could never end: a Gastly that only knows Lick and Night Shade against a Kangaskhan, say. Ghost moves do nothing to a Normal Pokémon and Normal moves do nothing to a Ghost, and once RUN had failed it stayed shut for the rest of the fight. Now, once a round has shown "No effect!" both ways, the wild one says "ran away!" and runs off the screen. It counts as a draw: nothing won, nothing lost.
+- **Hearts in the yard** (every device). When a ball game in the yard behind the balloons ends, everyone stops and turns to you, and one after the other each hops while two hearts pop up over its head, as if to say thanks.
+- **PikaSurf: ride out to the edges** (every device). Your Pokémon can surf about a sprite's width further to the left and right, right out to the edge of the screen. A rock in an outer lane now has another beside it out at the edge, so the edge is open when its lane is and no place to hide when it isn't.
+- **The Repel brings rare Pokémon out** (every device). While a Repel runs, a rare Pokémon is now twice as likely as each of the others, in Wild Encounters and in a zone's Search alike. Before, it mostly raised their levels: for a level 37 Gengar, rare ones were about 1 in 10 Wild Encounters with or without one, and now they're about 4 in 10. Weaker Pokémon still stay away, and its page says what it does now.
+- **Numbers fit their badges** (every device). How many Repels, balls or candies you hold sat in a small red circle, and 10 or more spilled out of it. Two digits now get a rounded badge wide enough to hold them.
+
 ## [2.4.7] - 2026-12-14
 
 - **Dungeon Crawler never sends a Pokémon you can't beat** (every device). The floors picked their wild Pokémon without checking that yours could hurt them, and some it couldn't touch at all: a Porygon that only knows Tackle and a Gastly, which a Normal move does nothing to. Gastly's own moves do nothing to a Normal Pokémon either, so it stood beside yours for good and the run was stuck. Now a floor only has Pokémon at least one of your moves can hurt. That also spares a low-level Pikachu a Diglett it could only lose to. A quick swipe up still leaves a run, as in every game.

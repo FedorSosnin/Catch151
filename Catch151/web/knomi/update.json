@@ -1,7 +1,7 @@
 {
-  "version": "2.4.7",
-  "firmware_size": 2168336,
-  "firmware_sha256": "b844596dc2bdf8caa4f0623428c5c0287c320a3312ab53beb4c5880e3006882f",
+  "version": "2.4.8",
+  "firmware_size": 2170240,
+  "firmware_sha256": "41be0dac6fadec0e23a366b8a34ef8312d66eb8ffd6ab4eb3dcc8dae0db57fad",
   "sprites_size": 2512731,
   "sprites_sha256": "69edf32ff6ca1278e3eca562dbd0bbd75f77f6ffd0c56d65693aa115b5b809c3"
 }
