@@ -6,6 +6,11 @@ All notable changes to the firmware. Versions match the number shown at the
 Updating from the [web installer](https://fedorsosnin.github.io/Catch151/)
 **without** ticking "Erase device" keeps your Pokémon.
 
+## [2.4.10] - 2026-12-17
+
+- **Playing together is restful** (every device). While the yard behind the balloons is open, your Pokémon rests as if it were asleep: its energy goes up 6 a minute, food, joy and hygiene drop as slowly as in sleep and never below sleep's floors, and it makes no mess and no care mistakes. It stays awake, and the screen doesn't dim or slow down the way it does for sleep. Close the yard and the minutes go on as usual.
+- **The yard's board says so** (every device). The green board under PLAYING TOGETHER now reads "PIKACHU FEELS ENERGIZED!" (with your Pokémon's name, or FEELING ENERGIZED! when a long one wouldn't fit), taking turns with ATK DEF SPD +2. It used to show the Party Boost's ENERGY DRAIN −25% there, which isn't what happens while yours rests in the yard; the boost still saves that energy everywhere else.
+
 ## [2.4.9] - 2026-12-15
 
 - **An evolution waited for starts at its evolve level** (every device). Since the Lv 100 Club keeps every form at its level, a Pokémon raised all the way to 100 and only then evolved became a Lv 100 evolution for nothing, and that one could evolve again at once: a whole line at 100. Now the new form starts at the level it could first have evolved at (its evolve level, and a level later for each care mistake, as the Evolve button has it): a Gastly raised to 100 and then evolved becomes a Haunter at 25. The form it was still waits in your Pokédex at the level it got to, and a Pokémon that evolves as soon as it can goes on from the same level as before. Forms that already evolved are left as they are.
