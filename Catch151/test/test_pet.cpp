@@ -268,6 +268,39 @@ TEST(tick, sleeping_restores_energy_with_floors) {
   CHECK_EQ(p.careMistakes, (uint8_t)0);
 }
 
+// the yard (the party screen) is rest, as asleep, while it stays awake: every minute the same as a minute asleep
+TEST(tick, the_yard_rests_like_sleep) {
+  uint8_t got[2][7];
+  for (int yard = 0; yard < 2; yard++) {
+    Pet p;
+    makePet(p, 4);
+    setStats(p, 90, 90, 10, 90);
+    p.poops = 2;  // the mess on the floor doesn't dirty it while it rests
+    p.weight = 40;
+    if (yard) p.resting = true;
+    else p.sleeping = true;
+    advance(p, 600);
+    CHECK_MSG(p.sleeping == !yard, "the yard doesn't put it to sleep");
+    const uint8_t v[7] = {p.energy, p.fullness, p.joy, p.hygiene, p.poops, p.weight, p.careMistakes};
+    memcpy(got[yard], v, sizeof(v));
+  }
+  CHECK_MSG(memcmp(got[0], got[1], sizeof(got[0])) == 0, "ten hours on the yard = ten hours asleep");
+  CHECK_EQ(got[1][0], (uint8_t)100);  // recharged
+  CHECK_EQ(got[1][1], (uint8_t)30);   // the needs only dip to sleep's floors
+  CHECK_EQ(got[1][2], (uint8_t)35);
+  CHECK_EQ(got[1][3], (uint8_t)45);
+  CHECK_EQ(got[1][4], (uint8_t)2);    // no new mess
+  CHECK_EQ(got[1][6], (uint8_t)0);    // and no care mistakes
+  Pet q;  // leaving the yard: the minutes are awake ones again
+  makePet(q, 4);
+  setStats(q, 90, 90, 90, 90);
+  q.resting = true;
+  advance(q, 10);
+  q.resting = false;
+  advance(q, 10);
+  CHECK_EQ(q.fullness, (uint8_t)(90 - 5 - 20));
+}
+
 TEST(tick, overweight_burns_off_by_itself) {
   Pet p;
   makePet(p, 4);

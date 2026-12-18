@@ -277,6 +277,7 @@ public:
   int16_t visitDex = 0;     // today's visitor, while it has minutes left
   uint8_t visitMin = 0;     // its minutes left: it steps out while yours sleeps and comes back
   bool partyBoost = false;  // a buddy or the visitor around (set by the sketch): energy drains a quarter slower
+  bool resting = false;     // on the yard (set by the sketch): its minutes are rest, as asleep, though it's awake
   uint8_t movesSeen = 1;   // moves already announced (to announce the new one only once)
 
   void begin();                 // loads state from NVS (or creates the first egg)

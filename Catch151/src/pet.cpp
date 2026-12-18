@@ -242,7 +242,10 @@ void Pet::tick() {
   // slower than awake and with a floor (it wakes up wanting some cuddles, not at
   // zero, no neglect or runaways). awake: food -2/min, hyg/joy -1/min.
   // Weight still burns, and the good-care streak keeps counting.
-  if (sleeping) {
+  // The yard is rest too, awake (Fedor 2026-12-17: "being on the party screen is the same as being on the sleep
+  // screen ... the pokemon recharges and nothing else is spent"): the same minute, its level-up chime as awake
+  if (sleeping || resting) {
+    if (!sleeping && ageMinutes % MINUTES_PER_LEVEL == 0 && ageMinutes / MINUTES_PER_LEVEL < LEVEL_MAX) sfxPlay(SFX_LEVEL);
     energy = clamp100(energy + 6);
     if (weight > 0 && ageMinutes % (2 * WGT_BURN_MIN) == 0) weight--;
     if (ageMinutes % 2 == 0) {                 // ~4x slower than awake

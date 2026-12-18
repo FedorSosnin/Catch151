@@ -2566,6 +2566,26 @@ static void testHomeTurns() {
   CHECK(homeWho == first);  // round them all, and back
 }
 
+// the yard (the party screen) is rest as sleep is, awake and lit (Fedor 2026-12-17: "the pokemon recharges and nothing
+// else is spent. The screen shouldnt dim or slow down"): while it's open the pet's minutes are rest (what a minute of
+// rest does: test_pet.cpp the_yard_rests_like_sleep), and home again they're awake ones. (Runs after testHomeTurns:
+// its two friends are still around, so the yard has someone in it)
+static void testYardRests() {
+  extern Pet pet;
+  extern bool partyOpen;
+  extern uint8_t dimStage;
+  extern PowerCtx powerCtx(uint32_t now);
+  CHECK(!pet.resting);
+  hostSerialPush("PARTY");
+  runTicks(500);
+  PowerCtx c = powerCtx(millis());
+  CHECK(partyOpen && pet.resting && !pet.sleeping);
+  CHECK(dimStage == 0 && !c.sleeping && frameIntervalMs(c) == 100);  // full light, the usual frame rate
+  partyOpen = false;
+  runTicks(500);
+  CHECK(!pet.resting);
+}
+
 // yours and the friend beside it at home never cover each other (Fedor, 2026-12-11: "The guest pokemon should never
 // overlap yours", Pikachu over Moltres's wings in the README): the rule for where they stand, over every width from a
 // Pidgey's to Moltres's wings and Gyarados walking: a gap always; yours steps right 40 px at most and stays on the
@@ -2624,6 +2644,7 @@ int main() {
   testDungeonHoldWalks();
   testXlFrames();
   testHomeTurns();
+  testYardRests();
   printf("host layer: %d checks, %d failures\n", gChecks, gFails);
   return gFails ? 1 : 0;
 }

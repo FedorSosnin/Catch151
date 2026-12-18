@@ -887,6 +887,7 @@ void loop() {
   uint32_t now = millis();
   uint32_t loopStart = now;
   loopNetMs = loopDrawMs = 0;
+  pet.resting = partyOpen && !partyVisitor;  // the yard: rest, as asleep, without the dim screen (Pet::tick)
   pet.update(now);
 #ifdef BOARD_WS21
   batTick();  // the cell, twice a second: whether it charges
