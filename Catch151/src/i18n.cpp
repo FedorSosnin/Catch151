@@ -211,6 +211,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "JUGANDO JUNTOS",
     "%s huy\242!",
+    "%s SE RECARGA!", "RECARGANDO ENERGIA!",
   },
   // ---------------- EN ----------------
   {
@@ -413,6 +414,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "PLAYING TOGETHER",
     "%s ran away!",
+    "%s FEELS ENERGIZED!", "FEELING ENERGIZED!",
   },
   // ---------------- FR ----------------
   {
@@ -619,6 +621,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "ON JOUE ENSEMBLE",
     "%s a fui!",
+    "%s SE RECHARGE!", "ON SE RECHARGE!",
   },
   // ---------------- DE ----------------
   // German does take umlauts: the firmware's 5x7 font is a full CP437 table
@@ -828,6 +831,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "ZUSAMMEN SPIELEN",
     "%s ist geflohen!",
+    "%s TANKT ENERGIE!", "ENERGIE TANKEN!",
   },
   // ---------------- IT ----------------
   {
@@ -1032,6 +1036,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "GIOCHIAMO INSIEME",
     "%s \212 fuggito!",
+    "%s SI RICARICA!", "CI SI RICARICA!",
   },
   // ---------------- PT ----------------
   {
@@ -1236,6 +1241,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "BRINCANDO JUNTOS",
     "%s fugiu!",
+    "%s SE RECARREGA!", "RECARREGANDO!",
   },
   // ---------------- JA ----------------
   {
@@ -1456,6 +1462,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "みんなで あそぼう",
     "%sは にげだした!",
+    "%sは げんき いっぱい!", "げんき いっぱい!",
   },
   // ---------------- KO ----------------
   // The specifiers go in the SAME ORDER as in the English row even though
@@ -1657,6 +1664,7 @@ static const char *const STRINGS[LANG_COUNT][STR_COUNT] = {
     // round ten: the yard behind the balloons, its sign
     "함께 놀아요",
     "%s: 도망갔다!",
+    "%s: 힘이 나요!", "힘이 나요!",
   },
 };
 

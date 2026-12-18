@@ -9749,6 +9749,7 @@ static int8_t tbBy = -1, tbTo = -1;  // who plays it next, and to whom
 // the game over, their thanks: as the last pass lands everyone stops and turns to you, and one after the other each hops
 // and two hearts pop up over its head and float up (Fedor 2026-12-15: "when they stop actually throwing the ball, lets
 // have some hearts pop up above the pokemon as if they are having fun and thanking us")
+#define YARD_BOARD_TEXT_MAX 290  // the yard's green board: its text no wider (the board's top corners at y 69 inside the rim)
 #define TB_CHEER_GAP 200  // ms: the next one's after the one before
 #define TB_HEART_GAP 450  // its second heart after its first
 #define TB_HEART_MS 1200  // a heart's time up
@@ -10095,12 +10096,16 @@ void renderYard() {
     }
     if (!any) tbCheerT = 0, tbCheered = false;
   }
-  // the sign, and hung under it the Party Boost, its two lines taking turns
+  // the sign, and hung under it the Party Boost, its two lines taking turns. Here yours rests and recharges (Pet::tick),
+  // so its first line says that, not the energy drain's -25% (Fedor 2026-12-17: "mention in that green bar that your
+  // pokemon feels energized"); with its name, or without when that's wider than the board fits under the rim
   char b[48];
   int r = v2Sign(T(S_PLAYING_TOGETHER));
-  if ((now / 3000) % 2) snprintf(b, sizeof(b), "%s -%d%%", T(S_BOOST_ENERGY), PARTY_ENERGY_SAVE_PCT);
-  else snprintf(b, sizeof(b), "%s %s %s +%d", T(S_STAT_ATK), T(S_STAT_DEF), T(S_STAT_SPE), PARTY_STAT_BONUS);
   setSize(2);
+  if ((now / 3000) % 2) {
+    snprintf(b, sizeof(b), T(S_YARD_ENERGIZED_FMT), pet.nick[0] ? pet.nick : dexName(pet.speciesId));
+    if (textW(b, 2) > YARD_BOARD_TEXT_MAX) snprintf(b, sizeof(b), "%s", T(S_YARD_ENERGIZED));
+  } else snprintf(b, sizeof(b), "%s %s %s +%d", T(S_STAT_ATK), T(S_STAT_DEF), T(S_STAT_SPE), PARTY_STAT_BONUS);
   int w = textW(b, 2) + 28, top = V2_BOARD_Y + 38;
   const uint16_t rope = C565(0x3a, 0x24, 0x14);
   int half = r - 3 - CX < w / 2 ? r - 3 - CX : w / 2;  // the ropes, inside the narrower of the two

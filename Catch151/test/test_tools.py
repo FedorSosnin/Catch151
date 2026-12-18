@@ -627,6 +627,18 @@ class TestHowToPlayCards(unittest.TestCase):
                 line = test
         return n + (1 if line else 0)
 
+    def test_the_yards_board_fits(self):
+        """The yard's green board (renderYard()): the line without a name always fits under the rim, and with a short
+        name (MEW) the named one does too, in every language."""
+        ino = open(os.path.join(ROOT, 'Catch151.ino'), encoding='utf-8').read()
+        top = int(re.search(r'#define\s+YARD_BOARD_TEXT_MAX\s+(\d+)', ino).group(1))
+        for li, lang in enumerate(self.LANGS):
+            cjk = lang in ('JA', 'KO')
+            plain = self.chars(self.LIT['S_YARD_ENERGIZED'][li])
+            named = self.chars(self.LIT['S_YARD_ENERGIZED_FMT'][li]).replace('%s', 'MEW')
+            self.assertLessEqual(self.width(plain, cjk), top, f'{lang}: {plain}')
+            self.assertLessEqual(self.width(named, cjk), top, f'{lang}: {named}')
+
     def test_the_button_words_fit(self):
         for li, lang in enumerate(self.LANGS):
             text = self.chars(self.LIT['S_READY_GO'][li])
@@ -698,6 +710,7 @@ class TestTextBuffers(unittest.TestCase):
         'S_CAUGHT_FMT': ('name',),
         'S_FLED_FMT': ('name',),
         'S_FOE_RAN_FMT': ('name',),  # a wild battle nobody can win: the wild one's name as it runs off
+        'S_YARD_ENERGIZED_FMT': ('name_or_nick',),  # the yard's board: yours, recharging there
         'S_VISIT_BYE_FMT': ('name',),
         'S_BUDDY_HERE_FMT': ('name_or_nick',),
         'S_BUDDY_LEFT_FMT': ('name_or_nick',),

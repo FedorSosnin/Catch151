@@ -190,6 +190,9 @@ enum StrId : STRID_BASE {
   S_PLAYING_TOGETHER,
   // 2.4.8: a wild battle neither side can win (no move of either does anything to the other): the wild one runs off
   S_FOE_RAN_FMT,
+  // 2.4.10: the yard is rest (Pet::tick), so its board says yours is recharging (its name), or without the name when
+  // that's too wide for the board
+  S_YARD_ENERGIZED_FMT, S_YARD_ENERGIZED,
   STR_COUNT
 };
 
